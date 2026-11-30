@@ -1,4 +1,4 @@
-import {app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen} from "electron";
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, Tray} from "electron";
 import type {Point, Rectangle} from "electron";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,6 +11,8 @@ const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
 if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));
 
 let win: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let quitting = false;
 let config: WidgetConfig;
 let position: Point | undefined;
 let restoreBounds: Rectangle | null = null;
@@ -49,6 +51,37 @@ function state(): WidgetState {
 
 function notifyState() {
     win?.webContents.send("widget:state", state());
+}
+
+function showWidget() {
+    if (!win) createWindow();
+    if (win?.isMinimized()) win.restore();
+    win?.show();
+    win?.focus();
+}
+
+function trayImage() {
+    const directory = path.join(app.getAppPath(), "public", "assets", "favicon");
+    const light = process.platform !== "win32" || nativeTheme.shouldUseDarkColorsForSystemIntegratedUI;
+    const filename = process.platform === "darwin" ? "trayTemplate.png"
+        : process.platform === "win32" ? light ? "tray.ico" : "trayDark.ico" : "tray.png";
+    const icon = nativeImage.createFromPath(path.join(directory, filename));
+    if (process.platform === "darwin") icon.setTemplateImage(true);
+    return icon;
+}
+
+function createTray() {
+    tray = new Tray(trayImage());
+    nativeTheme.on("updated", () => tray?.setImage(trayImage()));
+    tray.setToolTip("Maquinita Advisor");
+    tray.setContextMenu(Menu.buildFromTemplate([
+        {id: "show-widget", label: "Show widget", click: showWidget},
+        {id: "hide-widget", label: "Hide widget", click: () => win?.hide()},
+        {type: "separator"},
+        {id: "quit", label: "Quit", click: () => app.quit()},
+    ]));
+    if (process.platform !== "darwin") tray.on("click", showWidget);
+    tray.on("double-click", showWidget);
 }
 
 function toggleMaximize() {
@@ -91,6 +124,8 @@ function createWindow() {
         maximizable: true,
         fullscreenable: false,
         alwaysOnTop: config.pinned,
+        skipTaskbar: true,
+        icon: path.join(app.getAppPath(), "public", "assets", "favicon", "tray.png"),
         show: false,
         vibrancy: process.platform === "darwin" && config.frosted ? "under-window" : undefined,
         visualEffectState: "active",
@@ -115,7 +150,14 @@ function createWindow() {
     });
     window.on("maximize", () => { maximized = true; notifyState(); });
     window.on("unmaximize", () => { maximized = false; notifyState(); });
-    window.on("close", () => { clearTimeout(saveTimer); saveConfig(); });
+    window.on("close", event => {
+        clearTimeout(saveTimer);
+        saveConfig();
+        if (!quitting) {
+            event.preventDefault();
+            window.hide();
+        }
+    });
     window.on("closed", () => { win = null; });
     window.webContents.on("before-input-event", (event, input) => {
         if ((input.control || input.meta) && input.key.toLowerCase() === "q") {
@@ -129,7 +171,9 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) {
     app.quit();
 } else {
-    app.on("second-instance", () => { if (win) { win.restore(); win.show(); win.focus(); } });
+    app.on("second-instance", showWidget);
+    app.on("before-quit", () => { quitting = true; });
+    app.on("will-quit", () => tray?.destroy());
     app.whenReady().then(() => {
         try {
             loadConfig();
@@ -153,7 +197,7 @@ if (!app.requestSingleInstanceLock()) {
                     win.setAlwaysOnTop(config.pinned);
                     break;
                 case "minimize":
-                    win.minimize();
+                    win.hide();
                     break;
                 case "maximize":
                     toggleMaximize();
@@ -166,8 +210,10 @@ if (!app.requestSingleInstanceLock()) {
             notifyState();
             return state();
         });
+        createTray();
+        if (process.platform === "darwin") app.dock?.hide();
         createWindow();
-        app.on("activate", () => { if (!win) createWindow(); });
+        app.on("activate", showWidget);
     });
     app.on("window-all-closed", () => app.quit());
 }

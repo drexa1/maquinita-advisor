@@ -1,6 +1,4 @@
 [window]
-x = 1922
-y = 4
 margin_x = 2
 margin_y = 4
 width = 1209
@@ -10,3 +8,5 @@ opacity = 0.75
 frosted = true
 pinned = false
 locked = false
+x = 1922
+y = 4
