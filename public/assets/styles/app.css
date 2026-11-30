@@ -1,6 +1,6 @@
 :root {
     color-scheme: dark;
-    --panel-opacity: .66;
+    --panel-opacity: 0;
     --muted: #afbdc5;
     font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -15,7 +15,6 @@ html, body {
     overflow: hidden;
 }
 body {
-    padding: 8px;
     user-select: none;
 }
 .widget {

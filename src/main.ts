@@ -61,8 +61,10 @@ function toggleMaximize() {
         restoreBounds = null;
         maximized = false;
     } else {
-        restoreBounds = win.getBounds();
-        win.setBounds(screen.getDisplayMatching(restoreBounds).workArea);
+        const current = win.getBounds();
+        const area = screen.getDisplayMatching(current).workArea;
+        restoreBounds = getWindowBounds(area, {...config, alignment: "manual"}, current);
+        win.setBounds(area);
         maximized = true;
     }
     win.setMovable(!config.locked && !maximized);
@@ -102,7 +104,10 @@ function createWindow() {
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-    window.once("ready-to-show", () => window.show());
+    window.once("ready-to-show", () => {
+        window.setBounds(bounds);
+        window.show();
+    });
     window.on("move", () => {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveConfig, 250);
