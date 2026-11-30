@@ -9,9 +9,6 @@ import {getWindowBounds} from "./layout";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 
-const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
-if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));
-
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
@@ -21,7 +18,7 @@ let restoreBounds: Rectangle | null = null;
 let maximized = false;
 let saveTimer: ReturnType<typeof setTimeout>;
 const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml");
-const configPath = app.isPackaged || testProfile ? path.join(app.getPath("userData"), "app.toml") : templatePath;
+const configPath = app.isPackaged ? path.join(app.getPath("userData"), "app.toml") : templatePath;
 const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
 
