@@ -7,6 +7,6 @@ alignment = "top-left"
 opacity = 0.75
 frosted = true
 pinned = false
-locked = false
+locked = true
 x = 1922
 y = 4
