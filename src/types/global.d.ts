@@ -17,6 +17,7 @@ export interface WidgetState {
     locked: boolean;
     pinned: boolean;
     maximized: boolean;
+    nativeSnap: boolean;
 }
 
 export interface WidgetAPI {

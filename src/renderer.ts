@@ -9,13 +9,14 @@ function renderState(state: WidgetState) {
     document.documentElement.style.setProperty("--panel-opacity", String(state.opacity));
     document.body.dataset.locked = String(state.locked);
     document.body.dataset.maximized = String(state.maximized);
+    document.body.dataset.nativeSnap = String(state.nativeSnap);
     lock.setAttribute("aria-pressed", String(state.locked));
     lock.title = state.locked ? "Unlock position" : "Lock position";
     lock.setAttribute("aria-label", lock.title);
     pin.setAttribute("aria-pressed", String(state.pinned));
     maximize.title = state.maximized ? "Restore" : "Maximize";
     maximize.setAttribute("aria-label", maximize.title);
-    handle.title = state.locked ? "Position locked" : state.maximized ? "Restore to move" : "Drag to move";
+    handle.title = state.locked ? "Position locked" : state.maximized && !state.nativeSnap ? "Restore to move" : "Drag to move";
 }
 
 document.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(button => {

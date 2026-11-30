@@ -20,7 +20,8 @@ const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml")
 const configPath = app.isPackaged || testProfile ? path.join(app.getPath("userData"), "app.toml") : templatePath;
 const supportsFrost = process.platform === "darwin" ||
     (process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621);
-const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
+const nativeSnap = process.platform === "win32";
+const nativeMaximize = nativeSnap || (process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY));
 
 function loadConfig() {
     if (!fs.existsSync(configPath)) {
@@ -34,7 +35,12 @@ function loadConfig() {
 
 function saveConfig() {
     if (!win || win.isDestroyed()) return;
-    const {x, y} = restoreBounds ?? win.getBounds();
+    const bounds = restoreBounds ?? win.getNormalBounds();
+    const {x, y} = bounds;
+    if (nativeSnap && !win.isMaximized() && !win.isSnapped() && !win.isMinimized()) {
+        config.width = bounds.width;
+        config.height = bounds.height;
+    }
     try {
         fs.writeFileSync(configPath, stringify({window: {...config, x, y}}));
     } catch (error) {
@@ -43,7 +49,7 @@ function saveConfig() {
 }
 
 function state(): WidgetState {
-    return {opacity: config.opacity, locked: config.locked, pinned: config.pinned, maximized};
+    return {opacity: config.opacity, locked: config.locked, pinned: config.pinned, maximized, nativeSnap};
 }
 
 function notifyState() {
@@ -80,11 +86,12 @@ function createWindow() {
         ...bounds,
         title: "Maquinita Advisor",
         frame: false,
-        transparent: true,
-        backgroundColor: "#00000000",
-        hasShadow: false,
-        thickFrame: false,
-        resizable: false,
+        transparent: !nativeSnap,
+        backgroundColor: nativeSnap && !(supportsFrost && config.frosted) ? "#10202b" : "#00000000",
+        backgroundMaterial: nativeSnap && supportsFrost && config.frosted ? "acrylic" : undefined,
+        hasShadow: nativeSnap,
+        thickFrame: nativeSnap,
+        resizable: nativeSnap,
         movable: !config.locked,
         maximizable: true,
         fullscreenable: false,
@@ -100,7 +107,6 @@ function createWindow() {
         },
     });
     win = window;
-    if (process.platform === "win32" && supportsFrost && config.frosted) window.setBackgroundMaterial("acrylic");
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -109,6 +115,10 @@ function createWindow() {
         window.show();
     });
     window.on("move", () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveConfig, 250);
+    });
+    window.on("resize", () => {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveConfig, 250);
     });
@@ -145,7 +155,7 @@ if (!app.requestSingleInstanceLock()) {
             switch (action) {
                 case "lock":
                     config.locked = !config.locked;
-                    win.setMovable(!config.locked && !maximized);
+                    win.setMovable(!config.locked && (!maximized || nativeSnap));
                     break;
                 case "pin":
                     config.pinned = !config.pinned;

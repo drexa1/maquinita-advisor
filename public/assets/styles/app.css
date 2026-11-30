@@ -24,6 +24,9 @@ body {
     background: rgb(16 32 43 / var(--panel-opacity));
     border-radius: 12px;
 }
+body[data-native-snap="true"] .widget {
+    border-radius: 0;
+}
 .toolbar {
     display: flex;
     justify-content: flex-end;
@@ -35,7 +38,8 @@ body {
     -webkit-app-region: drag;
 }
 body[data-locked="true"] .toolbar, body[data-locked="true"] .drag-handle,
-body[data-maximized="true"] .toolbar, body[data-maximized="true"] .drag-handle {
+body[data-maximized="true"]:not([data-native-snap="true"]) .toolbar,
+body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     /*noinspection CssUnknownProperty*/
     -webkit-app-region: no-drag;
 }
@@ -106,7 +110,8 @@ footer {
     height: 16px;
     fill: currentColor;
 }
-body[data-locked="true"] .drag-handle, body[data-maximized="true"] .drag-handle {
+body[data-locked="true"] .drag-handle,
+body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     opacity: .4;
     cursor: default;
 }
