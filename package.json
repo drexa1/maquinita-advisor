@@ -1,0 +1,44 @@
+{
+  "name": "maquinita-advisor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A translucent desktop market explorer widget",
+  "author": "drexa",
+  "main": "dist/main.js",
+  "scripts": {
+    "client:dev:run": "npm run client:build && electron .",
+    "client:build": "tsc && tsc -p tsconfig.renderer.json",
+    "client:prod:build": "npm run client:build && electron-builder --dir",
+    "client:prod:dist": "npm run client:build && electron-builder"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest",
+    "typescript": "latest"
+  },
+  "build": {
+    "appId": "dev.drexa.maquinita-advisor",
+    "productName": "Maquinita Advisor",
+    "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "index.html",
+      "public/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.finance"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Finance"
+    }
+  }
+}
