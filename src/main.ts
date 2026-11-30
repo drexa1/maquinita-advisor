@@ -8,6 +8,7 @@ import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
 import {getWindowBounds} from "./layout";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
+import {installWindowResize} from "./resize";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -129,6 +130,7 @@ function createWindow() {
     });
     win = window;
     if (nativeSnap) keepAcrylicActive(window);
+    if (nativeSnap) installWindowResize(window);
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));

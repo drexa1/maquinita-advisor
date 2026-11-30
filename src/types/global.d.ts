@@ -1,4 +1,5 @@
 export type WindowAction = "lock" | "pin" | "minimize" | "maximize" | "close";
+export type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
 
 export interface TrayMenuAPI {
@@ -26,6 +27,7 @@ export interface WidgetState {
 }
 
 export interface WidgetAPI {
+    resize(phase: "start" | "move" | "end", edge?: ResizeEdge, delta?: {x: number; y: number}): void;
     state(): Promise<WidgetState>;
     control(action: WindowAction): Promise<WidgetState>;
     onStateChange(listener: (state: WidgetState) => void): () => void;
