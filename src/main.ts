@@ -40,7 +40,7 @@ function saveConfig() {
     if (!win || win.isDestroyed()) return;
     const {x, y} = restoreBounds ?? win.getNormalBounds();
     try {
-        fs.writeFileSync(configPath, stringify({window: {...config, x, y}}));
+        fs.writeFileSync(configPath, stringify({window: {...config, x, y}}).trimEnd());
     } catch (error) {
         console.warn("Could not save widget configuration:", error);
     }
