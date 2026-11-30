@@ -107,6 +107,8 @@ function createWindow() {
         backgroundMaterial: nativeSnap && supportsFrost && config.frosted ? "acrylic" : undefined,
         hasShadow: nativeSnap,
         thickFrame: nativeSnap,
+        roundedCorners: true,
+        accentColor: false,
         resizable: nativeSnap,
         movable: !config.locked,
         maximizable: true,
@@ -122,7 +124,7 @@ function createWindow() {
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,
-        },
+        }
     });
     win = window;
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
@@ -170,7 +172,7 @@ if (!app.requestSingleInstanceLock()) {
             app.quit();
             return;
         }
-        nativeTheme.themeSource = "system";
+        nativeTheme.themeSource = "dark";
         Menu.setApplicationMenu(null);
         ipcMain.handle("widget:state", () => state());
         ipcMain.handle("widget:control", (event, action: WindowAction) => {
