@@ -8,7 +8,6 @@ import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
 import {getWindowBounds} from "./layout";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
-import {installWindowResize} from "./resize";
 import {positionWindowInPixels} from "./position";
 
 let win: BrowserWindow | null = null;
@@ -17,7 +16,6 @@ let quitting = false;
 let config: WidgetConfig;
 let position: Point | undefined;
 let restoreBounds: Rectangle | null = null;
-let maximized = false;
 let saveTimer: ReturnType<typeof setTimeout>;
 const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml");
 const configPath = app.isPackaged ? path.join(app.getPath("userData"), "app.toml") : templatePath;
@@ -49,7 +47,11 @@ function saveConfig() {
 }
 
 function state(): WidgetState {
-    return {opacity: config.opacity, locked: config.locked, pinned: config.pinned, maximized, nativeSnap: usesNativeFrame()};
+    return {opacity: config.opacity, locked: config.locked, maximized: isMaximized(), nativeSnap: usesNativeFrame()};
+}
+
+function isMaximized() {
+    return restoreBounds !== null || Boolean(win?.isMaximized());
 }
 
 function notifyState() {
@@ -83,15 +85,13 @@ function toggleMaximize() {
     if (restoreBounds) {
         win.setBounds(restoreBounds);
         restoreBounds = null;
-        maximized = false;
     } else {
         const current = win.getBounds();
         const area = screen.getDisplayMatching(current).workArea;
         restoreBounds = getWindowBounds(area, {...config, alignment: "manual"}, current);
         win.setBounds(area);
-        maximized = true;
     }
-    win.setMovable(!config.locked && !maximized);
+    win.setMovable(!config.locked && !isMaximized());
     notifyState();
 }
 
@@ -115,7 +115,6 @@ function createWindow() {
         movable: !config.locked,
         maximizable: true,
         fullscreenable: false,
-        alwaysOnTop: config.pinned,
         skipTaskbar: true,
         icon: path.join(app.getAppPath(), "public", "assets", "favicon", "tray.png"),
         show: false,
@@ -130,7 +129,6 @@ function createWindow() {
     });
     win = window;
     if (nativeSnap) keepAcrylicActive(window, config.opacity);
-    if (nativeSnap) installWindowResize(window);
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -143,8 +141,8 @@ function createWindow() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveConfig, 250);
     });
-    window.on("maximize", () => { maximized = true; notifyState(); });
-    window.on("unmaximize", () => { maximized = false; notifyState(); });
+    window.on("maximize", notifyState);
+    window.on("unmaximize", notifyState);
     window.on("close", event => {
         clearTimeout(saveTimer);
         saveConfig();
@@ -185,11 +183,7 @@ if (!app.requestSingleInstanceLock()) {
             switch (action) {
                 case "lock":
                     config.locked = !config.locked;
-                    win.setMovable(!config.locked && (!maximized || usesNativeFrame()));
-                    break;
-                case "pin":
-                    config.pinned = !config.pinned;
-                    win.setAlwaysOnTop(config.pinned);
+                    win.setMovable(!config.locked && (!isMaximized() || usesNativeFrame()));
                     break;
                 case "minimize":
                     win.hide();

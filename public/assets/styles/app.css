@@ -51,51 +51,6 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     display: flex;
     gap: 1px;
 }
-.resize-grip {
-    position: fixed;
-    z-index: 10;
-    touch-action: none;
-    /*noinspection CssUnknownProperty*/
-    -webkit-app-region: no-drag;
-}
-body:not([data-native-snap="true"]) .resize-grip,
-body[data-maximized="true"] .resize-grip {
-    display: none;
-}
-.resize-grip[data-edge="n"], .resize-grip[data-edge="s"] {
-    left: 8px;
-    right: 8px;
-    height: 8px;
-    cursor: ns-resize;
-}
-.resize-grip[data-edge="e"], .resize-grip[data-edge="w"] {
-    top: 8px;
-    bottom: 8px;
-    width: 8px;
-    cursor: ew-resize;
-}
-.resize-grip[data-edge="n"], .resize-grip[data-edge="ne"], .resize-grip[data-edge="nw"] {
-    top: 0;
-}
-.resize-grip[data-edge="s"], .resize-grip[data-edge="se"], .resize-grip[data-edge="sw"] {
-    bottom: 0;
-}
-.resize-grip[data-edge="e"], .resize-grip[data-edge="ne"], .resize-grip[data-edge="se"] {
-    right: 0;
-}
-.resize-grip[data-edge="w"], .resize-grip[data-edge="nw"], .resize-grip[data-edge="sw"] {
-    left: 0;
-}
-.resize-grip[data-edge="ne"], .resize-grip[data-edge="sw"] {
-    width: 8px;
-    height: 8px;
-    cursor: nesw-resize;
-}
-.resize-grip[data-edge="nw"], .resize-grip[data-edge="se"] {
-    width: 8px;
-    height: 8px;
-    cursor: nwse-resize;
-}
 button {
     /*noinspection CssUnknownProperty*/
     -webkit-app-region: no-drag;
