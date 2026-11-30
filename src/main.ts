@@ -9,6 +9,7 @@ import {getWindowBounds} from "./layout";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 import {installWindowResize} from "./resize";
+import {positionWindowInPixels} from "./position";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -106,7 +107,6 @@ function createWindow() {
         frame: false,
         transparent: !nativeSnap,
         backgroundColor: "#00000000",
-        backgroundMaterial: nativeSnap ? "acrylic" : undefined,
         hasShadow: nativeSnap,
         thickFrame: nativeSnap,
         roundedCorners: true,
@@ -129,13 +129,14 @@ function createWindow() {
         }
     });
     win = window;
-    if (nativeSnap) keepAcrylicActive(window);
+    if (nativeSnap) keepAcrylicActive(window, config.opacity);
     if (nativeSnap) installWindowResize(window);
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.once("ready-to-show", () => {
         window.setBounds(bounds);
+        if (process.platform === "win32") positionWindowInPixels(window, config, display.scaleFactor, position);
         window.show();
     });
     window.on("move", () => {
