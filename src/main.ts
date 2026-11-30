@@ -60,19 +60,11 @@ function showWidget() {
     win?.focus();
 }
 
-function trayImage() {
-    const directory = path.join(app.getAppPath(), "public", "assets", "favicon");
-    const light = process.platform !== "win32" || nativeTheme.shouldUseDarkColorsForSystemIntegratedUI;
-    const filename = process.platform === "darwin" ? "trayTemplate.png"
-        : process.platform === "win32" ? light ? "tray.ico" : "trayDark.ico" : "tray.png";
-    const icon = nativeImage.createFromPath(path.join(directory, filename));
-    if (process.platform === "darwin") icon.setTemplateImage(true);
-    return icon;
-}
-
 function createTray() {
-    tray = new Tray(trayImage());
-    nativeTheme.on("updated", () => tray?.setImage(trayImage()));
+    const directory = path.join(app.getAppPath(), "public", "assets", "favicon");
+    const filename = process.platform === "win32" ? "tray.ico" : process.platform === "darwin" ? "trayMac.png" : "tray.png";
+    const icon = nativeImage.createFromPath(path.join(directory, filename));
+    tray = new Tray(icon);
     tray.setToolTip("Maquinita Advisor");
     tray.setContextMenu(Menu.buildFromTemplate([
         {id: "show-widget", label: "Show widget", click: showWidget},
