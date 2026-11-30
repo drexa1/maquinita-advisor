@@ -5,9 +5,9 @@ import path from "node:path";
 import os from "node:os";
 import {parse, stringify} from "smol-toml";
 import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
-import {getWindowBounds} from "./window-layout";
+import {getWindowBounds} from "./layout";
 import {installTrayMenu} from "./tray-menu";
-import {keepAcrylicActive} from "./windows-acrylic";
+import {keepAcrylicActive} from "./acrylic";
 
 const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
 if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));

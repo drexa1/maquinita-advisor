@@ -1,9 +1,12 @@
 import type {Point, Rectangle} from "electron";
 import type {WidgetConfig} from "./types/global";
 
-export function getWindowBounds(area: Rectangle, settings: Pick<WidgetConfig,
-    "width" | "height" | "alignment" | "margin_x" | "margin_y"
->, position?: Point): Rectangle {
+export function getWindowBounds(
+    area: Rectangle,
+    settings: Pick<WidgetConfig,
+    "width" | "height" | "alignment" | "margin_x" | "margin_y">,
+    position?: Point
+): Rectangle {
     const marginX = Math.min(Math.max(0, Math.round(settings.margin_x)), Math.floor((area.width - 1) / 2));
     const marginY = Math.min(Math.max(0, Math.round(settings.margin_y)), Math.floor((area.height - 1) / 2));
     const width = Math.max(1, Math.min(Math.round(settings.width), area.width - marginX * 2));
