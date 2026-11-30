@@ -1,12 +1,12 @@
 [window]
+x = 1922
+y = 4
 margin_x = 2
 margin_y = 4
 width = 1209
 height = 803
 alignment = "top-left"
-opacity = 0.75
+opacity = 0.9
 frosted = true
 pinned = false
 locked = true
-x = 1922
-y = 4

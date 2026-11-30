@@ -7,6 +7,7 @@ import {parse, stringify} from "smol-toml";
 import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
 import {getWindowBounds} from "./window-layout";
 import {installTrayMenu} from "./tray-menu";
+import {keepAcrylicActive} from "./windows-acrylic";
 
 const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
 if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));
@@ -21,10 +22,12 @@ let maximized = false;
 let saveTimer: ReturnType<typeof setTimeout>;
 const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml");
 const configPath = app.isPackaged || testProfile ? path.join(app.getPath("userData"), "app.toml") : templatePath;
-const supportsFrost = process.platform === "darwin" ||
-    (process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621);
-const nativeSnap = process.platform === "win32";
-const nativeMaximize = nativeSnap || (process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY));
+const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
+const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
+
+function usesNativeFrame() {
+    return supportsAcrylic && config.frosted;
+}
 
 function loadConfig() {
     if (!fs.existsSync(configPath)) {
@@ -47,7 +50,7 @@ function saveConfig() {
 }
 
 function state(): WidgetState {
-    return {opacity: config.opacity, locked: config.locked, pinned: config.pinned, maximized, nativeSnap};
+    return {opacity: config.opacity, locked: config.locked, pinned: config.pinned, maximized, nativeSnap: usesNativeFrame()};
 }
 
 function notifyState() {
@@ -74,7 +77,7 @@ function createTray() {
 
 function toggleMaximize() {
     if (!win) return;
-    if (nativeMaximize) {
+    if (usesNativeFrame() || nativeMaximize) {
         win.isMaximized() ? win.unmaximize() : win.maximize();
         return;
     }
@@ -98,13 +101,14 @@ function createWindow() {
         ? screen.getDisplayMatching({...position, width: config.width, height: config.height})
         : screen.getPrimaryDisplay();
     const bounds = getWindowBounds(display.workArea, config, position);
+    const nativeSnap = usesNativeFrame();
     const window = new BrowserWindow({
         ...bounds,
         title: "Maquinita Advisor",
         frame: false,
         transparent: !nativeSnap,
-        backgroundColor: nativeSnap && !(supportsFrost && config.frosted) ? "#10202b" : "#00000000",
-        backgroundMaterial: nativeSnap && supportsFrost && config.frosted ? "acrylic" : undefined,
+        backgroundColor: "#00000000",
+        backgroundMaterial: nativeSnap ? "acrylic" : undefined,
         hasShadow: nativeSnap,
         thickFrame: nativeSnap,
         roundedCorners: true,
@@ -127,6 +131,7 @@ function createWindow() {
         }
     });
     win = window;
+    if (nativeSnap) keepAcrylicActive(window);
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -180,7 +185,7 @@ if (!app.requestSingleInstanceLock()) {
             switch (action) {
                 case "lock":
                     config.locked = !config.locked;
-                    win.setMovable(!config.locked && (!maximized || nativeSnap));
+                    win.setMovable(!config.locked && (!maximized || usesNativeFrame()));
                     break;
                 case "pin":
                     config.pinned = !config.pinned;

@@ -11,6 +11,10 @@
     "client:dev:run": "npm run client:build && electron .",
     "client:prod:dist": "npm run client:build && electron-builder"
   },
+  "dependencies": {
+    "koffi": "latest",
+    "smol-toml": "latest"
+  },
   "devDependencies": {
     "electron": "latest",
     "electron-builder": "latest",
@@ -41,8 +45,5 @@
       "target": "AppImage",
       "category": "Finance"
     }
-  },
-  "dependencies": {
-    "smol-toml": "^1.9.1"
   }
 }

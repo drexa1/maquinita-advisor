@@ -24,7 +24,8 @@ body {
     background: rgb(16 32 43 / var(--panel-opacity));
     border-radius: 12px;
 }
-body[data-native-snap="true"] .widget {
+body[data-native-snap="true"] .widget,
+body[data-maximized="true"] .widget {
     border-radius: 0;
 }
 .toolbar {
