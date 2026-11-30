@@ -1,7 +1,10 @@
 [window]
-width = 408
-height = 260
-opacity = 0.66
+width = 1210
+height = 804
+alignment = "top-left"
+margin_x = 2
+margin_y = 4
+opacity = 0.75
 frosted = false
 pinned = false
 locked = false

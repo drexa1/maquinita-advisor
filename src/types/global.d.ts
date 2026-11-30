@@ -1,5 +1,17 @@
 export type WindowAction = "lock" | "pin" | "minimize" | "maximize" | "close";
 
+export interface WidgetConfig {
+    width: number;
+    height: number;
+    alignment: string;
+    margin_x: number;
+    margin_y: number;
+    opacity: number;
+    frosted: boolean;
+    pinned: boolean;
+    locked: boolean;
+}
+
 export interface WidgetState {
     opacity: number;
     locked: boolean;

@@ -4,13 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import {parse, stringify} from "smol-toml";
-import type {WindowAction, WidgetState} from "./types/global";
+import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
+import {getWindowBounds} from "./window-layout";
 
 const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
 if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));
 
 let win: BrowserWindow | null = null;
-let config = {width: 408, height: 260, opacity: 0.66, frosted: false, pinned: false, locked: false};
+let config: WidgetConfig;
 let position: Point | undefined;
 let restoreBounds: Rectangle | null = null;
 let maximized = false;
@@ -26,8 +27,8 @@ function loadConfig() {
         fs.mkdirSync(path.dirname(configPath), {recursive: true});
         fs.copyFileSync(templatePath, configPath);
     }
-    const {x, y, ...settings} = parse(fs.readFileSync(configPath, "utf8")).window as Partial<typeof config> & Partial<Point>;
-    config = {...config, ...settings};
+    const {x, y, ...settings} = parse(fs.readFileSync(configPath, "utf8")).window as unknown as WidgetConfig & Partial<Point>;
+    config = settings;
     if (typeof x === "number" && typeof y === "number") position = {x, y};
 }
 
@@ -69,19 +70,12 @@ function toggleMaximize() {
 }
 
 function createWindow() {
-    const area = screen.getPrimaryDisplay().workArea;
-    const width = Math.min(config.width, area.width);
-    const height = Math.min(config.height, area.height);
-    let origin = {x: area.x + area.width - width - 24, y: area.y + Math.round((area.height - height) / 2)};
-    if (position) {
-        const target = screen.getDisplayMatching({...position, width, height}).workArea;
-        origin = {
-            x: Math.max(target.x, Math.min(position.x, target.x + target.width - width)),
-            y: Math.max(target.y, Math.min(position.y, target.y + target.height - height)),
-        };
-    }
+    const display = position
+        ? screen.getDisplayMatching({...position, width: config.width, height: config.height})
+        : screen.getPrimaryDisplay();
+    const bounds = getWindowBounds(display.workArea, config, position);
     const window = new BrowserWindow({
-        width, height, ...origin,
+        ...bounds,
         title: "Maquinita Advisor",
         frame: false,
         transparent: true,
