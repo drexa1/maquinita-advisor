@@ -25,6 +25,7 @@
     },
     "files": [
       "index.html",
+      "pages/**/*",
       "public/**/*",
       "dist/**/*",
       "package.json"

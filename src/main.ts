@@ -6,6 +6,7 @@ import os from "node:os";
 import {parse, stringify} from "smol-toml";
 import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
 import {getWindowBounds} from "./window-layout";
+import {installTrayMenu} from "./tray-menu";
 
 const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
 if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));
@@ -66,12 +67,7 @@ function createTray() {
     const icon = nativeImage.createFromPath(path.join(directory, filename));
     tray = new Tray(icon);
     tray.setToolTip("Maquinita Advisor");
-    tray.setContextMenu(Menu.buildFromTemplate([
-        {id: "show-widget", label: "Show widget", click: showWidget},
-        {id: "hide-widget", label: "Hide widget", click: () => win?.hide()},
-        {type: "separator"},
-        {id: "quit", label: "Quit", click: () => app.quit()},
-    ]));
+    installTrayMenu(tray, {show: showWidget, hide: () => win?.hide(), quit: () => app.quit()});
     if (process.platform !== "darwin") tray.on("click", showWidget);
     tray.on("double-click", showWidget);
 }
@@ -174,7 +170,7 @@ if (!app.requestSingleInstanceLock()) {
             app.quit();
             return;
         }
-        nativeTheme.themeSource = "dark";
+        nativeTheme.themeSource = "system";
         Menu.setApplicationMenu(null);
         ipcMain.handle("widget:state", () => state());
         ipcMain.handle("widget:control", (event, action: WindowAction) => {

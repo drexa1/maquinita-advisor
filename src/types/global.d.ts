@@ -1,4 +1,9 @@
 export type WindowAction = "lock" | "pin" | "minimize" | "maximize" | "close";
+export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
+
+export interface TrayMenuAPI {
+    choose(action: TrayMenuAction): void;
+}
 
 export interface WidgetConfig {
     width: number;
@@ -29,5 +34,6 @@ export interface WidgetAPI {
 declare global {
     interface Window {
         widget: WidgetAPI;
+        trayMenu: TrayMenuAPI;
     }
 }
