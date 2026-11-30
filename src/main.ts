@@ -35,12 +35,7 @@ function loadConfig() {
 
 function saveConfig() {
     if (!win || win.isDestroyed()) return;
-    const bounds = restoreBounds ?? win.getNormalBounds();
-    const {x, y} = bounds;
-    if (nativeSnap && !win.isMaximized() && !win.isSnapped() && !win.isMinimized()) {
-        config.width = bounds.width;
-        config.height = bounds.height;
-    }
+    const {x, y} = restoreBounds ?? win.getNormalBounds();
     try {
         fs.writeFileSync(configPath, stringify({window: {...config, x, y}}));
     } catch (error) {
@@ -115,10 +110,6 @@ function createWindow() {
         window.show();
     });
     window.on("move", () => {
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(saveConfig, 250);
-    });
-    window.on("resize", () => {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveConfig, 250);
     });

@@ -1,11 +1,11 @@
 [window]
-width = 1211
-height = 805
-alignment = "top-left"
 margin_x = 2
 margin_y = 4
+width = 1209
+height = 803
+alignment = "top-left"
 opacity = 0.75
-frosted = false
+frosted = true
 pinned = false
 locked = false
 x = 1922
