@@ -1,10 +1,7 @@
 :root {
     color-scheme: dark;
     --panel-opacity: .66;
-    --ink: #f0f4f5;
     --muted: #afbdc5;
-    --green: #48d58b;
-    --red: #ff655d;
     font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 * {
@@ -18,65 +15,38 @@ html, body {
     overflow: hidden;
 }
 body {
-    color: var(--ink);
+    padding: 8px;
     user-select: none;
 }
 .widget {
     height: 100%;
-    padding: 8px;
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    position: relative;
-}
-.toolbar, .market-card, .watchlist-heading, footer {
-    /*noinspection CssUnknownProperty*/
-    -webkit-app-region: drag;
-}
-.toolbar {
-    display: flex;
-    align-items: center;
-    min-height: 57px;
-    padding: 8px 9px;
     background: rgb(16 32 43 / var(--panel-opacity));
     border-radius: 12px;
 }
-.brand-mark {
-    font-size: 27px;
-    font-weight: 650;
-    color: #83dcb4;
-    letter-spacing: -3px;
-    width: 39px;
-}
-.brand-mark span {
-    font-size: 18px;
-    vertical-align: top;
-}
-.brand {
+.toolbar {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    justify-content: flex-end;
+    min-height: 45px;
+    padding: 8px;
 }
-.brand strong {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: .5px;
+.toolbar, .drag-handle {
+    /*noinspection CssUnknownProperty*/
+    -webkit-app-region: drag;
 }
-.brand > span {
-    font-size: 8px;
-    letter-spacing: 1.5px;
-    color: var(--muted);
-}
-.window-actions {
-    display: flex;
-    margin-left: auto;
-    gap: 1px;
-}
-button, input {
+body[data-locked="true"] .toolbar, body[data-locked="true"] .drag-handle,
+body[data-maximized="true"] .toolbar, body[data-maximized="true"] .drag-handle {
     /*noinspection CssUnknownProperty*/
     -webkit-app-region: no-drag;
 }
+.window-actions {
+    display: flex;
+    gap: 1px;
+}
 button {
+    /*noinspection CssUnknownProperty*/
+    -webkit-app-region: no-drag;
     display: grid;
     place-items: center;
     width: 29px;
@@ -91,7 +61,7 @@ button:hover {
     background: #ffffff17;
     color: white;
 }
-button:focus-visible, input:focus-visible {
+button:focus-visible {
     outline: 2px solid #83dcb4;
     outline-offset: 1px;
 }
@@ -111,183 +81,33 @@ button svg {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.watchlist-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 8px;
-    background: rgb(16 32 43 / var(--panel-opacity));
-    border-radius: 8px;
-    min-height: 34px;
+.locked-shackle, .restore-icon,
+body[data-locked="true"] .unlocked-shackle, body[data-maximized="true"] .maximize-icon {
+    display: none;
 }
-h1 {
-    font-size: 12px;
-    font-weight: 500;
-    margin: 0;
-    color: #dce4e8;
-}
-.demo-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 8px;
-    letter-spacing: 1.2px;
-    color: var(--muted);
-}
-.demo-label i {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #91a5b3;
-}
-.markets {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-}
-.market-card {
-    background: rgb(16 32 43 / var(--panel-opacity));
-    border-radius: 11px;
-    padding: 12px 13px 9px;
-    flex: 1;
-    min-height: 120px;
-    display: flex;
-    flex-direction: column;
-}
-.market-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-}
-.symbol {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -.3px;
-}
-.symbol i {
-    height: 7px;
-    width: 7px;
-    border-radius: 50%;
-    background: var(--green);
-}
-.symbol small {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--muted);
-}
-.quote {
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -.3px;
-}
-.market-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 10px;
-    color: var(--muted);
-    padding-top: 4px;
-}
-.change {
-    color: var(--green);
-    font-variant-numeric: tabular-nums;
-}
-.negative .change {
-    color: var(--red);
-}
-.chart {
-    width: 100%;
-    flex: 1;
-    min-height: 45px;
-    margin-top: 6px;
-    overflow: visible;
-}
-.chart .grid {
-    stroke: #d4e2e721;
-    stroke-width: .65;
-}
-.chart .line {
-    fill: none;
-    stroke: var(--green);
-    stroke-width: 1.4;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-}
-.negative .chart .line {
-    stroke: var(--red);
-}
-.chart-labels {
-    display: flex;
-    justify-content: space-between;
-    font-size: 9px;
-    color: #aebcc4;
-    margin-top: 4px;
+body[data-locked="true"] .locked-shackle, body[data-maximized="true"] .restore-icon {
+    display: initial;
 }
 footer {
-    padding: 3px 9px;
-    min-height: 24px;
-    border-radius: 8px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: rgb(16 32 43 / var(--panel-opacity));
-    font-size: 9px;
-    color: #b4c3cd;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding: 4px 7px;
 }
-.drag-hint {
-    font-size: 16px;
-    line-height: 12px;
-}
-.settings {
-    position: absolute;
-    z-index: 2;
-    top: 71px;
-    left: 8px;
-    right: 8px;
-    padding: 17px;
-    border-radius: 12px;
-    background: #182b37;
-    box-shadow: 0 12px 32px #0006;
-}
-[hidden] {
-    display: none !important;
-}
-.settings-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    font-size: 13px;
-}
-.settings label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-}
-.settings output {
-    color: #83dcb4;
-    font-variant-numeric: tabular-nums;
-}
-.settings input[type="range"] {
-    width: 100%;
-    margin: 15px 0 20px;
-    accent-color: #83dcb4;
-}
-.settings input[type="checkbox"] {
-    accent-color: #83dcb4;
-}
-.settings p {
+.drag-handle {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
     color: var(--muted);
-    font-size: 11px;
-    line-height: 1.5;
-    margin-bottom: 0;
+    cursor: move;
+}
+.drag-handle svg {
+    width: 12px;
+    height: 16px;
+    fill: currentColor;
+}
+body[data-locked="true"] .drag-handle, body[data-maximized="true"] .drag-handle {
+    opacity: .4;
+    cursor: default;
 }

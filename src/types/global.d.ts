@@ -1,15 +1,16 @@
-export interface WidgetPreferences {
+export type WindowAction = "lock" | "pin" | "minimize" | "maximize" | "close";
+
+export interface WidgetState {
     opacity: number;
+    locked: boolean;
     pinned: boolean;
-    frosted: boolean;
-    supportsFrost: boolean;
+    maximized: boolean;
 }
 
 export interface WidgetAPI {
-    preferences(): Promise<WidgetPreferences>;
-    update(preferences: Partial<Omit<WidgetPreferences, "supportsFrost">>): Promise<WidgetPreferences>;
-    minimize(): void;
-    close(): void;
+    state(): Promise<WidgetState>;
+    control(action: WindowAction): Promise<WidgetState>;
+    onStateChange(listener: (state: WidgetState) => void): () => void;
 }
 
 declare global {

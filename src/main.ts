@@ -1,66 +1,87 @@
-import {app, BrowserWindow, ipcMain, Menu, nativeTheme, screen} from "electron";
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen} from "electron";
+import type {Point, Rectangle} from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import type {WidgetPreferences} from "./types/global";
+import {parse, stringify} from "smol-toml";
+import type {WindowAction, WidgetState} from "./types/global";
 
 const testProfile = process.argv.find(arg => arg.startsWith("--test-profile="));
-if (testProfile)
-    app.setPath("userData", testProfile.slice("--test-profile=".length));
+if (testProfile) app.setPath("userData", testProfile.slice("--test-profile=".length));
 
-const WIDTH = 408;
-const HEIGHT = 704;
 let win: BrowserWindow | null = null;
-let state: Omit<WidgetPreferences, "supportsFrost"> & {position?: {x: number; y: number}} = {
-    opacity: 0.66, pinned: false, frosted: false
-};
+let config = {width: 408, height: 260, opacity: 0.66, frosted: false, pinned: false, locked: false};
+let position: Point | undefined;
+let restoreBounds: Rectangle | null = null;
+let maximized = false;
 let saveTimer: ReturnType<typeof setTimeout>;
+const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml");
+const configPath = app.isPackaged || testProfile ? path.join(app.getPath("userData"), "app.toml") : templatePath;
 const supportsFrost = process.platform === "darwin" ||
     (process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621);
-const stateFile = () => path.join(app.getPath("userData"), "widget.json");
+const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 
-function saveState() {
-    if (win && !win.isDestroyed()) {
-        const {x, y} = win.getBounds();
-        state.position = {x, y};
+function loadConfig() {
+    if (!fs.existsSync(configPath)) {
+        fs.mkdirSync(path.dirname(configPath), {recursive: true});
+        fs.copyFileSync(templatePath, configPath);
     }
+    const {x, y, ...settings} = parse(fs.readFileSync(configPath, "utf8")).window as Partial<typeof config> & Partial<Point>;
+    config = {...config, ...settings};
+    if (typeof x === "number" && typeof y === "number") position = {x, y};
+}
+
+function saveConfig() {
+    if (!win || win.isDestroyed()) return;
+    const {x, y} = restoreBounds ?? win.getBounds();
     try {
-        fs.mkdirSync(app.getPath("userData"), {recursive: true});
-        fs.writeFileSync(stateFile(), JSON.stringify(state, null, 2));
+        fs.writeFileSync(configPath, stringify({window: {...config, x, y}}));
     } catch (error) {
-        console.warn("Could not save widget preferences:", error);
+        console.warn("Could not save widget configuration:", error);
     }
 }
 
-function preferences(): WidgetPreferences {
-    return {opacity: state.opacity, pinned: state.pinned, frosted: state.frosted, supportsFrost};
+function state(): WidgetState {
+    return {opacity: config.opacity, locked: config.locked, pinned: config.pinned, maximized};
 }
 
-function applyFrost() {
+function notifyState() {
+    win?.webContents.send("widget:state", state());
+}
+
+function toggleMaximize() {
     if (!win) return;
-    if (process.platform === "darwin") {
-        win.setVibrancy(state.frosted ? "under-window" : null);
-    } else if (supportsFrost) {
-        win.setBackgroundMaterial(state.frosted ? "acrylic" : "none");
-        if (!state.frosted) win.setBackgroundColor("#00000000");
+    if (nativeMaximize) {
+        win.isMaximized() ? win.unmaximize() : win.maximize();
+        return;
     }
+    if (restoreBounds) {
+        win.setBounds(restoreBounds);
+        restoreBounds = null;
+        maximized = false;
+    } else {
+        restoreBounds = win.getBounds();
+        win.setBounds(screen.getDisplayMatching(restoreBounds).workArea);
+        maximized = true;
+    }
+    win.setMovable(!config.locked && !maximized);
+    notifyState();
 }
 
 function createWindow() {
     const area = screen.getPrimaryDisplay().workArea;
-    const width = Math.min(WIDTH, area.width);
-    const height = Math.min(HEIGHT, area.height);
-    let position = {x: area.x + area.width - width - 24, y: area.y + Math.round((area.height - height) / 2)};
-    const saved = state.position;
-    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
-        const target = screen.getDisplayMatching({...saved, width, height}).workArea;
-        position = {
-            x: Math.max(target.x, Math.min(saved.x, target.x + target.width - width)),
-            y: Math.max(target.y, Math.min(saved.y, target.y + target.height - height)),
+    const width = Math.min(config.width, area.width);
+    const height = Math.min(config.height, area.height);
+    let origin = {x: area.x + area.width - width - 24, y: area.y + Math.round((area.height - height) / 2)};
+    if (position) {
+        const target = screen.getDisplayMatching({...position, width, height}).workArea;
+        origin = {
+            x: Math.max(target.x, Math.min(position.x, target.x + target.width - width)),
+            y: Math.max(target.y, Math.min(position.y, target.y + target.height - height)),
         };
     }
     const window = new BrowserWindow({
-        width, height, ...position,
+        width, height, ...origin,
         title: "Maquinita Advisor",
         frame: false,
         transparent: true,
@@ -68,11 +89,12 @@ function createWindow() {
         hasShadow: false,
         thickFrame: false,
         resizable: false,
-        maximizable: false,
+        movable: !config.locked,
+        maximizable: true,
         fullscreenable: false,
-        alwaysOnTop: state.pinned,
+        alwaysOnTop: config.pinned,
         show: false,
-        vibrancy: process.platform === "darwin" && state.frosted ? "under-window" : undefined,
+        vibrancy: process.platform === "darwin" && config.frosted ? "under-window" : undefined,
         visualEffectState: "active",
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
@@ -82,16 +104,18 @@ function createWindow() {
         },
     });
     win = window;
-    if (state.frosted) applyFrost();
+    if (process.platform === "win32" && supportsFrost && config.frosted) window.setBackgroundMaterial("acrylic");
     window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.once("ready-to-show", () => window.show());
     window.on("move", () => {
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(saveState, 250);
+        saveTimer = setTimeout(saveConfig, 250);
     });
-    window.on("close", () => { clearTimeout(saveTimer); saveState(); });
+    window.on("maximize", () => { maximized = true; notifyState(); });
+    window.on("unmaximize", () => { maximized = false; notifyState(); });
+    window.on("close", () => { clearTimeout(saveTimer); saveConfig(); });
     window.on("closed", () => { win = null; });
     window.webContents.on("before-input-event", (event, input) => {
         if ((input.control || input.meta) && input.key.toLowerCase() === "q") {
@@ -108,32 +132,39 @@ if (!app.requestSingleInstanceLock()) {
     app.on("second-instance", () => { if (win) { win.restore(); win.show(); win.focus(); } });
     app.whenReady().then(() => {
         try {
-            const saved: Partial<typeof state> = JSON.parse(fs.readFileSync(stateFile(), "utf8"));
-            state = {
-                opacity: typeof saved.opacity === "number" && Number.isFinite(saved.opacity)
-                    ? Math.max(0.15, Math.min(0.95, saved.opacity)) : 0.66,
-                pinned: saved.pinned === true,
-                frosted: supportsFrost && saved.frosted === true,
-                position: saved.position,
-            };
-        } catch {}
+            loadConfig();
+        } catch (error) {
+            dialog.showErrorBox("Cannot load app.toml", configPath + "\n\n" + error);
+            app.quit();
+            return;
+        }
         nativeTheme.themeSource = "dark";
         Menu.setApplicationMenu(null);
-        ipcMain.handle("widget:preferences", () => preferences());
-        ipcMain.handle("widget:update", (event, update: Partial<WidgetPreferences>) => {
-            if (!win || event.sender !== win.webContents || !update || typeof update !== "object") return preferences();
-            if (typeof update.opacity === "number" && Number.isFinite(update.opacity)) {
-                state.opacity = Math.max(0.15, Math.min(0.95, update.opacity));
+        ipcMain.handle("widget:state", () => state());
+        ipcMain.handle("widget:control", (event, action: WindowAction) => {
+            if (!win || event.sender !== win.webContents) return state();
+            switch (action) {
+                case "lock":
+                    config.locked = !config.locked;
+                    win.setMovable(!config.locked && !maximized);
+                    break;
+                case "pin":
+                    config.pinned = !config.pinned;
+                    win.setAlwaysOnTop(config.pinned);
+                    break;
+                case "minimize":
+                    win.minimize();
+                    break;
+                case "maximize":
+                    toggleMaximize();
+                    break;
+                case "close":
+                    win.close();
+                    return state();
             }
-            if (typeof update.pinned === "boolean") { state.pinned = update.pinned; win.setAlwaysOnTop(state.pinned); }
-            if (typeof update.frosted === "boolean") { state.frosted = supportsFrost && update.frosted; applyFrost(); }
-            saveState();
-            return preferences();
-        });
-        ipcMain.on("widget:control", (event, action: string) => {
-            if (!win || event.sender !== win.webContents) return;
-            if (action === "minimize") win.minimize();
-            if (action === "close") win.close();
+            saveConfig();
+            notifyState();
+            return state();
         });
         createWindow();
         app.on("activate", () => { if (!win) createWindow(); });

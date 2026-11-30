@@ -8,7 +8,6 @@
   "scripts": {
     "client:dev:run": "npm run client:build && electron .",
     "client:build": "tsc && tsc -p tsconfig.renderer.json",
-    "client:prod:build": "npm run client:build && electron-builder --dir",
     "client:prod:dist": "npm run client:build && electron-builder"
   },
   "devDependencies": {
@@ -40,5 +39,8 @@
       "target": "AppImage",
       "category": "Finance"
     }
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1"
   }
 }
