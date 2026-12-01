@@ -1,4 +1,5 @@
 import {contextBridge, ipcRenderer} from "electron";
+
 import type {TrayMenuAPI} from "./types/global";
 
 const trayMenu: TrayMenuAPI = {

@@ -1,8 +1,7 @@
 import {nativeTheme} from "electron";
 import type {BrowserWindow} from "electron";
 
-// Apply acrylic to the entire native frame. No native window procedure calls
-// back into JavaScript during Windows' modal move/resize and snapping loops.
+// No native window procedure calls back into JavaScript during Windows' modal move/resize and snapping loops.
 export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
     const koffi: typeof import("koffi") = require("koffi");
     const user32 = koffi.load("user32.dll");
@@ -12,14 +11,16 @@ export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
     const setAttribute = dwm.func("long __stdcall DwmSetWindowAttribute(void *hwnd, uint32_t attribute, uint32_t *value, uint32_t size)");
     const handle = window.getNativeWindowHandle();
     const hwnd = handle.length === 8 ? handle.readBigUInt64LE() : BigInt(handle.readUInt32LE());
-    // ACCENT_POLICY and WCA_* are Windows composition attributes, not Electron
-    // callbacks. ABGR tint covers the frame as well as the renderer background.
+    // ACCENT_POLICY and WCA_* are Windows composition attributes, not Electron callbacks
+    // ABGR tint covers the frame as well as the renderer background
     const policy = Buffer.alloc(16);
     const alpha = Math.max(1, Math.min(255, Math.round((Number.isFinite(opacity) ? opacity : 0.5) * 255)));
-    policy.writeInt32LE(4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */);
+    // ACCENT_ENABLE_ACRYLICBLURBEHIND
+    policy.writeInt32LE(4);
     policy.writeUInt32LE(2, 4);
     policy.writeUInt32LE((alpha * 0x1000000 + 0x2b2010) >>> 0, 8);
-    const acrylic = setComposition(hwnd, {attribute: 19 /* WCA_ACCENT_POLICY */, data: policy, size: policy.length});
+    // WCA_ACCENT_POLICY
+    const acrylic = setComposition(hwnd, {attribute: 19, data: policy, size: policy.length});
     let pending: NodeJS.Immediate | undefined;
     let warned = false;
 
@@ -34,7 +35,7 @@ export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
     }
 
     function schedule() {
-        // Run after Electron and Windows finish their activation/theme handling.
+        // Run after Electron and Windows finish their activation/theme handling
         if (pending) return;
         pending = setImmediate(() => {
             pending = undefined;

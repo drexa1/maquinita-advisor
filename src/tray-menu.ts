@@ -1,7 +1,8 @@
-import {app, BrowserWindow, ipcMain, Menu, nativeTheme, screen, Tray} from "electron";
-import path from "node:path";
+import {BrowserWindow, Menu, Tray, app, ipcMain, nativeTheme, screen} from "electron";
 import os from "node:os";
+import path from "node:path";
 import {execFileSync} from "node:child_process";
+
 import type {TrayMenuAction} from "./types/global";
 
 let popup: BrowserWindow | null = null;

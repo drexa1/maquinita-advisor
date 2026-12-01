@@ -18,9 +18,7 @@ function renderState(state: WidgetState) {
 }
 
 document.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(button => {
-    button.addEventListener("click", async () => {
-        renderState(await window.widget.control(button.dataset.action as WindowAction));
-    });
+    button.addEventListener("click", async () => renderState(await window.widget.control(button.dataset.action as WindowAction)));
 });
 
 window.widget.onStateChange(renderState);

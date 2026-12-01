@@ -1,4 +1,5 @@
 export type WindowAction = "lock" | "minimize" | "maximize" | "close";
+
 export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
 
 export interface TrayMenuAPI {
@@ -30,6 +31,7 @@ export interface WidgetAPI {
 }
 
 declare global {
+    // noinspection JSUnusedGlobalSymbols
     interface Window {
         widget: WidgetAPI;
         trayMenu: TrayMenuAPI;

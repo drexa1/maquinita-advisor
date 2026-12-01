@@ -1,14 +1,13 @@
-import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, Tray} from "electron";
 import type {Point, Rectangle} from "electron";
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, Tray} from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import {parse, stringify} from "smol-toml";
-import type {WindowAction, WidgetState, WidgetConfig} from "./types/global";
-import {getWindowBounds} from "./layout";
+import type {WidgetConfig, WidgetState, WindowAction} from "./types/global";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
-import {positionWindowInPixels} from "./position";
+import {getWindowBounds, positionWindowInPixels} from "./position";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
