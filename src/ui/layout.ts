@@ -23,7 +23,7 @@ export async function renderLayout(container: HTMLElement) {
             panel.className = "widget-panel";
             panel.dataset.widget = id;
             panel.setAttribute("aria-label", id.replaceAll("-", " "));
-            const response = await fetch(new URL(`./public/views/${id}.html`, document.baseURI));
+            const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));
             if (!response.ok) throw new Error(`Cannot load ${id} widget: ${response.status}`);
             panel.innerHTML = await response.text();
             widgetRenderers[id](panel);

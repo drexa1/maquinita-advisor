@@ -6,11 +6,12 @@
   "author": "drexa1",
   "main": "dist/main.js",
   "scripts": {
-    "client:build": "tsc && tsc -p tsconfig.renderer.json",
+    "client:build": "tsc && npm run web:prod:build",
     "client:prod:dist": "npm run client:build && electron-builder",
 
     "client:dev:run": "npm run client:build && electron .",
-    "web:dev:run": "tsc -p tsconfig.renderer.json && node scripts/web.cjs"
+    "web:dev:run": "vite",
+    "web:prod:build": "tsc -p tsconfig.renderer.json --noEmit && vite build"
   },
   "dependencies": {
     "koffi": "latest",

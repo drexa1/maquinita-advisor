@@ -168,7 +168,7 @@ function createWindow() {
             app.quit();
         }
     });
-    void window.loadFile(path.join(app.getAppPath(), "index.html"));
+    void window.loadFile(path.join(app.getAppPath(), "dist", "web", "index.html"));
 }
 
 if (!app.requestSingleInstanceLock()) {
