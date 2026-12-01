@@ -2,15 +2,15 @@
 import {widgetRenderers} from "./widgets/index.js";
 
 /**
- * Edit this definition to change rows, their height proportions, or widget slots.
+ * Edit this definition to change rows, their height percentages, or widget slots.
  * Every widget in a row receives an equal share of that row's width.
- * Weights 1:2:2 divide the space after controls and gaps into 20%, 40%, 40%.
+ * Set height weights to a total of 100, i.e.: 20%, 40%, 40%.
  * Each widget loads public/views/<name>.html, then runs its TypeScript renderer.
  */
 export const layout = [
-    { weight: 1, widgets: ["current-wealth", "projected-wealth", "downside", "contribution"] },
-    { weight: 2, widgets: ["assets", "forecast", "scenarios"] },
-    { weight: 2, widgets: ["market-regimes"] },
+    { weight: 20, widgets: ["current-wealth", "projected-wealth", "downside", "contribution"] },
+    { weight: 40, widgets: ["assets", "forecast", "scenarios"] },
+    { weight: 40, widgets: ["market-regimes"] },
 ] as const;
 
 export async function renderLayout(container: HTMLElement) {
