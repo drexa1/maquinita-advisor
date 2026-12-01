@@ -33,7 +33,7 @@ export interface WidgetAPI {
 declare global {
     // noinspection JSUnusedGlobalSymbols
     interface Window {
-        widget: WidgetAPI;
+        widget?: WidgetAPI;
         trayMenu: TrayMenuAPI;
     }
 }

@@ -17,6 +17,17 @@ html, body {
 body {
     user-select: none;
 }
+body[data-desktop="false"] {
+    background: #10202b;
+}
+body[data-desktop="false"] .toolbar,
+body[data-desktop="false"] footer {
+    display: none;
+}
+body[data-desktop="false"] .widget {
+    padding: 8px 0;
+    border-radius: 0;
+}
 .widget {
     height: 100%;
     display: flex;

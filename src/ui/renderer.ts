@@ -3,6 +3,9 @@ import {renderLayout} from "./layout.js";
 
 void renderLayout(document.querySelector<HTMLElement>("#workspace")!).catch(console.error);
 
+const widget = window.widget;
+document.body.dataset.desktop = String(Boolean(widget));
+
 const lock = document.querySelector<HTMLButtonElement>("#lock")!;
 const maximize = document.querySelector<HTMLButtonElement>("#maximize")!;
 const handle = document.querySelector<HTMLElement>(".drag-handle")!;
@@ -20,9 +23,10 @@ function renderState(state: WidgetState) {
     handle.title = state.locked ? "Position locked" : state.maximized && !state.nativeSnap ? "Restore to move" : "Drag to move";
 }
 
-document.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(button => {
-    button.addEventListener("click", async () => renderState(await window.widget.control(button.dataset.action as WindowAction)));
-});
-
-window.widget.onStateChange(renderState);
-void window.widget.state().then(renderState);
+if (widget) {
+    document.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(button => {
+        button.addEventListener("click", async () => renderState(await widget.control(button.dataset.action as WindowAction)));
+    });
+    widget.onStateChange(renderState);
+    void widget.state().then(renderState);
+}

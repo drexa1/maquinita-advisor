@@ -9,7 +9,9 @@
     "client:build": "tsc && tsc -p tsconfig.renderer.json",
 
     "client:dev:run": "npm run client:build && electron .",
-    "client:prod:dist": "npm run client:build && electron-builder"
+    "client:prod:dist": "npm run client:build && electron-builder",
+
+    "web:dev:run": "tsc -p tsconfig.renderer.json && node scripts/web.cjs"
   },
   "dependencies": {
     "koffi": "latest",
