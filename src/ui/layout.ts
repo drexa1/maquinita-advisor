@@ -1,4 +1,5 @@
-import {widgetRenderers} from "./widgets";
+//noinspection ES6PreferShortImport
+import {widgetRenderers} from "./widgets/index.js";
 
 /**
  * Edit this definition to change rows, their height proportions, or widget slots.
