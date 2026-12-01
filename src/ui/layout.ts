@@ -1,3 +1,5 @@
+import {widgetRenderers} from "./widgets";
+
 /**
  * Edit this definition to change rows, their height proportions, or widget slots.
  * Every widget in a row receives an equal share of that row's width.
@@ -19,6 +21,7 @@ export function renderLayout(container: HTMLElement) {
             panel.className = "widget-panel";
             panel.dataset.widget = id;
             panel.setAttribute("aria-label", id.replaceAll("-", " "));
+            widgetRenderers[id](panel);
             row.append(panel);
         }
         return row;
