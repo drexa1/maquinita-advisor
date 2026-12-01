@@ -38,7 +38,9 @@ function loadConfig() {
 
 function saveConfig() {
     if (!win || win.isDestroyed()) return;
-    const {x, y} = restoreBounds ?? win.getNormalBounds();
+    const {x, y, width, height} = restoreBounds ?? win.getNormalBounds();
+    config.width = width;
+    config.height = height;
     try {
         fs.writeFileSync(configPath, stringify({window: {...config, x, y}}).trimEnd());
     } catch (error) {
@@ -52,6 +54,10 @@ function state(): WidgetState {
 
 function isMaximized() {
     return restoreBounds !== null || Boolean(win?.isMaximized());
+}
+
+function updateResizable() {
+    win?.setResizable(!config.locked && (usesNativeFrame() || !isMaximized()));
 }
 
 function notifyState() {
@@ -92,6 +98,7 @@ function toggleMaximize() {
         win.setBounds(area);
     }
     win.setMovable(!config.locked && !isMaximized());
+    updateResizable();
     notifyState();
 }
 
@@ -111,7 +118,7 @@ function createWindow() {
         thickFrame: nativeSnap,
         roundedCorners: true,
         accentColor: false,
-        resizable: nativeSnap,
+        resizable: !config.locked,
         movable: !config.locked,
         maximizable: true,
         fullscreenable: false,
@@ -136,6 +143,10 @@ function createWindow() {
         window.setBounds(bounds);
         if (process.platform === "win32") positionWindowInPixels(window, config, display.scaleFactor, position);
         window.show();
+    });
+    window.on("resize", () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveConfig, 250);
     });
     window.on("move", () => {
         clearTimeout(saveTimer);
@@ -184,6 +195,7 @@ if (!app.requestSingleInstanceLock()) {
                 case "lock":
                     config.locked = !config.locked;
                     win.setMovable(!config.locked && (!isMaximized() || usesNativeFrame()));
+                    updateResizable();
                     break;
                 case "minimize":
                     win.hide();

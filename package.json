@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A translucent desktop market explorer widget",
-  "author": "drexa",
+  "author": "drexa1",
   "main": "dist/main.js",
   "scripts": {
     "client:build": "tsc && tsc -p tsconfig.renderer.json",
