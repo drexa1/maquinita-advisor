@@ -5,6 +5,5 @@
         "lib": ["ES2022", "DOM"],
         "types": []
     },
-    "include": ["src/renderer.ts",
-        "src/tray-renderer.ts", "src/types/**/*.d.ts"]
+    "include": ["src/ui/renderer.ts", "src/ui/tray-renderer.ts", "src/types/**/*.d.ts"]
 }

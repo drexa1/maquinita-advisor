@@ -1,8 +1,8 @@
 [window]
 margin_x = 2
 margin_y = 5
-width = 1211.2
-height = 803.2
+width = 1208
+height = 802
 opacity = 0.5
 alignment = "top-left"
 frosted = true

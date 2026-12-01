@@ -6,7 +6,7 @@
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
         <title>Maquinita Advisor</title>
         <link rel="stylesheet" href="./public/assets/styles/app.css">
-        <script type="module" src="./dist/renderer.js"></script>
+        <script type="module" src="./dist/ui/renderer.js"></script>
     </head>
     <body data-locked="false" data-maximized="false">
         <main class="widget" aria-label="Maquinita Advisor widget">
@@ -18,6 +18,7 @@
                     <button id="close" data-action="close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M7 17 17 7"/></svg></button>
                 </div>
             </header>
+            <section id="workspace" class="widget-layout" aria-label="Widget layout"></section>
             <footer>
                 <div class="drag-handle" title="Drag to move" aria-label="Move window"><svg viewBox="0 0 16 20" aria-hidden="true"><circle cx="5" cy="4" r="1.5"/><circle cx="11" cy="4" r="1.5"/><circle cx="5" cy="10" r="1.5"/><circle cx="11" cy="10" r="1.5"/><circle cx="5" cy="16" r="1.5"/><circle cx="11" cy="16" r="1.5"/></svg></div>
             </footer>
