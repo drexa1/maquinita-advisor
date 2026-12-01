@@ -4,7 +4,7 @@ import {widgetRenderers} from "./widgets";
  * Edit this definition to change rows, their height proportions, or widget slots.
  * Every widget in a row receives an equal share of that row's width.
  * Weights 1:2:2 divide the space after controls and gaps into 20%, 40%, 40%.
- * Each widget loads src/ui/widgets/<name>.html, then runs its TypeScript renderer.
+ * Each widget loads public/views/<name>.html, then runs its TypeScript renderer.
  */
 export const layout = [
     { weight: 1, widgets: ["current-wealth", "projected-wealth", "downside", "contribution"] },
@@ -22,7 +22,7 @@ export async function renderLayout(container: HTMLElement) {
             panel.className = "widget-panel";
             panel.dataset.widget = id;
             panel.setAttribute("aria-label", id.replaceAll("-", " "));
-            const response = await fetch(new URL(`./src/ui/widgets/${id}.html`, document.baseURI));
+            const response = await fetch(new URL(`./public/views/${id}.html`, document.baseURI));
             if (!response.ok) throw new Error(`Cannot load ${id} widget: ${response.status}`);
             panel.innerHTML = await response.text();
             widgetRenderers[id](panel);
