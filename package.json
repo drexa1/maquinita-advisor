@@ -7,10 +7,9 @@
   "main": "dist/main.js",
   "scripts": {
     "client:build": "tsc && tsc -p tsconfig.renderer.json",
-
-    "client:dev:run": "npm run client:build && electron .",
     "client:prod:dist": "npm run client:build && electron-builder",
 
+    "client:dev:run": "npm run client:build && electron .",
     "web:dev:run": "tsc -p tsconfig.renderer.json && node scripts/web.cjs"
   },
   "dependencies": {
@@ -20,7 +19,8 @@
   "devDependencies": {
     "electron": "latest",
     "electron-builder": "latest",
-    "typescript": "latest"
+    "typescript": "latest",
+    "vite": "latest"
   },
   "build": {
     "appId": "dev.drexa.maquinita-advisor",
@@ -41,6 +41,7 @@
     },
     "mac": {
       "target": "dmg",
+      "files": ["!node_modules/koffi/**", "!node_modules/@koromix/koffi-*/**"],
       "category": "public.app-category.finance"
     },
     "linux": {
