@@ -1,0 +1,219 @@
+import type {Point, Rectangle} from "electron";
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, Tray} from "electron";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import {parse, stringify} from "smol-toml";
+import type {WidgetConfig, WidgetState, WindowAction} from "../types/global";
+import {installTrayMenu} from "./tray-menu";
+import {keepAcrylicActive} from "./acrylic";
+import {getWindowBounds, positionWindowInPixels} from "./position";
+
+let win: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let quitting = false;
+let config: WidgetConfig;
+let position: Point | undefined;
+let restoreBounds: Rectangle | null = null;
+let saveTimer: ReturnType<typeof setTimeout>;
+const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml");
+const configPath = app.isPackaged ? path.join(app.getPath("userData"), "app.toml") : templatePath;
+const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
+const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
+
+function usesNativeFrame() {
+    return supportsAcrylic && config.frosted;
+}
+
+function loadConfig() {
+    if (!fs.existsSync(configPath)) {
+        fs.mkdirSync(path.dirname(configPath), {recursive: true});
+        fs.copyFileSync(templatePath, configPath);
+    }
+    const {x, y, ...settings} = parse(fs.readFileSync(configPath, "utf8")).window as unknown as WidgetConfig & Partial<Point>;
+    config = settings;
+    if (typeof x === "number" && typeof y === "number") position = {x, y};
+}
+
+function saveConfig() {
+    if (!win || win.isDestroyed()) return;
+    const {x, y, width, height} = restoreBounds ?? win.getNormalBounds();
+    config.width = width;
+    config.height = height;
+    try {
+        fs.writeFileSync(configPath, stringify({window: {...config, x, y}}).trimEnd());
+    } catch (error) {
+        console.warn("Could not save widget configuration:", error);
+    }
+}
+
+function state(): WidgetState {
+    return {opacity: config.opacity, locked: config.locked, maximized: isMaximized(), nativeSnap: usesNativeFrame()};
+}
+
+function isMaximized() {
+    return restoreBounds !== null || Boolean(win?.isMaximized());
+}
+
+function updateResizable() {
+    win?.setResizable(!config.locked && (usesNativeFrame() || !isMaximized()));
+}
+
+function notifyState() {
+    win?.webContents.send("widget:state", state());
+}
+
+function showWidget() {
+    if (!win) createWindow();
+    if (win?.isMinimized()) win.restore();
+    win?.show();
+    win?.focus();
+}
+
+function createTray() {
+    const directory = path.join(app.getAppPath(), "public", "assets", "favicon");
+    const filename = process.platform === "win32" ? "tray.ico" : process.platform === "darwin" ? "trayMac.png" : "tray.png";
+    const icon = nativeImage.createFromPath(path.join(directory, filename));
+    tray = new Tray(icon);
+    tray.setToolTip("Maquinita Advisor");
+    installTrayMenu(tray, {show: showWidget, hide: () => win?.hide(), quit: () => app.quit()});
+    if (process.platform !== "darwin") tray.on("click", showWidget);
+    tray.on("double-click", showWidget);
+}
+
+function toggleMaximize() {
+    if (!win) return;
+    if (usesNativeFrame() || nativeMaximize) {
+        win.isMaximized() ? win.unmaximize() : win.maximize();
+        return;
+    }
+    if (restoreBounds) {
+        win.setBounds(restoreBounds);
+        restoreBounds = null;
+    } else {
+        const current = win.getBounds();
+        const area = screen.getDisplayMatching(current).workArea;
+        restoreBounds = getWindowBounds(area, {...config, alignment: "manual"}, current);
+        win.setBounds(area);
+    }
+    win.setMovable(!config.locked && !isMaximized());
+    updateResizable();
+    notifyState();
+}
+
+function createWindow() {
+    const display = position
+        ? screen.getDisplayMatching({...position, width: config.width, height: config.height})
+        : screen.getPrimaryDisplay();
+    const bounds = getWindowBounds(display.workArea, config, position);
+    const nativeSnap = usesNativeFrame();
+    const window = new BrowserWindow({
+        ...bounds,
+        title: "Maquinita Advisor",
+        frame: false,
+        transparent: !nativeSnap,
+        backgroundColor: "#00000000",
+        hasShadow: nativeSnap,
+        thickFrame: nativeSnap,
+        roundedCorners: true,
+        accentColor: false,
+        resizable: !config.locked,
+        movable: !config.locked,
+        maximizable: true,
+        fullscreenable: false,
+        skipTaskbar: true,
+        icon: path.join(app.getAppPath(), "public", "assets", "favicon", "tray.png"),
+        show: false,
+        vibrancy: process.platform === "darwin" && config.frosted ? "under-window" : undefined,
+        visualEffectState: "active",
+        webPreferences: {
+            preload: path.join(__dirname, "preload.js"),
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+        }
+    });
+    win = window;
+    if (nativeSnap) keepAcrylicActive(window, config.opacity);
+    window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
+    window.webContents.on("will-navigate", event => event.preventDefault());
+    window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    window.once("ready-to-show", () => {
+        window.setBounds(bounds);
+        if (process.platform === "win32") positionWindowInPixels(window, config, display.scaleFactor, position);
+        window.show();
+    });
+    window.on("resize", () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveConfig, 250);
+    });
+    window.on("move", () => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveConfig, 250);
+    });
+    window.on("maximize", notifyState);
+    window.on("unmaximize", notifyState);
+    window.on("close", event => {
+        clearTimeout(saveTimer);
+        saveConfig();
+        if (!quitting) {
+            event.preventDefault();
+            window.hide();
+        }
+    });
+    window.on("closed", () => { win = null; });
+    window.webContents.on("before-input-event", (event, input) => {
+        if ((input.control || input.meta) && input.key.toLowerCase() === "q") {
+            event.preventDefault();
+            app.quit();
+        }
+    });
+    void window.loadFile(path.join(app.getAppPath(), "index.html"));
+}
+
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on("second-instance", showWidget);
+    app.on("before-quit", () => { quitting = true; });
+    app.on("will-quit", () => tray?.destroy());
+    app.whenReady().then(() => {
+        try {
+            loadConfig();
+        } catch (error) {
+            dialog.showErrorBox("Cannot load app.toml", configPath + "\n\n" + error);
+            app.quit();
+            return;
+        }
+        nativeTheme.themeSource = "dark";
+        Menu.setApplicationMenu(null);
+        ipcMain.handle("widget:state", () => state());
+        ipcMain.handle("widget:control", (event, action: WindowAction) => {
+            if (!win || event.sender !== win.webContents) return state();
+            switch (action) {
+                case "lock":
+                    config.locked = !config.locked;
+                    win.setMovable(!config.locked && (!isMaximized() || usesNativeFrame()));
+                    updateResizable();
+                    break;
+                case "minimize":
+                    win.hide();
+                    break;
+                case "maximize":
+                    toggleMaximize();
+                    break;
+                case "close":
+                    win.close();
+                    return state();
+            }
+            saveConfig();
+            notifyState();
+            return state();
+        });
+        createTray();
+        if (process.platform === "darwin") app.dock?.hide();
+        createWindow();
+        app.on("activate", showWidget);
+    });
+    app.on("window-all-closed", () => app.quit());
+}
