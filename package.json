@@ -32,6 +32,7 @@
       "pages/**/*",
       "public/**/*",
       "dist/**/*",
+      "src/ui/widgets/**/*.html",
       "package.json"
     ],
     "win": {

@@ -1,7 +1,7 @@
 import type {WidgetState, WindowAction} from "../types/global";
 import {renderLayout} from "./layout.js";
 
-renderLayout(document.querySelector<HTMLElement>("#workspace")!);
+void renderLayout(document.querySelector<HTMLElement>("#workspace")!).catch(console.error);
 
 const lock = document.querySelector<HTMLButtonElement>("#lock")!;
 const maximize = document.querySelector<HTMLButtonElement>("#maximize")!;
