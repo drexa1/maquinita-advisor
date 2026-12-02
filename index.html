@@ -18,28 +18,27 @@
                     <button
                         id="lock"
                         data-action="lock"
-                        title="Lock position"
+                        data-tooltip="Lock position"
                         aria-label="Lock position"
-                        aria-pressed="false"
-                    >
+                        aria-pressed="false">
                         <svg viewBox="0 0 24 24">
                             <rect x="6" y="10" width="12" height="10" rx="2"/>
                             <path class="unlocked-shackle" d="M9 10V7a4 4 0 0 1 8 0"/>
                             <path class="locked-shackle" d="M8 10V7a4 4 0 0 1 8 0v3"/>
                         </svg>
                     </button>
-                    <button id="minimize" data-action="minimize" title="Minimize" aria-label="Minimize">
+                    <button id="minimize" data-action="minimize" data-tooltip="Minimize" aria-label="Minimize">
                         <svg viewBox="0 0 24 24">
                             <path d="M6 12h12"/>
                         </svg>
                     </button>
-                    <button id="maximize" data-action="maximize" title="Maximize" aria-label="Maximize">
+                    <button id="maximize" data-action="maximize" data-tooltip="Maximize" aria-label="Maximize">
                         <svg viewBox="0 0 24 24">
                             <rect class="maximize-icon" x="6" y="6" width="12" height="12" rx="1"/>
                             <path class="restore-icon" d="M9 9V5h10v10h-4M5 9h10v10H5Z"/>
                         </svg>
                     </button>
-                    <button id="close" data-action="close" title="Close" aria-label="Close">
+                    <button id="close" data-action="close" data-tooltip="Close" aria-label="Close">
                         <svg viewBox="0 0 24 24">
                             <path d="m7 7 10 10M7 17 17 7"/>
                         </svg>
@@ -48,7 +47,7 @@
             </header>
             <section id="workspace" class="widget-layout" aria-label="Widget layout"></section>
             <footer>
-                <div class="drag-handle" title="Drag to move" aria-label="Move window">
+                <div class="drag-handle" data-tooltip="Drag to move" aria-label="Move window">
                     <svg viewBox="0 0 16 20" aria-hidden="true">
                         <circle cx="5" cy="4" r="1.5"/>
                         <circle cx="11" cy="4" r="1.5"/>
@@ -60,5 +59,6 @@
                 </div>
             </footer>
         </main>
+        <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
     </body>
 </html>

@@ -408,7 +408,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     opacity: .35;
     cursor: default;
 }
-.assets-tooltip {
+.tooltip {
     position: fixed;
     z-index: 30;
     max-width: min(260px, calc(100vw - 16px));

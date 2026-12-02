@@ -37,24 +37,17 @@ class AssetsWidget {
     private readonly rows: HTMLTableSectionElement;
     private readonly menu: HTMLElement;
     private readonly status: HTMLElement;
-    private readonly tooltip: HTMLElement;
 
     constructor(private readonly container: HTMLElement) {
         this.rows = container.querySelector("tbody")!;
         this.menu = container.querySelector("[data-assets-menu]")!;
         this.status = container.querySelector("[data-assets-status]")!;
-        this.tooltip = container.querySelector("[role='tooltip']")!;
         this.setPrivacy(localStorage.getItem("assets.valuesHidden") === "true");
         container.addEventListener("click", this.click.bind(this));
         container.addEventListener("dragstart", this.dragStart.bind(this));
         container.addEventListener("dragover", this.dragOver.bind(this));
         container.addEventListener("drop", this.drop.bind(this));
         container.addEventListener("dragend", this.dragEnd.bind(this));
-        container.addEventListener("pointerover", this.showTooltip.bind(this));
-        container.addEventListener("focusin", this.showTooltip.bind(this));
-        container.addEventListener("pointerout", this.hideTooltip.bind(this));
-        container.addEventListener("focusout", this.hideTooltip.bind(this));
-        container.querySelector(".assets-table-wrap")!.addEventListener("scroll", this.hideTooltip.bind(this));
         new ResizeObserver(this.fitNames.bind(this)).observe(this.rows);
         document.addEventListener("click", event => {
             if (!(event.target as Element).closest("[data-assets-menu], [data-reorder]"))
@@ -145,26 +138,9 @@ class AssetsWidget {
         button.setAttribute("aria-label", button.dataset.tooltip);
     }
 
-    private showTooltip(event: Event) {
-        const target = (event.target as Element).closest<HTMLElement>("[data-tooltip]");
-        if (!target) return;
-        this.tooltip.textContent = target.dataset.tooltip!;
-        this.tooltip.hidden = false;
-        target.setAttribute("aria-describedby", this.tooltip.id);
-        const rect = target.getBoundingClientRect();
-        this.tooltip.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - this.tooltip.offsetWidth - 8))}px`;
-        this.tooltip.style.top = `${rect.bottom + this.tooltip.offsetHeight + 14 < innerHeight ? rect.bottom + 6 : rect.top - this.tooltip.offsetHeight - 6}px`;
-    }
-
-    private hideTooltip() {
-        this.tooltip.hidden = true;
-        this.container.querySelector("[aria-describedby='assets-tooltip']")?.removeAttribute("aria-describedby");
-    }
-
     private async click(event: MouseEvent) {
         const button = (event.target as Element).closest<HTMLButtonElement>("button");
         if (!button) return;
-        this.hideTooltip();
         if (button.hasAttribute("data-sort")) {
             const column = button.dataset.sort!;
             if (column !== this.sortColumn) {
@@ -222,7 +198,6 @@ class AssetsWidget {
     private closeOnEscape(event: KeyboardEvent) {
         if (event.key === "Escape") {
             this.menu.hidden = true;
-            this.hideTooltip();
         }
     }
 
@@ -233,7 +208,6 @@ class AssetsWidget {
         event.dataTransfer!.setData("text/plain", this.draggedId);
         event.dataTransfer!.effectAllowed = "move";
         this.menu.hidden = true;
-        this.hideTooltip();
     }
 
     private dragOver(event: DragEvent) {

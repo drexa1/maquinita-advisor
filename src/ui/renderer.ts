@@ -9,6 +9,20 @@ document.body.dataset.desktop = String(Boolean(widget));
 const lock = document.querySelector<HTMLButtonElement>("#lock")!;
 const maximize = document.querySelector<HTMLButtonElement>("#maximize")!;
 const handle = document.querySelector<HTMLElement>(".drag-handle")!;
+const tooltip = document.querySelector<HTMLElement>("#tooltip")!;
+
+document.addEventListener("pointerover", showTooltip);
+document.addEventListener("focusin", showTooltip);
+document.addEventListener("pointerout", hideTooltip);
+document.addEventListener("focusout", hideTooltip);
+document.addEventListener("click", hideTooltip);
+document.addEventListener("dragstart", hideTooltip);
+document.addEventListener("scroll", hideTooltip, true);
+window.addEventListener("blur", hideTooltip);
+window.addEventListener("resize", hideTooltip);
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") hideTooltip();
+});
 
 if (widget) {
     document
@@ -29,9 +43,27 @@ function renderState(state: WidgetState) {
     document.body.dataset.maximized = String(state.maximized);
     document.body.dataset.nativeSnap = String(state.nativeSnap);
     lock.setAttribute("aria-pressed", String(state.locked));
-    lock.title = state.locked ? "Unlock position" : "Lock position";
-    lock.setAttribute("aria-label", lock.title);
-    maximize.title = state.maximized ? "Restore" : "Maximize";
-    maximize.setAttribute("aria-label", maximize.title);
-    handle.title = state.locked ? "Position locked" : state.maximized && !state.nativeSnap ? "Restore to move" : "Drag to move";
+    lock.dataset.tooltip = state.locked ? "Unlock position" : "Lock position";
+    lock.setAttribute("aria-label", lock.dataset.tooltip);
+    maximize.dataset.tooltip = state.maximized ? "Restore" : "Maximize";
+    maximize.setAttribute("aria-label", maximize.dataset.tooltip);
+    handle.dataset.tooltip = state.locked ? "Position locked" : state.maximized && !state.nativeSnap ? "Restore to move" : "Drag to move";
+    handle.setAttribute("aria-label", handle.dataset.tooltip);
+}
+
+function showTooltip(event: Event) {
+    const target = (event.target as Element).closest<HTMLElement>("[data-tooltip]");
+    if (!target) return;
+    hideTooltip();
+    tooltip.textContent = target.dataset.tooltip!;
+    tooltip.hidden = false;
+    target.setAttribute("aria-describedby", tooltip.id);
+    const rect = target.getBoundingClientRect();
+    tooltip.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - tooltip.offsetWidth - 8))}px`;
+    tooltip.style.top = `${rect.bottom + tooltip.offsetHeight + 14 < innerHeight ? rect.bottom + 6 : rect.top - tooltip.offsetHeight - 6}px`;
+}
+
+function hideTooltip() {
+    tooltip.hidden = true;
+    document.querySelector("[aria-describedby='tooltip']")?.removeAttribute("aria-describedby");
 }
