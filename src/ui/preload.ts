@@ -4,6 +4,7 @@ import type {WidgetAPI, WidgetState} from "../types/global";
 import type {AssetsAPI} from "../types/assets";
 
 const widget: WidgetAPI = {
+    layout: () => ipcRenderer.invoke("layout:load"),
     state: () => ipcRenderer.invoke("widget:state"),
     control: action => ipcRenderer.invoke("widget:control", action),
     onStateChange: listener => {

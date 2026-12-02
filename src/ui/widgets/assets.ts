@@ -2,7 +2,7 @@ import type {Asset, AssetsAPI, AssetsConfig} from "../../types/assets.js";
 
 const number = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const percent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
-const tinyPercent = new Intl.NumberFormat("en-GB", {style: "percent", minimumSignificantDigits: 2, maximumSignificantDigits: 15});
+const tinyPercent = new Intl.NumberFormat("en-GB", {style: "percent", minimumSignificantDigits: 2, maximumSignificantDigits: 2});
 
 const assetIcons: Record<string, string> = {
     "CASH": "cash",
@@ -128,7 +128,8 @@ class AssetsWidget {
         symbol.dataset.type = asset.type;
         symbol.dataset.icon = assetIcons[`${asset.type}:${asset.symbol?.toUpperCase()}`] ?? assetIcons[asset.type];
         symbol.querySelector("use")!.setAttribute("href", `#asset-icon-${symbol.dataset.icon}`);
-        row.querySelector("[data-value]")!.textContent = `${number.format(asset.value)} ${asset.currency}`;
+        row.querySelector("[data-value]")!.textContent = number.format(asset.value);
+        row.querySelector("[data-currency]")!.textContent = asset.currency;
         row.querySelector("[data-weight]")!.textContent = weight(total ? asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1) / total : 0);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
         handle.dataset.reorder = asset.id;
@@ -269,7 +270,7 @@ class AssetsWidget {
 
 function weight(value: number) {
     return value !== 0 && Math.abs(value) < 0.0005
-        ? tinyPercent.format(value).replace(/([1-9]0*[1-9])\d*%$/, "$1%")
+        ? tinyPercent.format(value)
         : percent.format(value);
 }
 

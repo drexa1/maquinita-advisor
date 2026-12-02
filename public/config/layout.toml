@@ -1,0 +1,7 @@
+[[rows]]
+weight = 60
+widgets = [{ id = "assets", weight = 30 }, { id = "forecast", weight = 40 }, { id = "scenarios", weight = 30 }]
+
+[[rows]]
+weight = 40
+widgets = [{ id = "market-regimes", weight = 100 }]

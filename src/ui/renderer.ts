@@ -16,6 +16,11 @@ if (widget) {
         .forEach(button => button.addEventListener("click", async () => renderState(await widget.control(button.dataset.action as WindowAction))));
     widget.onStateChange(renderState);
     void widget.state().then(renderState);
+} else {
+    for (const name of ["layout", "ui"]) {
+        const changes = new EventSource(new URL(`./api/${name}/events`, document.baseURI));
+        changes.onmessage = () => location.reload();
+    }
 }
 
 function renderState(state: WidgetState) {

@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import path from "node:path";
+import {watchConfig} from "./config";
 import {execFile} from "node:child_process";
 import {parse, stringify} from "smol-toml";
 
@@ -38,7 +38,7 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
             case "GET /events": {
                 response.writeHead(200, {"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive"});
                 response.write(": connected\n\n");
-                const stop = watchAssets(file, () => response.write("data: changed\n\n"));
+                const stop = watchConfig(file, () => response.write("data: changed\n\n"));
                 response.on("close", stop);
                 return;
             }
@@ -62,19 +62,6 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
         response.writeHead(400, {"Content-Type": "application/json"});
         response.end(JSON.stringify({error: String(error)}));
     }
-}
-
-export function watchAssets(file: string, onChange: () => void) {
-    let timer: ReturnType<typeof setTimeout>;
-    const watcher = fs.watch(path.dirname(file), (_event, name) => {
-        if (name !== path.basename(file)) return;
-        clearTimeout(timer);
-        timer = setTimeout(onChange, 100);
-    });
-    return () => {
-        clearTimeout(timer);
-        watcher.close();
-    };
 }
 
 async function getExchangeRate(): Promise<AssetsConfig["exchangeRate"]> {

@@ -4,16 +4,29 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'">
-        <title>Maquinita Advisor menu</title>
+        <title>Maquinita Advisor</title>
         <link rel="stylesheet" href="/assets/styles/tray-menu.css">
         <script type="module" src="../../src/ui/tray-renderer.ts"></script>
     </head>
     <body>
         <nav class="tray-menu" role="menu" aria-label="Maquinita Advisor">
-            <button role="menuitem" data-action="show"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h16v-6M14 4h6v6M20 4 10 14"/></svg><span>Show widget</span></button>
-            <button role="menuitem" data-action="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M8 12h8"/></svg><span>Hide widget</span></button>
+            <button role="menuitem" data-action="show">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10 4H4v16h16v-6M14 4h6v6M20 4 10 14"/>
+                </svg>
+                <span>Show widget</span></button>
+            <button role="menuitem" data-action="hide">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="5" width="16" height="14" rx="1.5"/>
+                    <path d="M8 12h8"/>
+                </svg>
+                <span>Hide widget</span></button>
             <div class="separator" role="separator"></div>
-            <button role="menuitem" data-action="quit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 5.8a8 8 0 1 0 11.4 0"/></svg><span>Quit</span></button>
+            <button role="menuitem" data-action="quit">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v8M6.3 5.8a8 8 0 1 0 11.4 0"/>
+                </svg>
+                <span>Quit</span></button>
         </nav>
     </body>
 </html>

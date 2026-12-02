@@ -216,6 +216,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     min-height: 0;
     flex: 1;
     overflow: auto;
+    padding-right: 6px;
 }
 .assets-table-wrap::-webkit-scrollbar {
     width: 6px;
@@ -280,7 +281,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     padding-left: 0;
     padding-right: 0;
 }
-.assets-table [data-value] {
+.assets-table [data-value], .assets-table [data-currency] {
     font-size: 10px;
 }
 .asset-identity {
@@ -365,6 +366,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     gap: 8px;
     flex-shrink: 0;
     font-size: 11px;
+    padding-right: 12px;
 }
 .assets-manage {
     width: auto;

@@ -1,26 +1,20 @@
+import {parse} from "smol-toml";
+import type {WidgetAPI} from "../types/global";
 //noinspection ES6PreferShortImport
 import {widgetRenderers} from "./widgets/index.js";
 
-/**
- * Edit this definition to change rows, their height percentages, or widget slots.
- * Widget weights control their horizontal share within each row.
- * Set row weights and each row's widget weights to a total of 100.
- * Each widget loads public/views/<name>.html, then runs its TypeScript renderer.
- */
-export const layout = [
-    { weight: 60, widgets: [{ id: "assets", weight: 30 }, { id: "forecast", weight: 40 }, { id: "scenarios", weight: 30 }] },
-    { weight: 40, widgets: [{ id: "market-regimes", weight: 100 }] },
-] as const;
-
 export async function renderLayout(container: HTMLElement) {
+    const widget: WidgetAPI | undefined = window.widget;
+    const text = widget ? await widget.layout() : await (await fetch(new URL("./api/layout/", document.baseURI))).text();
+    const {rows: layout} = parse(text) as {rows: {weight?: number; widgets: {id: keyof typeof widgetRenderers; weight?: number}[]}[]};
     const rows = await Promise.all(layout.map(async ({weight, widgets}) => {
         const row = document.createElement("div");
         row.className = "widget-row";
-        row.style.flexGrow = String(weight);
+        row.style.flexGrow = String(weight ?? 1);
         const panels = await Promise.all(widgets.map(async ({id, weight}) => {
             const panel = document.createElement("section");
             panel.className = "widget-panel";
-            panel.style.flexGrow = String(weight);
+            panel.style.flexGrow = String(weight ?? 1);
             panel.dataset.widget = id;
             panel.setAttribute("aria-label", id.replaceAll("-", " "));
             const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));

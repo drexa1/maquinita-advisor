@@ -7,7 +7,8 @@ import {parse, stringify} from "smol-toml";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 import {getWindowBounds, positionWindowInPixels} from "./position";
-import {loadAssets, reorderAssets, watchAssets} from "../data/assets";
+import {loadAssets, reorderAssets} from "../data/assets";
+import {watchConfig} from "../data/config";
 
 import type {WidgetConfig, WindowAction} from "../types/global";
 
@@ -15,6 +16,7 @@ let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
 let config: WidgetConfig;
+let configText = "";
 let position: Point | undefined;
 let restoreBounds: Rectangle | null = null;
 let saveTimer: ReturnType<typeof setTimeout>;
@@ -22,6 +24,8 @@ const templatePath = path.join(app.getAppPath(), "public", "config", "ui.toml");
 const configPath = app.isPackaged ? path.join(app.getPath("userData"), "ui.toml") : templatePath;
 const assetsTemplate = path.join(app.getAppPath(), "public", "config", "assets.toml");
 const assetsPath = app.isPackaged ? path.join(app.getPath("userData"), "assets.toml") : assetsTemplate;
+const layoutTemplate = path.join(app.getAppPath(), "public", "config", "layout.toml");
+const layoutPath = app.isPackaged ? path.join(app.getPath("userData"), "layout.toml") : layoutTemplate;
 const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
 
@@ -43,8 +47,13 @@ if (!app.requestSingleInstanceLock()) {
         Menu.setApplicationMenu(null);
         if (!fs.existsSync(assetsPath))
             fs.copyFileSync(assetsTemplate, assetsPath);
-        const stopWatchingAssets = watchAssets(assetsPath, () => win?.webContents.send("assets:changed"));
+        if (!fs.existsSync(layoutPath))
+            fs.copyFileSync(layoutTemplate, layoutPath);
+        const stopWatchingAssets = watchConfig(assetsPath, () => win?.webContents.send("assets:changed"));
         app.once("will-quit", stopWatchingAssets);
+        app.once("will-quit", watchConfig(layoutPath, () => win?.webContents.reload()));
+        app.once("will-quit", watchConfig(configPath, reloadConfig));
+        ipcMain.handle("layout:load", () => fs.readFileSync(layoutPath, "utf8"));
         ipcMain.handle("assets:load", () => loadAssets(assetsPath));
         ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
         ipcMain.handle("assets:manage", async () => {
@@ -88,9 +97,11 @@ function loadConfig() {
         fs.mkdirSync(path.dirname(configPath), {recursive: true});
         fs.copyFileSync(templatePath, configPath);
     }
-    const {x, y, ...settings} = parse(fs.readFileSync(configPath, "utf8")).window as unknown as WidgetConfig & Partial<Point>;
+    const text = fs.readFileSync(configPath, "utf8");
+    const {x, y, ...settings} = parse(text).window as unknown as WidgetConfig & Partial<Point>;
+    configText = text;
     config = settings;
-    if (typeof x === "number" && typeof y === "number") position = {x, y};
+    position = typeof x === "number" && typeof y === "number" ? {x, y} : undefined;
 }
 
 function saveConfig() {
@@ -101,9 +112,24 @@ function saveConfig() {
         config.height = height;
     }
     try {
-        fs.writeFileSync(configPath, stringify({window: {...config, x, y}}).trimEnd());
+        configText = stringify({window: {...config, x, y}}).trimEnd();
+        fs.writeFileSync(configPath, configText);
     } catch (error) {
         console.warn("Could not save widget configuration:", error);
+    }
+}
+
+function reloadConfig() {
+    if (fs.readFileSync(configPath, "utf8") === configText) return;
+    try {
+        loadConfig();
+        clearTimeout(saveTimer);
+        const previous = win;
+        restoreBounds = null;
+        createWindow();
+        previous?.destroy();
+    } catch (error) {
+        console.warn("Could not reload ui.toml:", error);
     }
 }
 
@@ -216,7 +242,7 @@ function createWindow() {
             window.hide();
         }
     });
-    window.on("closed", () => { win = null; });
+    window.on("closed", () => { if (win === window) win = null; });
     window.webContents.on("before-input-event", (event, input) => {
         if ((input.control || input.meta) && input.key.toLowerCase() === "q") {
             event.preventDefault();
