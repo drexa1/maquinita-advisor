@@ -3,6 +3,7 @@ import type {Asset, AssetsAPI, AssetsConfig} from "../../types/assets.js";
 const number = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const percent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
 const tinyPercent = new Intl.NumberFormat("en-GB", {style: "percent", minimumSignificantDigits: 2, maximumSignificantDigits: 2});
+const rateNumber = new Intl.NumberFormat("en-GB", {maximumSignificantDigits: 6});
 
 const assetIcons: Record<string, string> = {
     "CASH": "cash",
@@ -24,6 +25,8 @@ class AssetsWidget {
     private draggedId = "";
     private sortColumn = "";
     private sortDirection = 1;
+    private currency = localStorage.getItem("assets.currency") ?? "";
+    private total = 0;
     private readonly api: AssetsAPI = window.assets ?? {
         load: () => assetAction("", undefined, "GET"),
         reorder: ids => assetAction("order", ids),
@@ -68,16 +71,35 @@ class AssetsWidget {
     }
 
     private paint() {
-        const eur = this.config.assets.reduce((sum, asset) => sum + asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1), 0);
-        this.container.querySelector("[data-total-eur]")!.textContent = number.format(eur);
-        this.container.querySelector("[data-total-pln]")!.textContent = number.format(eur * this.config.exchangeRate.eur_pln);
+        this.total = this.config.assets.reduce((sum, asset) => sum + asset.value * this.config.exchangeRate.rates[asset.currency], 0);
+        if (!this.config.currencies.includes(this.currency)) this.currency = this.config.currencies[0];
+        this.container.querySelector("[data-total-currencies]")!.replaceChildren(...this.config.currencies.map(currency => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.totalCurrency = currency;
+            button.textContent = currency;
+            button.setAttribute("aria-label", `Show total in ${currency}`);
+            return button;
+        }));
+        this.paintTotal();
         const assets = this.sortColumn ? [...this.config.assets].sort(this.compare.bind(this)) : this.config.assets;
-        this.rows.replaceChildren(...assets.map(this.row.bind(this, eur)));
+        this.rows.replaceChildren(...assets.map(this.row.bind(this, this.total)));
         this.fitNames();
         this.container.querySelectorAll<HTMLButtonElement>("[data-sort]").forEach(button => {
             button.parentElement!.setAttribute("aria-sort", button.dataset.sort === this.sortColumn ? this.sortDirection === 1 ? "ascending" : "descending" : "none");
         });
-        this.container.querySelector("[data-assets-exchange-rate]")!.textContent = `1 EUR = ${this.config.exchangeRate.eur_pln} PLN`;
+    }
+
+    private paintTotal() {
+        const rates = this.config.exchangeRate.rates;
+        this.container.querySelector("[data-total]")!.textContent = number.format(this.total / rates[this.currency]);
+        this.container.querySelectorAll<HTMLButtonElement>("[data-total-currency]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.totalCurrency === this.currency));
+        });
+        const comparisons = this.config.currencies.filter(currency => currency !== this.currency)
+            .map(currency => `${rateNumber.format(rates[this.currency] / rates[currency])} ${currency}`);
+        this.container.querySelector("[data-assets-exchange-rate]")!.textContent = comparisons.length
+            ? `1 ${this.currency} = ${comparisons.join(" · ")}` : "";
     }
 
     private fitNames() {
@@ -101,7 +123,7 @@ class AssetsWidget {
         switch (this.sortColumn) {
             case "name": return asset.name;
             case "type": return asset.type;
-            default: return asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1);
+            default: return asset.value * this.config.exchangeRate.rates[asset.currency];
         }
     }
 
@@ -120,7 +142,7 @@ class AssetsWidget {
         symbol.querySelector("use")!.setAttribute("href", `#asset-icon-${symbol.dataset.icon}`);
         row.querySelector("[data-value]")!.textContent = number.format(asset.value);
         row.querySelector("[data-currency]")!.textContent = asset.currency;
-        row.querySelector("[data-weight]")!.textContent = weight(total ? asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1) / total : 0);
+        row.querySelector("[data-weight]")!.textContent = weight(total ? asset.value * this.config.exchangeRate.rates[asset.currency] / total : 0);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
         handle.dataset.reorder = asset.id;
         handle.setAttribute("aria-label", `Reorder ${asset.name}`);
@@ -138,7 +160,11 @@ class AssetsWidget {
     private async click(event: MouseEvent) {
         const button = (event.target as Element).closest<HTMLButtonElement>("button");
         if (!button) return;
-        if (button.hasAttribute("data-sort")) {
+        if (button.hasAttribute("data-total-currency")) {
+            this.currency = button.dataset.totalCurrency!;
+            localStorage.setItem("assets.currency", this.currency);
+            this.paintTotal();
+        } else if (button.hasAttribute("data-sort")) {
             const column = button.dataset.sort!;
             if (column !== this.sortColumn) {
                 this.sortColumn = column;

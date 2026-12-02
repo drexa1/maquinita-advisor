@@ -6,21 +6,22 @@ export interface Asset {
     name: string;
     symbol?: string;
     type: AssetType;
-    currency: "EUR" | "PLN";
+    currency: string;
     account: string;
     monthly_contribution?: number;
     value: number;
     units?: number;
     price?: number;
-    price_currency?: "EUR" | "PLN";
+    price_currency?: string;
     entry_price?: number;
     profit?: number;
     return_percent?: number;
 }
 
 export interface AssetsConfig {
+    currencies: string[];
     exchangeRate: {
-        eur_pln: number;
+        rates: Record<string, number>;
         date: string;
         source: string;
     };

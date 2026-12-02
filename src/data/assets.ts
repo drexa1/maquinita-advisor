@@ -10,14 +10,20 @@ let exchangeRate: AssetsConfig["exchangeRate"] | undefined;
 let exchangeRateFetchedOn: Date | undefined;
 
 export async function loadAssets(file: string): Promise<AssetsConfig> {
-    const { asset = []} = parse(fs.readFileSync(file, "utf8")) as unknown as {asset?: AssetsConfig["assets"] };
-    return { assets: asset, exchangeRate: await getExchangeRate() };
+    const { asset = [], currencies = ["EUR", "PLN"] } = parse(fs.readFileSync(file, "utf8")) as unknown as {
+        asset?: AssetsConfig["assets"];
+        currencies?: string[];
+    };
+    return { assets: asset, currencies, exchangeRate: await getExchangeRate() };
 }
 
 export async function reorderAssets(file: string, ids: string[]): Promise<AssetsConfig> {
-    const { asset: assets = [] } = parse(fs.readFileSync(file, "utf8")) as unknown as { asset?: AssetsConfig["assets"] };
+    const { asset: assets = [], ...config } = parse(fs.readFileSync(file, "utf8")) as unknown as {
+        asset?: AssetsConfig["assets"];
+        currencies?: string[]
+    };
     const byId = new Map(assets.map(asset => [asset.id, asset]));
-    fs.writeFileSync(file, stringify({asset: ids.map(id => byId.get(id)!)}).trimEnd());
+    fs.writeFileSync(file, stringify({ ...config, asset: ids.map(id => byId.get(id)! )}).trimEnd());
     return loadAssets(file);
 }
 
@@ -68,9 +74,20 @@ async function getExchangeRate(): Promise<AssetsConfig["exchangeRate"]> {
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
     if (!exchangeRate || exchangeRateFetchedOn?.getTime() !== today.getTime()) {
-        const response = await fetch("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json");
-        const { rates: [rate] } = await response.json() as { rates: { mid: number, effectiveDate: string }[] };
-        exchangeRate = { eur_pln: rate.mid, date: rate.effectiveDate, source: "NBP" };
+        const response = await fetch("https://api.nbp.pl/api/exchangerates/tables/a/?format=json");
+        const [table] = await response.json() as {
+            rates: {
+                code: string; mid: number }[];
+                effectiveDate: string;
+            }[];
+        exchangeRate = {
+            rates: {
+                PLN: 1,
+                ...Object.fromEntries(table.rates.map(rate => [rate.code, rate.mid]))
+            },
+            date: table.effectiveDate,
+            source: "NBP"
+        };
         exchangeRateFetchedOn = today;
     }
     return exchangeRate;

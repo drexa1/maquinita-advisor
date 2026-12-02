@@ -1,7 +1,6 @@
-# Maquinita Advisor: an explainer on market weather
+## Maquinita Advisor: an explainer on market weather
 
-## Asset configuration
-
+### Assets configuration
 Define your assets in `public/config/assets.toml` using the fields and values shown below. Each `[[asset]]` block defines one holding.
 
 | Key | Required | Type | Description |
@@ -10,19 +9,21 @@ Define your assets in `public/config/assets.toml` using the fields and values sh
 | `name` | Required | String | Display name for the asset |
 | `account` | Required | String | Bank, broker, exchange, or account label |
 | `type` | Required | `"CASH"`, `"ACC"`, `"DIST"`, `"CRYPTO"`, `"BONDS"` | Cash, accumulating fund, distributing fund, cryptocurrency, or bonds |
-| `currency` | Required | `"EUR"`, `"PLN"` | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations |
+| `currency` | Required | Currency code, such as `"EUR"` or `"PLN"` | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations |
 | `value` | Required | Number | Total current value of the holding in `currency` |
 | `symbol` | Optional | String | Ticker or asset symbol |
 | `monthly_contribution` | Optional | Number | Monthly contribution in `currency` such as `100.0` |
 | `units` | Optional | Number | Quantity held, fractional units supported |
 | `price` | Optional | Number | Recorded current price per unit in `price_currency` |
-| `price_currency` | Optional | `"EUR"`, `"PLN"` | Currency of the per-unit prices, it can differ from the holding's `currency` |
+| `price_currency` | Optional | Currency code, such as `"EUR"` or `"PLN"` | Currency of the per-unit prices, it can differ from the holding's `currency` |
 | `entry_price` | Optional | Number | Recorded purchase price per unit in `price_currency` |
 | `profit` | Optional | Number | Recorded gain or loss in `currency` |
 | `return_percent` | Optional | Number | Recorded percentage return |
 
 Example:
 ```toml
+currencies = ["EUR", "PLN"]
+
 [[asset]]
 id = "example-savings"
 name = "Savings"
@@ -48,3 +49,5 @@ return_percent = 11.11
 
 Exchange rates are fetched automatically, and portfolio weights derived from the holding values.  
 Blocks appear in file order unless a column sort is selected.  
+
+Set supported display currencies with a top-level list: `currencies = ["EUR", "PLN"]`.  
