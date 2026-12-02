@@ -1,16 +1,16 @@
-import type {Point, Rectangle} from "electron";
-import {BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell} from "electron";
+import type { Point, Rectangle } from "electron";
+import { BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {parse, stringify} from "smol-toml";
-import {installTrayMenu} from "./tray-menu";
-import {keepAcrylicActive} from "./acrylic";
-import {getWindowBounds, positionWindowInPixels} from "./position";
-import {loadAssets, reorderAssets} from "../data/assets";
-import {watchConfig} from "./config";
+import { parse, stringify } from "smol-toml";
+import { installTrayMenu } from "./tray-menu";
+import { keepAcrylicActive } from "./acrylic";
+import { getWindowBounds, positionWindowInPixels } from "./position";
+import { loadAssets, reorderAssets } from "../data/assets";
+import { watchConfig } from "./config";
 
-import type {WidgetConfig, WindowAction} from "../types/global";
+import type { WidgetConfig, WindowAction } from "../types/global";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -33,7 +33,9 @@ if (!app.requestSingleInstanceLock()) {
     app.quit();
 } else {
     app.on("second-instance", showWidget);
-    app.on("before-quit", () => { quitting = true; });
+    app.on("before-quit", () => {
+        quitting = true;
+    });
     app.on("will-quit", () => tray?.destroy());
     app.whenReady().then(() => {
         try {
@@ -60,9 +62,19 @@ if (!app.requestSingleInstanceLock()) {
             const error = await shell.openPath(assetsPath);
             if (error) throw new Error(error);
         });
-        ipcMain.handle("widget:state", () => ({opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted}));
+        ipcMain.handle("widget:state", () => ({
+            opacity: config.opacity,
+            locked: config.locked,
+            maximized: restoreBounds !== null || Boolean(win?.isMaximized()),
+            nativeSnap: supportsAcrylic && config.frosted
+        }));
         ipcMain.handle("widget:control", (event, action: WindowAction) => {
-            if (!win || event.sender !== win.webContents) return {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted};
+            if (!win || event.sender !== win.webContents) return {
+                opacity: config.opacity,
+                locked: config.locked,
+                maximized: restoreBounds !== null || Boolean(win?.isMaximized()),
+                nativeSnap: supportsAcrylic && config.frosted
+            };
             switch (action) {
                 case "lock":
                     config.locked = !config.locked;
@@ -77,10 +89,20 @@ if (!app.requestSingleInstanceLock()) {
                     break;
                 case "close":
                     win.close();
-                    return {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted};
+                    return {
+                    opacity: config.opacity,
+                    locked: config.locked,
+                    maximized: restoreBounds !== null || Boolean(win?.isMaximized()),
+                    nativeSnap: supportsAcrylic && config.frosted
+                };
             }
             saveConfig();
-            const state = {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted};
+            const state = {
+                opacity: config.opacity,
+                locked: config.locked,
+                maximized: restoreBounds !== null || Boolean(win?.isMaximized()),
+                nativeSnap: supportsAcrylic && config.frosted
+            };
             win?.webContents.send("widget:state", state);
             return state;
         });
@@ -94,25 +116,34 @@ if (!app.requestSingleInstanceLock()) {
 
 function loadConfig() {
     if (!fs.existsSync(configPath)) {
-        fs.mkdirSync(path.dirname(configPath), {recursive: true});
+        fs.mkdirSync(path.dirname(configPath), { recursive: true });
         fs.copyFileSync(templatePath, configPath);
     }
     const text = fs.readFileSync(configPath, "utf8");
-    const {x, y, ...settings} = parse(text).window as unknown as WidgetConfig & Partial<Point>;
+    const { x, y, ...settings } = parse(text).window as unknown as WidgetConfig & Partial<Point>;
     configText = text;
     config = settings;
-    position = typeof x === "number" && typeof y === "number" ? {x, y} : undefined;
+    position = typeof x === "number" && typeof y === "number" ? {
+        x,
+        y
+    } : undefined;
 }
 
 function saveConfig() {
     if (!win || win.isDestroyed()) return;
-    const {x, y, width, height} = restoreBounds ?? win.getNormalBounds();
+    const { x, y, width, height } = restoreBounds ?? win.getNormalBounds();
     if (!config.locked) {
         config.width = width;
         config.height = height;
     }
     try {
-        configText = stringify({window: {...config, x, y}}).trimEnd();
+        configText = stringify({
+            window: {
+                ...config,
+                x,
+                y
+            }
+        }).trimEnd();
         fs.writeFileSync(configPath, configText);
     } catch (error) {
         console.warn("Could not save widget configuration:", error);
@@ -146,7 +177,11 @@ function createTray() {
     const icon = nativeImage.createFromPath(path.join(directory, filename));
     tray = new Tray(icon);
     tray.setToolTip("Maquinita Advisor");
-    installTrayMenu(tray, {show: showWidget, hide: () => win?.hide(), quit: () => app.quit()});
+    installTrayMenu(tray, {
+        show: showWidget,
+        hide: () => win?.hide(),
+        quit: () => app.quit()
+    });
     if (process.platform !== "darwin") tray.on("click", showWidget);
     tray.on("double-click", showWidget);
 }
@@ -165,17 +200,29 @@ function toggleMaximize() {
     } else {
         const current = win.getBounds();
         const area = screen.getDisplayMatching(current).workArea;
-        restoreBounds = getWindowBounds(area, {...config, alignment: "manual"}, current);
+        restoreBounds = getWindowBounds(area, {
+            ...config,
+            alignment: "manual"
+        }, current);
         win.setBounds(area);
     }
     win.setMovable(!config.locked && restoreBounds === null && !win.isMaximized());
     win.setResizable(!config.locked && ((supportsAcrylic && config.frosted) || (restoreBounds === null && !win.isMaximized())));
-    win.webContents.send("widget:state", {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || win.isMaximized(), nativeSnap: supportsAcrylic && config.frosted});
+    win.webContents.send("widget:state", {
+        opacity: config.opacity,
+        locked: config.locked,
+        maximized: restoreBounds !== null || win.isMaximized(),
+        nativeSnap: supportsAcrylic && config.frosted
+    });
 }
 
 function createWindow() {
     const display = position
-        ? screen.getDisplayMatching({...position, width: config.width, height: config.height})
+        ? screen.getDisplayMatching({
+        ...position,
+        width: config.width,
+        height: config.height
+    })
         : screen.getPrimaryDisplay();
     const bounds = getWindowBounds(display.workArea, config, position);
     const nativeSnap = supportsAcrylic && config.frosted;
@@ -207,7 +254,7 @@ function createWindow() {
     });
     win = window;
     if (nativeSnap) keepAcrylicActive(window, config.opacity);
-    window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
+    window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.once("ready-to-show", () => {
@@ -232,8 +279,18 @@ function createWindow() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveConfig, 250);
     });
-    window.on("maximize", () => window.webContents.send("widget:state", {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || window.isMaximized(), nativeSnap: supportsAcrylic && config.frosted}));
-    window.on("unmaximize", () => window.webContents.send("widget:state", {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || window.isMaximized(), nativeSnap: supportsAcrylic && config.frosted}));
+    window.on("maximize", () => window.webContents.send("widget:state", {
+        opacity: config.opacity,
+        locked: config.locked,
+        maximized: restoreBounds !== null || window.isMaximized(),
+        nativeSnap: supportsAcrylic && config.frosted
+    }));
+    window.on("unmaximize", () => window.webContents.send("widget:state", {
+        opacity: config.opacity,
+        locked: config.locked,
+        maximized: restoreBounds !== null || window.isMaximized(),
+        nativeSnap: supportsAcrylic && config.frosted
+    }));
     window.on("close", event => {
         clearTimeout(saveTimer);
         saveConfig();
@@ -242,7 +299,9 @@ function createWindow() {
             window.hide();
         }
     });
-    window.on("closed", () => { if (win === window) win = null; });
+    window.on("closed", () => {
+        if (win === window) win = null;
+    });
     window.webContents.on("before-input-event", (event, input) => {
         if ((input.control || input.meta) && input.key.toLowerCase() === "q") {
             event.preventDefault();

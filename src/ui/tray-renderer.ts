@@ -1,4 +1,4 @@
-import type {TrayMenuAction} from "../types/global";
+import type { TrayMenuAction } from "../types/global";
 
 document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
 

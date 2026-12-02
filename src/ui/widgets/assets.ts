@@ -1,9 +1,19 @@
-import type {Asset, AssetsAPI, AssetsConfig} from "../../types/assets.js";
+import type { Asset, AssetsAPI, AssetsConfig } from "../../types/assets.js";
 
-const number = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-const percent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
-const tinyPercent = new Intl.NumberFormat("en-GB", {style: "percent", minimumSignificantDigits: 2, maximumSignificantDigits: 2});
-const rateNumber = new Intl.NumberFormat("en-GB", {maximumSignificantDigits: 6});
+const number = new Intl.NumberFormat("en-GB", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+});
+const percent = new Intl.NumberFormat("en-GB", {
+    style: "percent",
+    maximumFractionDigits: 1
+});
+const tinyPercent = new Intl.NumberFormat("en-GB", {
+    style: "percent",
+    minimumSignificantDigits: 2,
+    maximumSignificantDigits: 2
+});
+const rateNumber = new Intl.NumberFormat("en-GB", { maximumSignificantDigits: 6 });
 
 const assetIcons: Record<string, string> = {
     "CASH": "cash",
@@ -121,9 +131,12 @@ class AssetsWidget {
 
     private sortValue(asset: Asset) {
         switch (this.sortColumn) {
-            case "name": return asset.name;
-            case "type": return asset.type;
-            default: return asset.value * this.config.exchangeRate.rates[asset.currency];
+            case "name":
+                return asset.name;
+            case "type":
+                return asset.type;
+            default:
+                return asset.value * this.config.exchangeRate.rates[asset.currency];
         }
     }
 
@@ -267,7 +280,7 @@ function weight(value: number) {
 async function assetAction(action: string, ids?: string[], method = "POST") {
     const response = await fetch(new URL(`./api/assets/${action}`, document.baseURI), {
         method,
-        headers: {"Content-Type": "application/json"},
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(ids),
     });
     const result = await response.json();

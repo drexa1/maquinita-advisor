@@ -1,10 +1,10 @@
 import fs from "node:fs";
-import {watchConfig} from "../ui/config";
-import {execFile} from "node:child_process";
-import {parse, stringify} from "smol-toml";
+import { watchConfig } from "../ui/config";
+import { execFile } from "node:child_process";
+import { parse, stringify } from "smol-toml";
 
-import type {IncomingMessage, ServerResponse} from "node:http";
-import type {AssetsConfig} from "../types/assets";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { AssetsConfig } from "../types/assets";
 
 let exchangeRate: AssetsConfig["exchangeRate"] | undefined;
 let exchangeRateFetchedOn: Date | undefined;
@@ -14,7 +14,11 @@ export async function loadAssets(file: string): Promise<AssetsConfig> {
         asset?: AssetsConfig["assets"];
         currencies?: string[];
     };
-    return { assets: asset, currencies, exchangeRate: await getExchangeRate() };
+    return {
+        assets: asset,
+        currencies,
+        exchangeRate: await getExchangeRate()
+    };
 }
 
 export async function reorderAssets(file: string, ids: string[]): Promise<AssetsConfig> {
@@ -23,14 +27,17 @@ export async function reorderAssets(file: string, ids: string[]): Promise<Assets
         currencies?: string[]
     };
     const byId = new Map(assets.map(asset => [asset.id, asset]));
-    fs.writeFileSync(file, stringify({ ...config, asset: ids.map(id => byId.get(id)! )}).trimEnd());
+    fs.writeFileSync(file, stringify({
+        ...config,
+        asset: ids.map(id => byId.get(id)!)
+    }).trimEnd());
     return loadAssets(file);
 }
 
 export function openAssets(file: string): Promise<void> {
     const command = process.platform === "win32" ? "rundll32.exe" : process.platform === "darwin" ? "open" : "xdg-open";
     const args = process.platform === "win32" ? ["url.dll,FileProtocolHandler", file] : [file];
-    return new Promise((resolve, reject) => execFile(command, args, {windowsHide: true}, error => error ? reject(error) : resolve()));
+    return new Promise((resolve, reject) => execFile(command, args, { windowsHide: true }, error => error ? reject(error) : resolve()));
 }
 
 // noinspection JSUnusedGlobalSymbols
@@ -42,7 +49,11 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
                 result = await loadAssets(file);
                 break;
             case "GET /events": {
-                response.writeHead(200, {"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive"});
+                response.writeHead(200, {
+                    "Content-Type": "text/event-stream",
+                    "Cache-Control": "no-cache",
+                    "Connection": "keep-alive"
+                });
                 response.write(": connected\n\n");
                 const stop = watchConfig(file, () => response.write("data: changed\n\n"));
                 response.on("close", stop);
@@ -62,11 +73,14 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
                 response.writeHead(404).end();
                 return;
         }
-        response.writeHead(200, {"Content-Type": "application/json", "Cache-Control": "no-store"});
+        response.writeHead(200, {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store"
+        });
         response.end(JSON.stringify(result));
     } catch (error) {
-        response.writeHead(400, {"Content-Type": "application/json"});
-        response.end(JSON.stringify({error: String(error)}));
+        response.writeHead(400, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ error: String(error) }));
     }
 }
 
@@ -77,9 +91,11 @@ async function getExchangeRate(): Promise<AssetsConfig["exchangeRate"]> {
         const response = await fetch("https://api.nbp.pl/api/exchangerates/tables/a/?format=json");
         const [table] = await response.json() as {
             rates: {
-                code: string; mid: number }[];
-                effectiveDate: string;
+                code: string;
+                mid: number
             }[];
+            effectiveDate: string;
+        }[];
         exchangeRate = {
             rates: {
                 PLN: 1,

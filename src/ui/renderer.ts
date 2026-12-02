@@ -1,5 +1,5 @@
-import type {WidgetState, WindowAction} from "../types/global";
-import {renderLayout} from "./layout.js";
+import type { WidgetState, WindowAction } from "../types/global";
+import { renderLayout } from "./layout.js";
 
 void renderLayout(document.querySelector<HTMLElement>("#workspace")!).catch(console.error);
 

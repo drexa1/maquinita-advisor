@@ -1,19 +1,23 @@
-import {BrowserWindow, Menu, Tray, app, ipcMain, nativeTheme, screen} from "electron";
+import { BrowserWindow, Menu, Tray, app, ipcMain, nativeTheme, screen } from "electron";
 import os from "node:os";
 import path from "node:path";
-import {execFileSync} from "node:child_process";
+import { execFileSync } from "node:child_process";
 
-import type {TrayMenuAction} from "../types/global";
+import type { TrayMenuAction } from "../types/global";
 
 let popup: BrowserWindow | null = null;
 
-export function installTrayMenu(tray: Tray, actions: {show: () => void; hide: () => void; quit: () => void}) {
+export function installTrayMenu(tray: Tray, actions: {
+    show: () => void;
+    hide: () => void;
+    quit: () => void;
+}) {
     if (process.platform !== "win32") {
         tray.setContextMenu(Menu.buildFromTemplate([
-            {id: "show-widget", label: "Show widget", click: actions.show},
-            {id: "hide-widget", label: "Hide widget", click: actions.hide},
-            {type: "separator"},
-            {id: "quit", label: "Quit", click: actions.quit},
+            { id: "show-widget", label: "Show widget", click: actions.show },
+            { id: "hide-widget", label: "Hide widget", click: actions.hide },
+            { type: "separator" },
+            { id: "quit", label: "Quit", click: actions.quit },
         ]));
         return;
     }
@@ -21,10 +25,21 @@ export function installTrayMenu(tray: Tray, actions: {show: () => void; hide: ()
     ipcMain.on("tray-menu:action", (event, action: TrayMenuAction) => {
         if (!popup || event.sender !== popup.webContents) return;
         switch (action) {
-            case "show": popup.close(); actions.show(); break;
-            case "hide": popup.close(); actions.hide(); break;
-            case "quit": popup.close(); actions.quit(); break;
-            case "dismiss": popup.close(); break;
+            case "show":
+                popup.close();
+                actions.show();
+                break;
+            case "hide":
+                popup.close();
+                actions.hide();
+                break;
+            case "quit":
+                popup.close();
+                actions.quit();
+                break;
+            case "dismiss":
+                popup.close();
+                break;
         }
     });
     app.on("before-quit", () => popup?.destroy());
@@ -36,7 +51,7 @@ function openTrayMenu(tray: Tray) {
         return;
     }
     const anchor = tray.getBounds();
-    const area = screen.getDisplayNearestPoint({x: anchor.x, y: anchor.y}).workArea;
+    const area = screen.getDisplayNearestPoint({ x: anchor.x, y: anchor.y }).workArea;
     const width = 244;
     const height = 141;
     const x = Math.round(Math.max(area.x + 8, Math.min(anchor.x + anchor.width - width, area.x + area.width - width - 8)));
@@ -73,18 +88,26 @@ function openTrayMenu(tray: Tray) {
     });
     popup = window;
     let closing = false;
-    window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
+    window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.once("ready-to-show", () => {
         if (closing) return;
-        window.setBounds({x, y, width, height});
+        window.setBounds({ x, y, width, height });
         window.show();
         window.focus();
     });
     window.on("blur", () => window.close());
-    window.on("close", () => { closing = true; });
-    window.on("closed", () => { if (popup === window) popup = null; });
-    void window.loadFile(path.join(app.getAppPath(), "dist", "web", "public", "views", "tray-menu.html"), { query: { theme: dark ? "dark" : "light" }}).catch(error => {
+    window.on("close", () => {
+        closing = true;
+    });
+    window.on("closed", () => {
+        if (popup === window) popup = null;
+    });
+    void window.loadFile(path.join(app.getAppPath(), "dist", "web", "public", "views", "tray-menu.html"), {
+        query: {
+            theme: dark ? "dark" : "light"
+        }
+    }).catch(error => {
         if (!closing && !window.isDestroyed()) {
             console.error("Cannot open tray menu:", error);
             window.destroy();
@@ -97,9 +120,10 @@ function systemDarkMode() {
         const settings = execFileSync("reg.exe", [
             "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
             "/v", "SystemUsesLightTheme",
-        ], {encoding: "utf8", windowsHide: true});
+        ], { encoding: "utf8", windowsHide: true });
         const value = /SystemUsesLightTheme\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(settings);
         if (value) return parseInt(value[1], 16) === 0;
-    } catch {}
+    } catch {
+    }
     return nativeTheme.shouldUseDarkColorsForSystemIntegratedUI;
 }

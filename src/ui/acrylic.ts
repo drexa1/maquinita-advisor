@@ -1,12 +1,16 @@
-import {nativeTheme} from "electron";
-import type {BrowserWindow} from "electron";
+import { nativeTheme } from "electron";
+import type { BrowserWindow } from "electron";
 
 // No native window procedure calls back into JavaScript during Windows' modal move/resize and snapping loops.
 export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
     const koffi: typeof import("koffi") = require("koffi");
     const user32 = koffi.load("user32.dll");
     const dwm = koffi.load("dwmapi.dll");
-    const compositionData = koffi.struct({attribute: "int32_t", data: "void *", size: "size_t"});
+    const compositionData = koffi.struct({
+        attribute: "int32_t",
+        data: "void *",
+        size: "size_t"
+    });
     const setComposition = user32.func("__stdcall", "SetWindowCompositionAttribute", "int", ["void *", koffi.pointer(compositionData)]);
     const setAttribute = dwm.func("long __stdcall DwmSetWindowAttribute(void *hwnd, uint32_t attribute, uint32_t *value, uint32_t size)");
     const handle = window.getNativeWindowHandle();
@@ -20,7 +24,11 @@ export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
     policy.writeUInt32LE(2, 4);
     policy.writeUInt32LE((alpha * 0x1000000 + 0x2b2010) >>> 0, 8);
     // WCA_ACCENT_POLICY
-    const acrylic = setComposition(hwnd, {attribute: 19, data: policy, size: policy.length});
+    const acrylic = setComposition(hwnd, {
+        attribute: 19,
+        data: policy,
+        size: policy.length
+    });
     let pending: NodeJS.Immediate | undefined;
     let warned = false;
 
@@ -30,7 +38,10 @@ export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
         const result = setAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, [0xfffffffe /* DWMWA_COLOR_NONE */], 4);
         if ((!acrylic || result < 0) && !warned) {
             warned = true;
-            console.warn("Could not apply native acrylic:", {acrylic, border: result});
+            console.warn("Could not apply native acrylic:", {
+                acrylic,
+                border: result
+            });
         }
     }
 
@@ -42,6 +53,7 @@ export function keepAcrylicActive(window: BrowserWindow, opacity = 0.5) {
             apply();
         });
     }
+
     apply();
     window.on("show", schedule);
     window.on("focus", schedule);
