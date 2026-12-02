@@ -194,6 +194,10 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 .assets-total > span:not(.assets-total-divider) {
     white-space: nowrap;
 }
+.assets-total-divider {
+    color: var(--muted);
+    font-weight: 400;
+}
 .assets-privacy {
     width: 25px;
     height: 27px;
@@ -371,7 +375,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 }
 .assets-exchange-rate {
     color: var(--muted);
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.6;
 }
 .assets-status {

@@ -1,3 +1,3 @@
 export default function render(container: HTMLElement) {
-    container.querySelector<HTMLElement>("[data-message]")!.textContent = "hi";
+    container.querySelector<HTMLElement>("[data-message]")!.textContent = "Projections";
 }

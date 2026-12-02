@@ -81,7 +81,7 @@ class AssetsWidget {
         this.container.querySelectorAll<HTMLButtonElement>("[data-sort]").forEach(button => {
             button.parentElement!.setAttribute("aria-sort", button.dataset.sort === this.sortColumn ? this.sortDirection === 1 ? "ascending" : "descending" : "none");
         });
-        this.container.querySelector("[data-assets-exchange-rate]")!.textContent = `1 EUR = ${this.config.exchangeRate.eur_pln} PLN · ${this.config.exchangeRate.date}`;
+        this.container.querySelector("[data-assets-exchange-rate]")!.textContent = `1 EUR = ${this.config.exchangeRate.eur_pln} PLN`;
     }
 
     private fitNames() {
