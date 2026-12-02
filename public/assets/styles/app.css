@@ -302,10 +302,10 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     width: 26px;
     height: 28px;
     flex-shrink: 0;
-    border: 1px solid #83dcb426;
+    border: 1px solid #baa3eb26;
     border-radius: 7px;
-    background: #83dcb412;
-    color: #83dcb4;
+    background: #baa3eb12;
+    color: #baa3eb;
 }
 .asset-symbol svg {
     width: 19px;
@@ -316,11 +316,9 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.asset-symbol[data-type="CASH"] { color: #a5bcd0; background: #a5bcd012; border-color: #a5bcd026; }
-.asset-symbol[data-type="DIST"] { color: #baa3eb; background: #baa3eb12; border-color: #baa3eb26; }
-.asset-symbol[data-type="BONDS"] { color: #dfc076; background: #dfc07612; border-color: #dfc07626; }
+.asset-symbol[data-type="CASH"] { color: #83dcb4; background: #83dcb412; border-color: #83dcb426; }
+.asset-symbol[data-type="BONDS"] { color: #e7a1a1; background: #e7a1a112; border-color: #e7a1a126; }
 .asset-symbol[data-type="CRYPTO"] { color: #e7b46b; background: #e7b46b12; border-color: #e7b46b26; }
-.asset-symbol[data-icon="ethereum"] { color: #a5b1f3; background: #a5b1f312; border-color: #a5b1f326; }
 .asset-name, .asset-account {
     display: block;
     overflow: hidden;
@@ -341,14 +339,13 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     display: inline-block;
     padding: 4px;
     border-radius: 4px;
-    background: #6f9ccd26;
-    color: #b4d2f3;
+    background: #b296ed26;
+    color: #ceb9f5;
     font-size: 9px;
 }
-.asset-type[data-type="DIST"] { background: #b296ed26; color: #ceb9f5; }
 .asset-type[data-type="CRYPTO"] { background: #e7b46b20; color: #e7bc7c; }
-.asset-type[data-type="CASH"] { background: #a4b4c126; color: #ccd7e0; }
-.asset-type[data-type="BONDS"] { background: #dfc07626; color: #dfc076; }
+.asset-type[data-type="CASH"] { background: #83dcb426; color: #b1e6cb; }
+.asset-type[data-type="BONDS"] { background: #e7a1a126; color: #efbcbc; }
 .assets-reorder {
     width: 20px;
     height: 26px;
