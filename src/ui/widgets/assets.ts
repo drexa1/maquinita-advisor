@@ -1,3 +1,205 @@
+import type {Asset, AssetsAPI, AssetsConfig} from "../../types/assets.js";
+
+const number = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const percent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
+
+function money(value: number, currency: string) {
+    return `${number.format(value)} ${currency}`;
+}
+
+function valueInEur(asset: Asset, rate: number) {
+    return asset.currency === "EUR" ? asset.value : asset.value / rate;
+}
+
+async function readAssets(): Promise<AssetsConfig> {
+    return assetAction("", undefined, "GET");
+}
+
+async function assetAction(action: string, ids?: string[], method = "POST") {
+    const response = await fetch(new URL(`./api/assets/${action}`, document.baseURI), {
+        method,
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(ids),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+}
+
+async function reorder(ids: string[]): Promise<AssetsConfig> {
+    return assetAction("order", ids);
+}
+
+async function manage(): Promise<void> {
+    await assetAction("open");
+}
+
+class AssetsWidget {
+    private config!: AssetsConfig;
+    private selectedId = "";
+    private draggedId = "";
+    private readonly api: AssetsAPI = window.assets ?? {load: readAssets, reorder, manage};
+    private readonly rows: HTMLTableSectionElement;
+    private readonly menu: HTMLElement;
+    private readonly status: HTMLElement;
+
+    constructor(private readonly container: HTMLElement) {
+        this.rows = container.querySelector("tbody")!;
+        this.menu = container.querySelector("[data-assets-menu]")!;
+        this.status = container.querySelector("[data-assets-status]")!;
+        this.setPrivacy(localStorage.getItem("assets.valuesHidden") === "true");
+        container.addEventListener("click", this.click.bind(this));
+        container.addEventListener("dragstart", this.dragStart.bind(this));
+        container.addEventListener("dragover", this.dragOver.bind(this));
+        container.addEventListener("drop", this.drop.bind(this));
+        container.addEventListener("dragend", this.dragEnd.bind(this));
+        document.addEventListener("click", this.dismissMenu.bind(this));
+        document.addEventListener("keydown", this.closeOnEscape.bind(this));
+        window.addEventListener("focus", this.load.bind(this));
+        window.setInterval(this.load.bind(this), 24 * 60 * 60 * 1000);
+        void this.load();
+    }
+
+    private async load() {
+        try {
+            this.config = await this.api.load();
+            this.paint();
+            this.showError("");
+        } catch (error) {
+            this.showError(error);
+        }
+    }
+
+    private paint() {
+        const eur = this.config.assets.reduce((sum, asset) => sum + valueInEur(asset, this.config.fx.eur_pln), 0);
+        this.container.querySelector("[data-total-eur]")!.textContent = money(eur, "EUR");
+        this.container.querySelector("[data-total-pln]")!.textContent = money(eur * this.config.fx.eur_pln, "PLN");
+        this.rows.replaceChildren(...this.config.assets.map(this.row.bind(this, eur)));
+        this.container.querySelector("[data-assets-fx]")!.textContent = `1 EUR = ${this.config.fx.eur_pln} PLN · ${this.config.fx.source} · ${this.config.fx.date}`;
+    }
+
+    private row(total: number, asset: Asset) {
+        const row = (this.container.querySelector("template")! as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
+        row.dataset.assetId = asset.id;
+        row.querySelector("[data-name]")!.textContent = asset.name;
+        row.querySelector<HTMLElement>("[data-name]")!.title = asset.name;
+        row.querySelector("[data-account]")!.textContent = asset.account;
+        const type = row.querySelector<HTMLElement>("[data-type]")!;
+        type.textContent = asset.type;
+        type.dataset.type = asset.type;
+        const symbol = row.querySelector<HTMLElement>("[data-symbol]")!;
+        symbol.textContent = asset.symbol === "BTC" ? "₿" : asset.symbol === "ETH" ? "Ξ" : asset.type === "CASH" ? "▤" : "↗";
+        symbol.dataset.type = asset.type;
+        row.querySelector("[data-value]")!.textContent = money(asset.value, asset.currency);
+        row.querySelector("[data-contribution]")!.textContent = asset.monthly_contribution ? money(asset.monthly_contribution, asset.currency) : "—";
+        row.querySelector("[data-weight]")!.textContent = percent.format(total ? valueInEur(asset, this.config.fx.eur_pln) / total : 0);
+        const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
+        handle.dataset.reorder = asset.id;
+        handle.setAttribute("aria-label", `Reorder ${asset.name}`);
+        return row;
+    }
+
+    private setPrivacy(hidden: boolean) {
+        this.container.dataset.valuesHidden = String(hidden);
+        const button = this.container.querySelector<HTMLButtonElement>("[data-assets-privacy]")!;
+        button.setAttribute("aria-pressed", String(hidden));
+        button.title = hidden ? "Show asset values" : "Hide asset values";
+        button.setAttribute("aria-label", button.title);
+    }
+
+    private async click(event: MouseEvent) {
+        const button = (event.target as Element).closest<HTMLButtonElement>("button");
+        if (!button) return;
+        if (button.hasAttribute("data-assets-privacy")) {
+            const hidden = this.container.dataset.valuesHidden !== "true";
+            this.setPrivacy(hidden);
+            localStorage.setItem("assets.valuesHidden", String(hidden));
+        } else if (button.hasAttribute("data-reorder")) {
+            this.selectedId = button.dataset.reorder!;
+            const index = this.config.assets.findIndex(asset => asset.id === this.selectedId);
+            this.menu.querySelector<HTMLButtonElement>("[data-move='-1']")!.disabled = index === 0;
+            this.menu.querySelector<HTMLButtonElement>("[data-move='1']")!.disabled = index === this.config.assets.length - 1;
+            const rect = button.getBoundingClientRect();
+            this.menu.style.left = `${Math.max(8, rect.right - 130)}px`;
+            this.menu.style.top = `${Math.min(innerHeight - 80, rect.bottom + 3)}px`;
+            this.menu.hidden = false;
+            this.menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        } else if (button.hasAttribute("data-move")) {
+            const ids = this.config.assets.map(asset => asset.id);
+            const from = ids.indexOf(this.selectedId);
+            ids.splice(from, 1);
+            ids.splice(from + Number(button.dataset.move), 0, this.selectedId);
+            this.menu.hidden = true;
+            await this.saveOrder(ids);
+        } else if (button.hasAttribute("data-assets-manage")) {
+            try {
+                await this.api.manage();
+                this.showError("");
+            } catch (error) {
+                this.showError(error);
+            }
+        }
+    }
+
+    private async saveOrder(ids: string[]) {
+        try {
+            this.config = await this.api.reorder(ids);
+            this.paint();
+            this.showError("");
+        } catch (error) {
+            this.showError(error);
+        }
+    }
+
+    private dismissMenu(event: MouseEvent) {
+        if (!(event.target as Element).closest("[data-assets-menu], [data-reorder]")) this.menu.hidden = true;
+    }
+
+    private closeOnEscape(event: KeyboardEvent) {
+        if (event.key === "Escape") this.menu.hidden = true;
+    }
+
+    private dragStart(event: DragEvent) {
+        const handle = (event.target as Element).closest<HTMLElement>("[data-reorder]");
+        if (!handle) return;
+        this.draggedId = handle.dataset.reorder!;
+        event.dataTransfer!.setData("text/plain", this.draggedId);
+        event.dataTransfer!.effectAllowed = "move";
+        this.menu.hidden = true;
+    }
+
+    private dragOver(event: DragEvent) {
+        const row = (event.target as Element).closest<HTMLTableRowElement>("tr[data-asset-id]");
+        if (!row || !this.draggedId) return;
+        event.preventDefault();
+        this.dragEnd();
+        row.classList.add("assets-drop-target");
+    }
+
+    private async drop(event: DragEvent) {
+        const row = (event.target as Element).closest<HTMLTableRowElement>("tr[data-asset-id]");
+        if (!row || !this.draggedId) return;
+        event.preventDefault();
+        const ids = this.config.assets.map(asset => asset.id);
+        const target = ids.indexOf(row.dataset.assetId!);
+        ids.splice(ids.indexOf(this.draggedId), 1);
+        ids.splice(target, 0, this.draggedId);
+        this.draggedId = "";
+        this.dragEnd();
+        await this.saveOrder(ids);
+    }
+
+    private dragEnd(event?: DragEvent) {
+        if (event) this.draggedId = "";
+        this.rows.querySelectorAll(".assets-drop-target").forEach(row => row.classList.remove("assets-drop-target"));
+    }
+
+    private showError(error: unknown) {
+        this.status.textContent = error instanceof Error ? error.message : String(error);
+        this.status.hidden = !error;
+    }
+}
+
 export default function render(container: HTMLElement) {
-    container.querySelector<HTMLElement>("[data-message]")!.textContent = "hi";
+    new AssetsWidget(container);
 }

@@ -10,7 +10,7 @@
     "client:dev:run": "npm run client:build && electron .",
     "client:prod:dist": "npm run client:build && electron-builder",
 
-    "web:dev:run": "vite --port 3000"
+    "web:dev:run": "tsc && vite --port 3000"
   },
   "dependencies": {
     "koffi": "latest",

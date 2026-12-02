@@ -1,0 +1,67 @@
+import fs from "node:fs";
+import {execFile} from "node:child_process";
+import {parse, stringify} from "smol-toml";
+
+import type {IncomingMessage, ServerResponse} from "node:http";
+import type {AssetsConfig} from "../types/assets";
+
+let fx: AssetsConfig["fx"] | undefined;
+let fxFetchedAt = 0;
+
+async function exchangeRate(): Promise<AssetsConfig["fx"]> {
+    if (!fx || Date.now() - fxFetchedAt >= 24 * 60 * 60 * 1000) {
+        const response = await fetch("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json");
+        const {rates: [rate]} = await response.json() as {rates: {mid: number; effectiveDate: string}[]};
+        fx = {eur_pln: rate.mid, date: rate.effectiveDate, source: "NBP"};
+        fxFetchedAt = Date.now();
+    }
+    return fx;
+}
+
+export async function loadAssets(file: string): Promise<AssetsConfig> {
+    const config = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
+    return {...config, fx: await exchangeRate()};
+}
+
+export async function reorderAssets(file: string, ids: string[]): Promise<AssetsConfig> {
+    const {assets} = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
+    const byId = new Map(assets.map(asset => [asset.id, asset]));
+    fs.writeFileSync(file, stringify({assets: ids.map(id => byId.get(id)!)}).trimEnd());
+    return loadAssets(file);
+}
+
+export function openAssets(file: string): Promise<void> {
+    const command = process.platform === "win32" ? "rundll32.exe" : process.platform === "darwin" ? "open" : "xdg-open";
+    const args = process.platform === "win32" ? ["url.dll,FileProtocolHandler", file] : [file];
+    return new Promise((resolve, reject) => execFile(command, args, {windowsHide: true}, error => error ? reject(error) : resolve()));
+}
+
+// noinspection JSUnusedGlobalSymbols
+export async function serveAssets(file: string, request: IncomingMessage, response: ServerResponse) {
+    try {
+        let result;
+        switch (`${request.method} ${request.url}`) {
+            case "GET /":
+                result = await loadAssets(file);
+                break;
+            case "POST /order": {
+                let body = "";
+                for await (const chunk of request) body += chunk;
+                result = await reorderAssets(file, JSON.parse(body));
+                break;
+            }
+            case "POST /open":
+                await openAssets(file);
+                result = {};
+                break;
+            default:
+                response.writeHead(404).end();
+                return;
+        }
+        response.writeHead(200, {"Content-Type": "application/json", "Cache-Control": "no-store"});
+        response.end(JSON.stringify(result));
+    } catch (error) {
+        response.writeHead(400, {"Content-Type": "application/json"});
+        response.end(JSON.stringify({error: String(error)}));
+    }
+}

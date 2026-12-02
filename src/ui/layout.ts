@@ -8,8 +8,7 @@ import {widgetRenderers} from "./widgets/index.js";
  * Each widget loads public/views/<name>.html, then runs its TypeScript renderer.
  */
 export const layout = [
-    { weight: 20, widgets: ["current-wealth", "projected-wealth", "downside", "contribution"] },
-    { weight: 40, widgets: ["assets", "forecast", "scenarios"] },
+    { weight: 60, widgets: ["assets", "forecast", "scenarios"] },
     { weight: 40, widgets: ["market-regimes"] },
 ] as const;
 

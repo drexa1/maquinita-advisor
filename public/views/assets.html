@@ -1,1 +1,25 @@
-<span data-message></span>
+<div class="assets-widget">
+    <header class="assets-header">
+        <button type="button" class="assets-privacy" data-assets-privacy aria-label="Hide asset values" aria-pressed="false" title="Hide asset values">
+            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3.1 4M6.5 6.5A22 22 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 5.5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+        <h2>Assets</h2>
+        <div class="assets-total assets-private"><span data-total-eur>— EUR</span><span class="assets-total-divider"> / </span><span data-total-pln>— PLN</span></div>
+    </header>
+    <div class="assets-table-wrap">
+        <table class="assets-table" aria-label="Portfolio assets">
+            <colgroup><col class="asset-name-col"><col class="asset-type-col"><col class="asset-value-col"><col class="asset-contribution-col"><col class="asset-weight-col"><col class="asset-reorder-col"></colgroup>
+            <thead><tr><th scope="col">Asset / Account</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col" title="Monthly contribution">Contr.</th><th scope="col">Weight</th><th scope="col"><span class="visually-hidden">Reorder</span></th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <div data-assets-status class="assets-status" role="status" hidden></div>
+    <div class="assets-actions"><button type="button" class="assets-manage" data-assets-manage>Manage assets</button></div>
+    <div class="assets-fx" data-assets-fx></div>
+    <div class="assets-menu" data-assets-menu role="menu" hidden>
+        <button type="button" data-move="-1" role="menuitem">Move up</button>
+        <button type="button" data-move="1" role="menuitem">Move down</button>
+    </div>
+    <template><tr><td><div class="asset-identity"><span class="asset-symbol" data-symbol></span><div><span class="asset-name" data-name></span><span class="asset-account" data-account></span></div></div></td><td><span class="asset-type" data-type></span></td><td><span class="assets-private" data-value></span></td><td data-contribution></td><td data-weight></td><td><button type="button" class="assets-reorder" data-reorder draggable="true" title="Drag to reorder, or click for options">⋮</button></td></tr></template>
+</div>

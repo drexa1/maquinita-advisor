@@ -1,13 +1,15 @@
 import type {Point, Rectangle} from "electron";
-import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, screen, Tray} from "electron";
+import {BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell} from "electron";
 import fs from "node:fs";
-import path from "node:path";
 import os from "node:os";
+import path from "node:path";
 import {parse, stringify} from "smol-toml";
-import type {WidgetConfig, WidgetState, WindowAction} from "../types/global";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 import {getWindowBounds, positionWindowInPixels} from "./position";
+import {loadAssets, reorderAssets} from "../widgets/assets";
+
+import type {WidgetConfig, WidgetState, WindowAction} from "../types/global";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -18,6 +20,8 @@ let restoreBounds: Rectangle | null = null;
 let saveTimer: ReturnType<typeof setTimeout>;
 const templatePath = path.join(app.getAppPath(), "public", "config", "ui.toml");
 const configPath = app.isPackaged ? path.join(app.getPath("userData"), "ui.toml") : templatePath;
+const assetsTemplate = path.join(app.getAppPath(), "public", "config", "assets.toml");
+const assetsPath = app.isPackaged ? path.join(app.getPath("userData"), "assets.toml") : assetsTemplate;
 const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
 
@@ -200,6 +204,14 @@ if (!app.requestSingleInstanceLock()) {
         }
         nativeTheme.themeSource = "dark";
         Menu.setApplicationMenu(null);
+        if (!fs.existsSync(assetsPath))
+            fs.copyFileSync(assetsTemplate, assetsPath);
+        ipcMain.handle("assets:load", () => loadAssets(assetsPath));
+        ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
+        ipcMain.handle("assets:manage", async () => {
+            const error = await shell.openPath(assetsPath);
+            if (error) throw new Error(error);
+        });
         ipcMain.handle("widget:state", () => state());
         ipcMain.handle("widget:control", (event, action: WindowAction) => {
             if (!win || event.sender !== win.webContents) return state();

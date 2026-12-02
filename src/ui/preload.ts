@@ -1,6 +1,7 @@
 import {contextBridge, ipcRenderer} from "electron";
 import type {IpcRendererEvent} from "electron";
 import type {WidgetAPI, WidgetState} from "../types/global";
+import type {AssetsAPI} from "../types/assets";
 
 const widget: WidgetAPI = {
     state: () => ipcRenderer.invoke("widget:state"),
@@ -13,3 +14,11 @@ const widget: WidgetAPI = {
 };
 
 contextBridge.exposeInMainWorld("widget", widget);
+
+const assets: AssetsAPI = {
+    load: () => ipcRenderer.invoke("assets:load"),
+    reorder: ids => ipcRenderer.invoke("assets:reorder", ids),
+    manage: () => ipcRenderer.invoke("assets:manage"),
+};
+
+contextBridge.exposeInMainWorld("assets", assets);

@@ -1,0 +1,30 @@
+export const assetTypes = ["ACC", "DIST", "ETF", "CRYPTO", "CASH"] as const;
+export type AssetType = typeof assetTypes[number];
+
+export interface Asset {
+    id: string;
+    name: string;
+    symbol?: string;
+    type: AssetType;
+    currency: "EUR" | "PLN";
+    account: string;
+    monthly_contribution?: number;
+    value: number;
+    units?: number;
+    price?: number;
+    price_currency?: "EUR" | "PLN";
+    entry_price?: number;
+    profit?: number;
+    return_percent?: number;
+}
+
+export interface AssetsConfig {
+    fx: { eur_pln: number; date: string; source: string };
+    assets: Asset[];
+}
+
+export interface AssetsAPI {
+    load(): Promise<AssetsConfig>;
+    reorder(ids: string[]): Promise<AssetsConfig>;
+    manage(): Promise<void>;
+}
