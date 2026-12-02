@@ -84,6 +84,8 @@ function createTray() {
 function toggleMaximize() {
     if (!win) return;
     if (usesNativeFrame() || nativeMaximize) {
+        win.setMinimumSize(0, 0);
+        win.setMaximumSize(0, 0);
         win.isMaximized() ? win.unmaximize() : win.maximize();
         return;
     }
@@ -139,11 +141,13 @@ function createWindow() {
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.once("ready-to-show", () => {
-        window.setBounds(bounds);
-        if (process.platform === "win32")
-            positionWindowInPixels(window, config, display.scaleFactor, position);
-        if (config.maximized)
+        if (config.maximized) {
             toggleMaximize();
+        } else {
+            window.setBounds(bounds);
+            if (process.platform === "win32")
+                positionWindowInPixels(window, config, display.scaleFactor, position);
+        }
         window.show();
     });
     window.on("resize", () => {
