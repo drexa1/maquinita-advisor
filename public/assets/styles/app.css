@@ -178,25 +178,24 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     align-items: center;
     gap: 5px;
     flex-shrink: 0;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
 }
-.assets-summary {
+.assets-total {
+    display: flex;
+    gap: 8px;
     margin-left: auto;
     padding-left: 8px;
     text-align: right;
-}
-.assets-total {
-    font-size: 11px;
+    font-size: 15px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    line-height: 1.7;
+    line-height: 1.4;
 }
-.assets-total > span:not(.assets-total-divider) {
+.assets-total > span {
     white-space: nowrap;
 }
-.assets-total-divider {
+.assets-currency {
     color: var(--muted);
-    font-weight: 400;
 }
 .assets-privacy {
     width: 25px;
@@ -362,21 +361,24 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 }
 .assets-actions {
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
-    padding-top: 12px;
+    padding-top: 8px;
+    font-size: 11px;
 }
 .assets-manage {
     width: auto;
     height: 29px;
     padding: 0 9px;
     color: #a1c8f2;
-    font-size: 11px;
+    font-size: inherit;
 }
 .assets-exchange-rate {
     color: var(--muted);
-    font-size: 10px;
     line-height: 1.6;
+    white-space: nowrap;
 }
 .assets-status {
     padding: 8px 3px;

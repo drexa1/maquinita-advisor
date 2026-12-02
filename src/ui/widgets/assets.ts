@@ -73,8 +73,8 @@ class AssetsWidget {
 
     private paint() {
         const eur = this.config.assets.reduce((sum, asset) => sum + asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1), 0);
-        this.container.querySelector("[data-total-eur]")!.textContent = `${number.format(eur)} EUR`;
-        this.container.querySelector("[data-total-pln]")!.textContent = `${number.format(eur * this.config.exchangeRate.eur_pln)} PLN`;
+        this.container.querySelector("[data-total-eur]")!.textContent = number.format(eur);
+        this.container.querySelector("[data-total-pln]")!.textContent = number.format(eur * this.config.exchangeRate.eur_pln);
         const assets = this.sortColumn ? [...this.config.assets].sort(this.compare.bind(this)) : this.config.assets;
         this.rows.replaceChildren(...assets.map(this.row.bind(this, eur)));
         this.fitNames();

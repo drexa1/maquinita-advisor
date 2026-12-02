@@ -31,10 +31,7 @@
             <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 5.1 12 5c6.5 0 10 7 10 7a19 19 0 0 1-3.1 4M6.5 6.5A22 22 0 0 0 2 12s3.5 7 10 7a11 11 0 0 0 5.5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
         </button>
         <h2>Assets</h2>
-        <div class="assets-summary">
-            <div class="assets-total assets-private"><span data-total-eur>— EUR</span><span class="assets-total-divider"> | </span><span data-total-pln>— PLN</span></div>
-            <div class="assets-exchange-rate" data-assets-exchange-rate></div>
-        </div>
+        <div class="assets-total assets-private"><span><span data-total-eur>—</span> <span class="assets-currency">EUR</span></span><span><span data-total-pln>—</span> <span class="assets-currency">PLN</span></span></div>
     </header>
     <div class="assets-table-wrap">
         <table class="assets-table" aria-label="Portfolio assets">
@@ -44,7 +41,7 @@
         </table>
     </div>
     <div data-assets-status class="assets-status" role="status" hidden></div>
-    <div class="assets-actions"><button type="button" class="assets-manage" data-assets-manage>Manage assets</button></div>
+    <div class="assets-actions"><button type="button" class="assets-manage" data-assets-manage>Manage assets</button><span class="assets-exchange-rate" data-assets-exchange-rate></span></div>
     <div class="assets-tooltip" id="assets-tooltip" role="tooltip" hidden></div>
     <div class="assets-menu" data-assets-menu role="menu" hidden>
         <button type="button" data-move="-1" role="menuitem">Move up</button>
