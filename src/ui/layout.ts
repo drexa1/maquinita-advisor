@@ -3,13 +3,13 @@ import {widgetRenderers} from "./widgets/index.js";
 
 /**
  * Edit this definition to change rows, their height percentages, or widget slots.
- * Every widget in a row receives an equal share of that row's width.
- * Set height weights to a total of 100, i.e.: 20%, 40%, 40%.
+ * Widget weights control their horizontal share within each row.
+ * Set row weights and each row's widget weights to a total of 100.
  * Each widget loads public/views/<name>.html, then runs its TypeScript renderer.
  */
 export const layout = [
-    { weight: 60, widgets: ["assets", "forecast", "scenarios"] },
-    { weight: 40, widgets: ["market-regimes"] },
+    { weight: 60, widgets: [{ id: "assets", weight: 30 }, { id: "forecast", weight: 40 }, { id: "scenarios", weight: 30 }] },
+    { weight: 40, widgets: [{ id: "market-regimes", weight: 100 }] },
 ] as const;
 
 export async function renderLayout(container: HTMLElement) {
@@ -17,9 +17,10 @@ export async function renderLayout(container: HTMLElement) {
         const row = document.createElement("div");
         row.className = "widget-row";
         row.style.flexGrow = String(weight);
-        const panels = await Promise.all(widgets.map(async id => {
+        const panels = await Promise.all(widgets.map(async ({id, weight}) => {
             const panel = document.createElement("section");
             panel.className = "widget-panel";
+            panel.style.flexGrow = String(weight);
             panel.dataset.widget = id;
             panel.setAttribute("aria-label", id.replaceAll("-", " "));
             const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));

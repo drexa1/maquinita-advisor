@@ -31,6 +31,7 @@ export interface AssetsAPI {
     load(): Promise<AssetsConfig>;
     reorder(ids: string[]): Promise<AssetsConfig>;
     manage(): Promise<void>;
+    onChange(listener: () => void): () => void;
 }
 
 declare global {

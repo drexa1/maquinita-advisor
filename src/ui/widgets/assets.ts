@@ -28,6 +28,11 @@ class AssetsWidget {
         load: () => assetAction("", undefined, "GET"),
         reorder: ids => assetAction("order", ids),
         manage: () => assetAction("open"),
+        onChange: listener => {
+            const events = new EventSource(new URL("./api/assets/events", document.baseURI));
+            events.onmessage = listener;
+            return () => events.close();
+        },
     };
     private readonly rows: HTMLTableSectionElement;
     private readonly menu: HTMLElement;
@@ -58,6 +63,7 @@ class AssetsWidget {
         document.addEventListener("keydown", this.closeOnEscape.bind(this));
         window.addEventListener("focus", this.load.bind(this));
         window.setInterval(this.load.bind(this), 24 * 60 * 60 * 1000);
+        this.api.onChange(this.load.bind(this));
         void this.load();
     }
 

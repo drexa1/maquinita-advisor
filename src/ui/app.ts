@@ -7,7 +7,7 @@ import {parse, stringify} from "smol-toml";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 import {getWindowBounds, positionWindowInPixels} from "./position";
-import {loadAssets, reorderAssets} from "../data/assets";
+import {loadAssets, reorderAssets, watchAssets} from "../data/assets";
 
 import type {WidgetConfig, WindowAction} from "../types/global";
 
@@ -43,6 +43,8 @@ if (!app.requestSingleInstanceLock()) {
         Menu.setApplicationMenu(null);
         if (!fs.existsSync(assetsPath))
             fs.copyFileSync(assetsTemplate, assetsPath);
+        const stopWatchingAssets = watchAssets(assetsPath, () => win?.webContents.send("assets:changed"));
+        app.once("will-quit", stopWatchingAssets);
         ipcMain.handle("assets:load", () => loadAssets(assetsPath));
         ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
         ipcMain.handle("assets:manage", async () => {

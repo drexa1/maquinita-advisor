@@ -19,6 +19,11 @@ const assets: AssetsAPI = {
     load: () => ipcRenderer.invoke("assets:load"),
     reorder: ids => ipcRenderer.invoke("assets:reorder", ids),
     manage: () => ipcRenderer.invoke("assets:manage"),
+    onChange: listener => {
+        const handler = () => listener();
+        ipcRenderer.on("assets:changed", handler);
+        return () => ipcRenderer.removeListener("assets:changed", handler);
+    },
 };
 
 contextBridge.exposeInMainWorld("assets", assets);
