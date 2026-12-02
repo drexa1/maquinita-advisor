@@ -1,4 +1,4 @@
-# Maquinita Advisor: explainer of the market weather
+# Maquinita Advisor: an explainer on market weather
 
 ## Asset configuration
 
