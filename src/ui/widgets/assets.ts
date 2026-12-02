@@ -2,36 +2,10 @@ import type {Asset, AssetsAPI, AssetsConfig} from "../../types/assets.js";
 
 const number = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const percent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
+const tinyPercent = new Intl.NumberFormat("en-GB", {style: "percent", minimumSignificantDigits: 2, maximumSignificantDigits: 15});
 
-function money(value: number, currency: string) {
-    return `${number.format(value)} ${currency}`;
-}
-
-function valueInEur(asset: Asset, rate: number) {
-    return asset.currency === "EUR" ? asset.value : asset.value / rate;
-}
-
-async function readAssets(): Promise<AssetsConfig> {
-    return assetAction("", undefined, "GET");
-}
-
-async function assetAction(action: string, ids?: string[], method = "POST") {
-    const response = await fetch(new URL(`./api/assets/${action}`, document.baseURI), {
-        method,
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(ids),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error);
-    return result;
-}
-
-async function reorder(ids: string[]): Promise<AssetsConfig> {
-    return assetAction("order", ids);
-}
-
-async function manage(): Promise<void> {
-    await assetAction("open");
+export default function render(container: HTMLElement) {
+    new AssetsWidget(container);
 }
 
 class AssetsWidget {
@@ -40,7 +14,11 @@ class AssetsWidget {
     private draggedId = "";
     private sortColumn = "";
     private sortDirection = 1;
-    private readonly api: AssetsAPI = window.assets ?? {load: readAssets, reorder, manage};
+    private readonly api: AssetsAPI = window.assets ?? {
+        load: () => assetAction("", undefined, "GET"),
+        reorder: ids => assetAction("order", ids),
+        manage: () => assetAction("open"),
+    };
     private readonly rows: HTMLTableSectionElement;
     private readonly menu: HTMLElement;
     private readonly status: HTMLElement;
@@ -62,7 +40,11 @@ class AssetsWidget {
         container.addEventListener("pointerout", this.hideTooltip.bind(this));
         container.addEventListener("focusout", this.hideTooltip.bind(this));
         container.querySelector(".assets-table-wrap")!.addEventListener("scroll", this.hideTooltip.bind(this));
-        document.addEventListener("click", this.dismissMenu.bind(this));
+        new ResizeObserver(this.fitNames.bind(this)).observe(this.rows);
+        document.addEventListener("click", event => {
+            if (!(event.target as Element).closest("[data-assets-menu], [data-reorder]"))
+                this.menu.hidden = true;
+        });
         document.addEventListener("keydown", this.closeOnEscape.bind(this));
         window.addEventListener("focus", this.load.bind(this));
         window.setInterval(this.load.bind(this), 24 * 60 * 60 * 1000);
@@ -80,18 +62,27 @@ class AssetsWidget {
     }
 
     private paint() {
-        const eur = this.config.assets.reduce((sum, asset) => sum + valueInEur(asset, this.config.exchangeRate.eur_pln), 0);
-        this.container.querySelector("[data-total-eur]")!.textContent = money(eur, "EUR");
-        this.container.querySelector("[data-total-pln]")!.textContent = money(eur * this.config.exchangeRate.eur_pln, "PLN");
-        this.rows.replaceChildren(...this.orderedAssets().map(this.row.bind(this, eur)));
+        const eur = this.config.assets.reduce((sum, asset) => sum + asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1), 0);
+        this.container.querySelector("[data-total-eur]")!.textContent = `${number.format(eur)} EUR`;
+        this.container.querySelector("[data-total-pln]")!.textContent = `${number.format(eur * this.config.exchangeRate.eur_pln)} PLN`;
+        const assets = this.sortColumn ? [...this.config.assets].sort(this.compare.bind(this)) : this.config.assets;
+        this.rows.replaceChildren(...assets.map(this.row.bind(this, eur)));
+        this.fitNames();
         this.container.querySelectorAll<HTMLButtonElement>("[data-sort]").forEach(button => {
             button.parentElement!.setAttribute("aria-sort", button.dataset.sort === this.sortColumn ? this.sortDirection === 1 ? "ascending" : "descending" : "none");
         });
         this.container.querySelector("[data-assets-exchange-rate]")!.textContent = `1 EUR = ${this.config.exchangeRate.eur_pln} PLN · ${this.config.exchangeRate.date}`;
     }
 
-    private orderedAssets() {
-        return this.sortColumn ? [...this.config.assets].sort(this.compare.bind(this)) : this.config.assets;
+    private fitNames() {
+        this.rows.querySelectorAll<HTMLElement>("[data-name]").forEach(name => {
+            name.textContent = name.dataset.tooltip!;
+            const words = name.textContent.split(/\s+/);
+            while (name.scrollWidth > name.clientWidth && words.length) {
+                words.pop();
+                name.textContent = `${words.join(" ")}...`;
+            }
+        });
     }
 
     private compare(a: Asset, b: Asset) {
@@ -104,7 +95,7 @@ class AssetsWidget {
         switch (this.sortColumn) {
             case "name": return asset.name;
             case "type": return asset.type;
-            default: return valueInEur(asset, this.config.exchangeRate.eur_pln);
+            default: return asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1);
         }
     }
 
@@ -120,8 +111,8 @@ class AssetsWidget {
         const symbol = row.querySelector<HTMLElement>("[data-symbol]")!;
         symbol.textContent = asset.symbol === "BTC" ? "₿" : asset.symbol === "ETH" ? "Ξ" : asset.type === "CASH" ? "▤" : "↗";
         symbol.dataset.type = asset.type;
-        row.querySelector("[data-value]")!.textContent = money(asset.value, asset.currency);
-        row.querySelector("[data-weight]")!.textContent = percent.format(total ? valueInEur(asset, this.config.exchangeRate.eur_pln) / total : 0);
+        row.querySelector("[data-value]")!.textContent = `${number.format(asset.value)} ${asset.currency}`;
+        row.querySelector("[data-weight]")!.textContent = weight(total ? asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1) / total : 0);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
         handle.dataset.reorder = asset.id;
         handle.setAttribute("aria-label", `Reorder ${asset.name}`);
@@ -174,7 +165,7 @@ class AssetsWidget {
             localStorage.setItem("assets.valuesHidden", String(hidden));
         } else if (button.hasAttribute("data-reorder")) {
             this.selectedId = button.dataset.reorder!;
-            const index = this.orderedAssets().findIndex(asset => asset.id === this.selectedId);
+            const index = Array.from(this.rows.rows).findIndex(row => row.dataset.assetId === this.selectedId);
             this.menu.querySelector<HTMLButtonElement>("[data-move='-1']")!.disabled = index === 0;
             this.menu.querySelector<HTMLButtonElement>("[data-move='1']")!.disabled = index === this.config.assets.length - 1;
             const rect = button.getBoundingClientRect();
@@ -183,7 +174,7 @@ class AssetsWidget {
             this.menu.hidden = false;
             this.menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
         } else if (button.hasAttribute("data-move")) {
-            const ids = this.orderedAssets().map(asset => asset.id);
+            const ids = Array.from(this.rows.rows, row => row.dataset.assetId!);
             const from = ids.indexOf(this.selectedId);
             ids.splice(from, 1);
             ids.splice(from + Number(button.dataset.move), 0, this.selectedId);
@@ -208,10 +199,6 @@ class AssetsWidget {
         } catch (error) {
             this.showError(error);
         }
-    }
-
-    private dismissMenu(event: MouseEvent) {
-        if (!(event.target as Element).closest("[data-assets-menu], [data-reorder]")) this.menu.hidden = true;
     }
 
     private closeOnEscape(event: KeyboardEvent) {
@@ -243,7 +230,7 @@ class AssetsWidget {
         const row = (event.target as Element).closest<HTMLTableRowElement>("tr[data-asset-id]");
         if (!row || !this.draggedId) return;
         event.preventDefault();
-        const ids = this.orderedAssets().map(asset => asset.id);
+        const ids = Array.from(this.rows.rows, row => row.dataset.assetId!);
         const target = ids.indexOf(row.dataset.assetId!);
         ids.splice(ids.indexOf(this.draggedId), 1);
         ids.splice(target, 0, this.draggedId);
@@ -263,6 +250,19 @@ class AssetsWidget {
     }
 }
 
-export default function render(container: HTMLElement) {
-    new AssetsWidget(container);
+function weight(value: number) {
+    return value !== 0 && Math.abs(value) < 0.0005
+        ? tinyPercent.format(value).replace(/([1-9]0*[1-9])\d*%$/, "$1%")
+        : percent.format(value);
+}
+
+async function assetAction(action: string, ids?: string[], method = "POST") {
+    const response = await fetch(new URL(`./api/assets/${action}`, document.baseURI), {
+        method,
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(ids),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
 }

@@ -231,9 +231,9 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
-.asset-name-col { width: 41%; }
+.asset-name-col { width: 45%; }
 .asset-type-col { width: 13%; }
-.asset-value-col { width: 27%; }
+.asset-value-col { width: 23%; }
 .asset-weight-col { width: 13%; }
 .asset-reorder-col { width: 6%; }
 .assets-table th {
@@ -288,6 +288,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 }
 .asset-identity > div {
     min-width: 0;
+    flex: 1;
 }
 .asset-symbol {
     display: grid;
@@ -309,6 +310,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     white-space: nowrap;
 }
 .asset-name {
+    text-overflow: clip;
     line-height: 1.5;
     font-weight: 500;
 }
@@ -340,7 +342,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 }
 .assets-actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     flex-shrink: 0;
     padding-top: 12px;
 }
