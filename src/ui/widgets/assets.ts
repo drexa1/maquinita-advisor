@@ -35,8 +35,8 @@ class AssetsWidget {
     private draggedId = "";
     private sortColumn = "";
     private sortDirection = 1;
-    private currency = localStorage.getItem("assets.currency") ?? "";
     private total = 0;
+    private currency = window.localStorage.getItem("assets.currency") ?? "";
     private readonly api: AssetsAPI = window.assets ?? {
         load: () => assetAction("", undefined, "GET"),
         reorder: ids => assetAction("order", ids),
@@ -53,7 +53,7 @@ class AssetsWidget {
     constructor(private readonly container: HTMLElement) {
         this.rows = container.querySelector("tbody")!;
         this.menu = container.querySelector("[data-assets-menu]")!;
-        this.setPrivacy(localStorage.getItem("assets.valuesHidden") === "true");
+        this.setPrivacy(window.localStorage.getItem("assets.valuesHidden") === "true");
         container.addEventListener("click", this.click.bind(this));
         container.addEventListener("dragstart", this.dragStart.bind(this));
         container.addEventListener("dragover", this.dragOver.bind(this));
@@ -114,12 +114,16 @@ class AssetsWidget {
 
     private fitNames() {
         this.rows.querySelectorAll<HTMLElement>("[data-name]").forEach(name => {
-            name.textContent = name.dataset.tooltip!;
+            name.textContent = name.dataset.name!;
             const words = name.textContent.split(/\s+/);
             while (name.scrollWidth > name.clientWidth && words.length) {
                 words.pop();
                 name.textContent = `${words.join(" ")}...`;
             }
+            if (name.textContent !== name.dataset.name)
+                name.dataset.tooltip = name.dataset.name;
+            else
+                delete name.dataset.tooltip;
         });
     }
 
@@ -143,8 +147,7 @@ class AssetsWidget {
     private row(total: number, asset: Asset) {
         const row = (this.container.querySelector("template")! as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
         row.dataset.assetId = asset.id;
-        row.querySelector("[data-name]")!.textContent = asset.name;
-        row.querySelector<HTMLElement>("[data-name]")!.dataset.tooltip = asset.name;
+        row.querySelector<HTMLElement>("[data-name]")!.dataset.name = asset.name;
         row.querySelector("[data-account]")!.textContent = asset.account;
         const type = row.querySelector<HTMLElement>("[data-type]")!;
         type.textContent = asset.type;
@@ -175,7 +178,7 @@ class AssetsWidget {
         if (!button) return;
         if (button.hasAttribute("data-total-currency")) {
             this.currency = button.dataset.totalCurrency!;
-            localStorage.setItem("assets.currency", this.currency);
+            window.localStorage.setItem("assets.currency", this.currency);
             this.paintTotal();
         } else if (button.hasAttribute("data-sort")) {
             const column = button.dataset.sort!;
@@ -192,7 +195,7 @@ class AssetsWidget {
         } else if (button.hasAttribute("data-assets-privacy")) {
             const hidden = this.container.dataset.valuesHidden !== "true";
             this.setPrivacy(hidden);
-            localStorage.setItem("assets.valuesHidden", String(hidden));
+            window.localStorage.setItem("assets.valuesHidden", String(hidden));
         } else if (button.hasAttribute("data-reorder")) {
             this.selectedId = button.dataset.reorder!;
             const index = Array.from(this.rows.rows).findIndex(row => row.dataset.assetId === this.selectedId);
