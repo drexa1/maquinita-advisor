@@ -2,7 +2,20 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: ["main"]
+    paths-ignore:
+      - '.github/**'
+      - 'db/**'
+      - 'public/**'
+      - '.gitignore'
+      - 'BACKLOG.md'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'README.md'
+      - 'tsconfig.json'
+      - 'tsconfig.renderer.json'
+      - 'vite.config.js'
   pull_request:
   workflow_call:
     inputs:
