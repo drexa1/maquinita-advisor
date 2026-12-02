@@ -195,6 +195,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 }
 .assets-currency {
     color: var(--muted);
+    font-weight: 400;
 }
 .assets-privacy {
     width: 25px;
@@ -217,7 +218,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     flex: 1;
     overflow: auto;
     scrollbar-gutter: stable;
-    padding-right: 10px;
+    padding-right: 5px;
 }
 .assets-table-wrap::-webkit-scrollbar {
     width: 6px;
