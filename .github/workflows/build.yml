@@ -27,7 +27,7 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             arch: x64
-          - os: macos-latest
+          - os: macos-26-intel
             platform: mac
             arch: universal
     runs-on: ${{ matrix.os }}
