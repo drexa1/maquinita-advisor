@@ -178,7 +178,6 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     align-items: center;
     gap: 5px;
     flex-shrink: 0;
-    padding-bottom: 8px;
 }
 .assets-total {
     display: flex;
@@ -365,7 +364,6 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
-    padding-top: 8px;
     font-size: 11px;
 }
 .assets-manage {
