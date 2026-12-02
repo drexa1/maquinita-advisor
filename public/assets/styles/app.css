@@ -325,7 +325,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     color: #a1c8f2;
     font-size: 11px;
 }
-.assets-fx {
+.assets-exchange-rate {
     padding: 7px 3px 1px;
     color: var(--muted);
     font-size: 9px;

@@ -5,22 +5,24 @@ import {parse, stringify} from "smol-toml";
 import type {IncomingMessage, ServerResponse} from "node:http";
 import type {AssetsConfig} from "../types/assets";
 
-let fx: AssetsConfig["fx"] | undefined;
-let fxFetchedAt = 0;
+let exchangeRate: AssetsConfig["exchangeRate"] | undefined;
+let exchangeRateFetchedOn: Date | undefined;
 
-async function exchangeRate(): Promise<AssetsConfig["fx"]> {
-    if (!fx || Date.now() - fxFetchedAt >= 24 * 60 * 60 * 1000) {
+async function getExchangeRate(): Promise<AssetsConfig["exchangeRate"]> {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    if (!exchangeRate || exchangeRateFetchedOn?.getTime() !== today.getTime()) {
         const response = await fetch("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json");
-        const {rates: [rate]} = await response.json() as {rates: {mid: number; effectiveDate: string}[]};
-        fx = {eur_pln: rate.mid, date: rate.effectiveDate, source: "NBP"};
-        fxFetchedAt = Date.now();
+        const { rates: [rate] } = await response.json() as { rates: { mid: number, effectiveDate: string }[] };
+        exchangeRate = { eur_pln: rate.mid, date: rate.effectiveDate, source: "NBP" };
+        exchangeRateFetchedOn = today;
     }
-    return fx;
+    return exchangeRate;
 }
 
 export async function loadAssets(file: string): Promise<AssetsConfig> {
     const config = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
-    return {...config, fx: await exchangeRate()};
+    return {...config, exchangeRate: await getExchangeRate()};
 }
 
 export async function reorderAssets(file: string, ids: string[]): Promise<AssetsConfig> {

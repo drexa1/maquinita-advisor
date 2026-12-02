@@ -71,11 +71,11 @@ class AssetsWidget {
     }
 
     private paint() {
-        const eur = this.config.assets.reduce((sum, asset) => sum + valueInEur(asset, this.config.fx.eur_pln), 0);
+        const eur = this.config.assets.reduce((sum, asset) => sum + valueInEur(asset, this.config.exchangeRate.eur_pln), 0);
         this.container.querySelector("[data-total-eur]")!.textContent = money(eur, "EUR");
-        this.container.querySelector("[data-total-pln]")!.textContent = money(eur * this.config.fx.eur_pln, "PLN");
+        this.container.querySelector("[data-total-pln]")!.textContent = money(eur * this.config.exchangeRate.eur_pln, "PLN");
         this.rows.replaceChildren(...this.config.assets.map(this.row.bind(this, eur)));
-        this.container.querySelector("[data-assets-fx]")!.textContent = `1 EUR = ${this.config.fx.eur_pln} PLN · ${this.config.fx.source} · ${this.config.fx.date}`;
+        this.container.querySelector("[data-assets-exchange-rate]")!.textContent = `1 EUR = ${this.config.exchangeRate.eur_pln} PLN · ${this.config.exchangeRate.source} · ${this.config.exchangeRate.date}`;
     }
 
     private row(total: number, asset: Asset) {
@@ -92,7 +92,7 @@ class AssetsWidget {
         symbol.dataset.type = asset.type;
         row.querySelector("[data-value]")!.textContent = money(asset.value, asset.currency);
         row.querySelector("[data-contribution]")!.textContent = asset.monthly_contribution ? money(asset.monthly_contribution, asset.currency) : "—";
-        row.querySelector("[data-weight]")!.textContent = percent.format(total ? valueInEur(asset, this.config.fx.eur_pln) / total : 0);
+        row.querySelector("[data-weight]")!.textContent = percent.format(total ? valueInEur(asset, this.config.exchangeRate.eur_pln) / total : 0);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
         handle.dataset.reorder = asset.id;
         handle.setAttribute("aria-label", `Reorder ${asset.name}`);

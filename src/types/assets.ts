@@ -19,7 +19,11 @@ export interface Asset {
 }
 
 export interface AssetsConfig {
-    fx: { eur_pln: number; date: string; source: string };
+    exchangeRate: {
+        eur_pln: number;
+        date: string;
+        source: string;
+    };
     assets: Asset[];
 }
 

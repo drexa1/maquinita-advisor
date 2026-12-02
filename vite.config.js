@@ -1,5 +1,5 @@
 const {resolve} = require("node:path");
-const {serveAssets} = require("./dist/widgets/assets.js");
+const {serveAssets} = require("./dist/data/assets.js");
 
 module.exports = {
     base: "./",

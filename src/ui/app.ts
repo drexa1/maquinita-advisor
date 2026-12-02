@@ -7,7 +7,7 @@ import {parse, stringify} from "smol-toml";
 import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 import {getWindowBounds, positionWindowInPixels} from "./position";
-import {loadAssets, reorderAssets} from "../widgets/assets";
+import {loadAssets, reorderAssets} from "../data/assets";
 
 import type {WidgetConfig, WidgetState, WindowAction} from "../types/global";
 
