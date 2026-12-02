@@ -96,7 +96,7 @@ function openTrayMenu(tray: Tray) {
     window.on("blur", () => window.close());
     window.on("close", () => { closing = true; });
     window.on("closed", () => { if (popup === window) popup = null; });
-    void window.loadFile(path.join(app.getAppPath(), "dist", "web", "pages", "tray-menu.html"), {query: {theme: dark ? "dark" : "light"}}).catch(error => {
+    void window.loadFile(path.join(app.getAppPath(), "dist", "web", "tray-menu.html"), { query: { theme: dark ? "dark" : "light" }}).catch(error => {
         if (!closing && !window.isDestroyed()) {
             console.error("Cannot open tray menu:", error);
             window.destroy();

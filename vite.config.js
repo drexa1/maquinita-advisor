@@ -15,7 +15,7 @@ module.exports = {
         rolldownOptions: {
             input: {
                 app: resolve("index.html"),
-                tray: resolve("pages/tray-menu.html"),
+                tray: resolve("public/views/tray-menu.html"),
             }
         }
     }
