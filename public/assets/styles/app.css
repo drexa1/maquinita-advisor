@@ -377,15 +377,15 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     color: #a1c8f2;
     font-size: inherit;
 }
+.assets-manage:active {
+    background: #a1c8f22e;
+    color: white;
+    transform: translateY(1px);
+}
 .assets-exchange-rate {
     color: var(--muted);
     line-height: 1.6;
     white-space: nowrap;
-}
-.assets-status {
-    padding: 8px 3px;
-    color: #f0a3a3;
-    font-size: 11px;
 }
 .assets-menu {
     position: fixed;

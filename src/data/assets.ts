@@ -11,11 +11,11 @@ let exchangeRateFetchedOn: Date | undefined;
 
 export async function loadAssets(file: string): Promise<AssetsConfig> {
     const config = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
-    return {...config, exchangeRate: await getExchangeRate()};
+    return { ...config, assets: config.assets ?? [], exchangeRate: await getExchangeRate() };
 }
 
 export async function reorderAssets(file: string, ids: string[]): Promise<AssetsConfig> {
-    const {assets} = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
+    const {assets = []} = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
     const byId = new Map(assets.map(asset => [asset.id, asset]));
     fs.writeFileSync(file, stringify({assets: ids.map(id => byId.get(id)!)}).trimEnd());
     return loadAssets(file);

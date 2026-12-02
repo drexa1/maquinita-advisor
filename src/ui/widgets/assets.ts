@@ -36,12 +36,10 @@ class AssetsWidget {
     };
     private readonly rows: HTMLTableSectionElement;
     private readonly menu: HTMLElement;
-    private readonly status: HTMLElement;
 
     constructor(private readonly container: HTMLElement) {
         this.rows = container.querySelector("tbody")!;
         this.menu = container.querySelector("[data-assets-menu]")!;
-        this.status = container.querySelector("[data-assets-status]")!;
         this.setPrivacy(localStorage.getItem("assets.valuesHidden") === "true");
         container.addEventListener("click", this.click.bind(this));
         container.addEventListener("dragstart", this.dragStart.bind(this));
@@ -64,9 +62,8 @@ class AssetsWidget {
         try {
             this.config = await this.api.load();
             this.paint();
-            this.showError("");
         } catch (error) {
-            this.showError(error);
+            console.error("Assets:", error);
         }
     }
 
@@ -177,9 +174,8 @@ class AssetsWidget {
         } else if (button.hasAttribute("data-assets-manage")) {
             try {
                 await this.api.manage();
-                this.showError("");
             } catch (error) {
-                this.showError(error);
+                console.error("Assets:", error);
             }
         }
     }
@@ -189,9 +185,8 @@ class AssetsWidget {
             this.config = await this.api.reorder(ids);
             this.sortColumn = "";
             this.paint();
-            this.showError("");
         } catch (error) {
-            this.showError(error);
+            console.error("Assets:", error);
         }
     }
 
@@ -234,11 +229,6 @@ class AssetsWidget {
     private dragEnd(event?: DragEvent) {
         if (event) this.draggedId = "";
         this.rows.querySelectorAll(".assets-drop-target").forEach(row => row.classList.remove("assets-drop-target"));
-    }
-
-    private showError(error: unknown) {
-        this.status.textContent = error instanceof Error ? error.message : String(error);
-        this.status.hidden = !error;
     }
 }
 
