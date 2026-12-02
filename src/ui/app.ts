@@ -140,7 +140,10 @@ function createWindow() {
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.once("ready-to-show", () => {
         window.setBounds(bounds);
-        if (process.platform === "win32") positionWindowInPixels(window, config, display.scaleFactor, position);
+        if (process.platform === "win32")
+            positionWindowInPixels(window, config, display.scaleFactor, position);
+        if (config.maximized)
+            toggleMaximize();
         window.show();
     });
     window.on("resize", () => {

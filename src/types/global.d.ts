@@ -14,6 +14,7 @@ export interface WidgetConfig {
     margin_y: number;
     opacity: number;
     frosted: boolean;
+    maximized: boolean;
     locked: boolean;
 }
 
