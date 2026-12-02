@@ -38,8 +38,10 @@ function loadConfig() {
 function saveConfig() {
     if (!win || win.isDestroyed()) return;
     const {x, y, width, height} = restoreBounds ?? win.getNormalBounds();
-    config.width = width;
-    config.height = height;
+    if (!config.locked) {
+        config.width = width;
+        config.height = height;
+    }
     try {
         fs.writeFileSync(configPath, stringify({window: {...config, x, y}}).trimEnd());
     } catch (error) {
@@ -143,12 +145,16 @@ function createWindow() {
     window.once("ready-to-show", () => {
         if (config.maximized) {
             toggleMaximize();
+            window.show();
         } else {
             window.setBounds(bounds);
-            if (process.platform === "win32")
+            window.show();
+            if (process.platform === "win32") {
+                window.setMinimumSize(0, 0);
+                window.setMaximumSize(0, 0);
                 positionWindowInPixels(window, config, display.scaleFactor, position);
+            }
         }
-        window.show();
     });
     window.on("resize", () => {
         clearTimeout(saveTimer);
