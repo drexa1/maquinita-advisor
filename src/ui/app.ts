@@ -8,7 +8,7 @@ import {installTrayMenu} from "./tray-menu";
 import {keepAcrylicActive} from "./acrylic";
 import {getWindowBounds, positionWindowInPixels} from "./position";
 import {loadAssets, reorderAssets} from "../data/assets";
-import {watchConfig} from "../data/config";
+import {watchConfig} from "./config";
 
 import type {WidgetConfig, WindowAction} from "../types/global";
 

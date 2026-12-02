@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import {watchConfig} from "./config";
+import {watchConfig} from "../ui/config";
 import {execFile} from "node:child_process";
 import {parse, stringify} from "smol-toml";
 

@@ -1,7 +1,8 @@
 const {resolve} = require("node:path");
 const {serveAssets} = require("./dist/data/assets.js");
-const {serveConfig} = require("./dist/data/config.js");
+const {serveConfig} = require("./dist/ui/config.js");
 
+/** @type {import("vite").UserConfig} */
 module.exports = {
     base: "./",
     server: {host: "127.0.0.1", watch: {ignored: ["**/config/*.toml"]}},
