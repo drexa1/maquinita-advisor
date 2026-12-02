@@ -216,7 +216,8 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     min-height: 0;
     flex: 1;
     overflow: auto;
-    padding-right: 6px;
+    scrollbar-gutter: stable;
+    padding-right: 10px;
 }
 .assets-table-wrap::-webkit-scrollbar {
     width: 6px;
@@ -228,7 +229,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 }
 .assets-table {
     width: 100%;
-    min-width: 325px;
+    min-width: min(325px, 100%);
     table-layout: fixed;
     border-collapse: collapse;
     font-size: 11px;
