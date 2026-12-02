@@ -4,6 +4,16 @@ const number = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximum
 const percent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
 const tinyPercent = new Intl.NumberFormat("en-GB", {style: "percent", minimumSignificantDigits: 2, maximumSignificantDigits: 15});
 
+const assetIcons: Record<string, string> = {
+    "CASH": "cash",
+    "ACC": "acc",
+    "DIST": "dist",
+    "BONDS": "bonds",
+    "CRYPTO": "crypto",
+    "CRYPTO:BTC": "bitcoin",
+    "CRYPTO:ETH": "ethereum",
+};
+
 export default function render(container: HTMLElement) {
     new AssetsWidget(container);
 }
@@ -109,8 +119,9 @@ class AssetsWidget {
         type.textContent = asset.type;
         type.dataset.type = asset.type;
         const symbol = row.querySelector<HTMLElement>("[data-symbol]")!;
-        symbol.textContent = asset.symbol === "BTC" ? "₿" : asset.symbol === "ETH" ? "Ξ" : asset.type === "CASH" ? "▤" : "↗";
         symbol.dataset.type = asset.type;
+        symbol.dataset.icon = assetIcons[`${asset.type}:${asset.symbol?.toUpperCase()}`] ?? assetIcons[asset.type];
+        symbol.querySelector("use")!.setAttribute("href", `#asset-icon-${symbol.dataset.icon}`);
         row.querySelector("[data-value]")!.textContent = `${number.format(asset.value)} ${asset.currency}`;
         row.querySelector("[data-weight]")!.textContent = weight(total ? asset.value / (asset.currency === "PLN" ? this.config.exchangeRate.eur_pln : 1) / total : 0);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;

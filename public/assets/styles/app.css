@@ -290,19 +290,37 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     min-width: 0;
     flex: 1;
 }
+.asset-icon-definitions {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
 .asset-symbol {
     display: grid;
     place-items: center;
-    width: 23px;
-    height: 25px;
+    width: 26px;
+    height: 28px;
     flex-shrink: 0;
-    border-radius: 5px;
+    border: 1px solid #83dcb426;
+    border-radius: 7px;
     background: #83dcb412;
     color: #83dcb4;
-    font-size: 17px;
 }
-.asset-symbol[data-type="CRYPTO"] { color: #e7b46b; background: #e7b46b14; }
-.asset-symbol[data-type="CASH"] { color: #a4b4c1; background: #a4b4c114; }
+.asset-symbol svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.asset-symbol[data-type="CASH"] { color: #a5bcd0; background: #a5bcd012; border-color: #a5bcd026; }
+.asset-symbol[data-type="DIST"] { color: #baa3eb; background: #baa3eb12; border-color: #baa3eb26; }
+.asset-symbol[data-type="BONDS"] { color: #dfc076; background: #dfc07612; border-color: #dfc07626; }
+.asset-symbol[data-type="CRYPTO"] { color: #e7b46b; background: #e7b46b12; border-color: #e7b46b26; }
+.asset-symbol[data-icon="ethereum"] { color: #a5b1f3; background: #a5b1f312; border-color: #a5b1f326; }
 .asset-name, .asset-account {
     display: block;
     overflow: hidden;
@@ -330,6 +348,7 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
 .asset-type[data-type="DIST"] { background: #b296ed26; color: #ceb9f5; }
 .asset-type[data-type="CRYPTO"] { background: #e7b46b20; color: #e7bc7c; }
 .asset-type[data-type="CASH"] { background: #a4b4c126; color: #ccd7e0; }
+.asset-type[data-type="BONDS"] { background: #dfc07626; color: #dfc076; }
 .assets-reorder {
     width: 20px;
     height: 26px;
