@@ -2,11 +2,9 @@
 
 ## Asset configuration
 
-Define your assets in `public/config/assets.toml` using the fields and values shown below.  
-Each `[[asset]]` block defines one holding.  
-Blocks appear in file order unless a column sort is selected.  
+Define your assets in `public/config/assets.toml` using the fields and values shown below. Each `[[asset]]` block defines one holding.
 
-| Field | Required | Type / possible values | Description |
+| Key | Required | Type | Description |
 | --- | --- | --- | --- |
 | `id` | Required | String | Unique identifier for the holding, such as `"example-1"` |
 | `name` | Required | String | Display name for the asset |
@@ -23,8 +21,7 @@ Blocks appear in file order unless a column sort is selected.
 | `profit` | Optional | Number | Recorded gain or loss in `currency` |
 | `return_percent` | Optional | Number | Recorded percentage return |
 
-Numbers can be integers or decimals. Optional fields can be omitted. Quote and performance fields are stored metadata; they do not automatically recalculate `value`. Exchange rates are fetched automatically, and portfolio weights are derived from the holding values.
-
+Example:
 ```toml
 [[asset]]
 id = "example-savings"
@@ -48,3 +45,6 @@ price_currency = "EUR"
 profit = 220.0
 return_percent = 11.11
 ```
+
+Exchange rates are fetched automatically, and portfolio weights derived from the holding values.  
+Blocks appear in file order unless a column sort is selected.  
