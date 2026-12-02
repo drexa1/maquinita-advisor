@@ -7,18 +7,6 @@ import type {TrayMenuAction} from "../types/global";
 
 let popup: BrowserWindow | null = null;
 
-function systemDarkMode() {
-    try {
-        const settings = execFileSync("reg.exe", [
-            "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-            "/v", "SystemUsesLightTheme",
-        ], {encoding: "utf8", windowsHide: true});
-        const value = /SystemUsesLightTheme\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(settings);
-        if (value) return parseInt(value[1], 16) === 0;
-    } catch {}
-    return nativeTheme.shouldUseDarkColorsForSystemIntegratedUI;
-}
-
 export function installTrayMenu(tray: Tray, actions: {show: () => void; hide: () => void; quit: () => void}) {
     if (process.platform !== "win32") {
         tray.setContextMenu(Menu.buildFromTemplate([
@@ -102,4 +90,16 @@ function openTrayMenu(tray: Tray) {
             window.destroy();
         }
     });
+}
+
+function systemDarkMode() {
+    try {
+        const settings = execFileSync("reg.exe", [
+            "query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+            "/v", "SystemUsesLightTheme",
+        ], {encoding: "utf8", windowsHide: true});
+        const value = /SystemUsesLightTheme\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(settings);
+        if (value) return parseInt(value[1], 16) === 0;
+    } catch {}
+    return nativeTheme.shouldUseDarkColorsForSystemIntegratedUI;
 }

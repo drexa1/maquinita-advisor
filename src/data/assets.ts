@@ -8,18 +8,6 @@ import type {AssetsConfig} from "../types/assets";
 let exchangeRate: AssetsConfig["exchangeRate"] | undefined;
 let exchangeRateFetchedOn: Date | undefined;
 
-async function getExchangeRate(): Promise<AssetsConfig["exchangeRate"]> {
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-    if (!exchangeRate || exchangeRateFetchedOn?.getTime() !== today.getTime()) {
-        const response = await fetch("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json");
-        const { rates: [rate] } = await response.json() as { rates: { mid: number, effectiveDate: string }[] };
-        exchangeRate = { eur_pln: rate.mid, date: rate.effectiveDate, source: "NBP" };
-        exchangeRateFetchedOn = today;
-    }
-    return exchangeRate;
-}
-
 export async function loadAssets(file: string): Promise<AssetsConfig> {
     const config = parse(fs.readFileSync(file, "utf8")) as unknown as Pick<AssetsConfig, "assets">;
     return {...config, exchangeRate: await getExchangeRate()};
@@ -66,4 +54,16 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
         response.writeHead(400, {"Content-Type": "application/json"});
         response.end(JSON.stringify({error: String(error)}));
     }
+}
+
+async function getExchangeRate(): Promise<AssetsConfig["exchangeRate"]> {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    if (!exchangeRate || exchangeRateFetchedOn?.getTime() !== today.getTime()) {
+        const response = await fetch("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json");
+        const { rates: [rate] } = await response.json() as { rates: { mid: number, effectiveDate: string }[] };
+        exchangeRate = { eur_pln: rate.mid, date: rate.effectiveDate, source: "NBP" };
+        exchangeRateFetchedOn = today;
+    }
+    return exchangeRate;
 }

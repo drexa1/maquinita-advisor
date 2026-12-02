@@ -5,12 +5,6 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
 const items = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-action]"));
 items.forEach(item => item.addEventListener("click", () => window.trayMenu.choose(item.dataset.action as TrayMenuAction)));
 
-function moveFocus(direction: number) {
-    const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = current < 0 ? direction > 0 ? 0 : items.length - 1 : (current + direction + items.length) % items.length;
-    items[next].focus();
-}
-
 document.addEventListener("keydown", event => {
     if (event.key === "Escape") window.trayMenu.choose("dismiss");
     if (event.key === "Enter" || event.key === " ") {
@@ -28,3 +22,9 @@ document.addEventListener("keydown", event => {
         moveFocus(event.shiftKey ? -1 : 1);
     }
 });
+
+function moveFocus(direction: number) {
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = current < 0 ? direction > 0 ? 0 : items.length - 1 : (current + direction + items.length) % items.length;
+    items[next].focus();
+}

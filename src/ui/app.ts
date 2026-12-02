@@ -9,7 +9,7 @@ import {keepAcrylicActive} from "./acrylic";
 import {getWindowBounds, positionWindowInPixels} from "./position";
 import {loadAssets, reorderAssets} from "../data/assets";
 
-import type {WidgetConfig, WidgetState, WindowAction} from "../types/global";
+import type {WidgetConfig, WindowAction} from "../types/global";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -25,8 +25,60 @@ const assetsPath = app.isPackaged ? path.join(app.getPath("userData"), "assets.t
 const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
 
-function usesNativeFrame() {
-    return supportsAcrylic && config.frosted;
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on("second-instance", showWidget);
+    app.on("before-quit", () => { quitting = true; });
+    app.on("will-quit", () => tray?.destroy());
+    app.whenReady().then(() => {
+        try {
+            loadConfig();
+        } catch (error) {
+            dialog.showErrorBox("Cannot load ui.toml", configPath + "\n\n" + error);
+            app.quit();
+            return;
+        }
+        nativeTheme.themeSource = "dark";
+        Menu.setApplicationMenu(null);
+        if (!fs.existsSync(assetsPath))
+            fs.copyFileSync(assetsTemplate, assetsPath);
+        ipcMain.handle("assets:load", () => loadAssets(assetsPath));
+        ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
+        ipcMain.handle("assets:manage", async () => {
+            const error = await shell.openPath(assetsPath);
+            if (error) throw new Error(error);
+        });
+        ipcMain.handle("widget:state", () => ({opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted}));
+        ipcMain.handle("widget:control", (event, action: WindowAction) => {
+            if (!win || event.sender !== win.webContents) return {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted};
+            switch (action) {
+                case "lock":
+                    config.locked = !config.locked;
+                    win.setMovable(!config.locked && ((restoreBounds === null && !win.isMaximized()) || (supportsAcrylic && config.frosted)));
+                    win.setResizable(!config.locked && ((supportsAcrylic && config.frosted) || (restoreBounds === null && !win.isMaximized())));
+                    break;
+                case "minimize":
+                    win.hide();
+                    break;
+                case "maximize":
+                    toggleMaximize();
+                    break;
+                case "close":
+                    win.close();
+                    return {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted};
+            }
+            saveConfig();
+            const state = {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || Boolean(win?.isMaximized()), nativeSnap: supportsAcrylic && config.frosted};
+            win?.webContents.send("widget:state", state);
+            return state;
+        });
+        createTray();
+        if (process.platform === "darwin") app.dock?.hide();
+        createWindow();
+        app.on("activate", showWidget);
+    });
+    app.on("window-all-closed", () => app.quit());
 }
 
 function loadConfig() {
@@ -53,22 +105,6 @@ function saveConfig() {
     }
 }
 
-function state(): WidgetState {
-    return {opacity: config.opacity, locked: config.locked, maximized: isMaximized(), nativeSnap: usesNativeFrame()};
-}
-
-function isMaximized() {
-    return restoreBounds !== null || Boolean(win?.isMaximized());
-}
-
-function updateResizable() {
-    win?.setResizable(!config.locked && (usesNativeFrame() || !isMaximized()));
-}
-
-function notifyState() {
-    win?.webContents.send("widget:state", state());
-}
-
 function showWidget() {
     if (!win) createWindow();
     if (win?.isMinimized()) win.restore();
@@ -89,7 +125,7 @@ function createTray() {
 
 function toggleMaximize() {
     if (!win) return;
-    if (usesNativeFrame() || nativeMaximize) {
+    if ((supportsAcrylic && config.frosted) || nativeMaximize) {
         win.setMinimumSize(0, 0);
         win.setMaximumSize(0, 0);
         win.isMaximized() ? win.unmaximize() : win.maximize();
@@ -104,9 +140,9 @@ function toggleMaximize() {
         restoreBounds = getWindowBounds(area, {...config, alignment: "manual"}, current);
         win.setBounds(area);
     }
-    win.setMovable(!config.locked && !isMaximized());
-    updateResizable();
-    notifyState();
+    win.setMovable(!config.locked && restoreBounds === null && !win.isMaximized());
+    win.setResizable(!config.locked && ((supportsAcrylic && config.frosted) || (restoreBounds === null && !win.isMaximized())));
+    win.webContents.send("widget:state", {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || win.isMaximized(), nativeSnap: supportsAcrylic && config.frosted});
 }
 
 function createWindow() {
@@ -114,7 +150,7 @@ function createWindow() {
         ? screen.getDisplayMatching({...position, width: config.width, height: config.height})
         : screen.getPrimaryDisplay();
     const bounds = getWindowBounds(display.workArea, config, position);
-    const nativeSnap = usesNativeFrame();
+    const nativeSnap = supportsAcrylic && config.frosted;
     const window = new BrowserWindow({
         ...bounds,
         title: "Maquinita Advisor",
@@ -168,8 +204,8 @@ function createWindow() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveConfig, 250);
     });
-    window.on("maximize", notifyState);
-    window.on("unmaximize", notifyState);
+    window.on("maximize", () => window.webContents.send("widget:state", {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || window.isMaximized(), nativeSnap: supportsAcrylic && config.frosted}));
+    window.on("unmaximize", () => window.webContents.send("widget:state", {opacity: config.opacity, locked: config.locked, maximized: restoreBounds !== null || window.isMaximized(), nativeSnap: supportsAcrylic && config.frosted}));
     window.on("close", event => {
         clearTimeout(saveTimer);
         saveConfig();
@@ -186,59 +222,4 @@ function createWindow() {
         }
     });
     void window.loadFile(path.join(app.getAppPath(), "dist", "web", "index.html"));
-}
-
-if (!app.requestSingleInstanceLock()) {
-    app.quit();
-} else {
-    app.on("second-instance", showWidget);
-    app.on("before-quit", () => { quitting = true; });
-    app.on("will-quit", () => tray?.destroy());
-    app.whenReady().then(() => {
-        try {
-            loadConfig();
-        } catch (error) {
-            dialog.showErrorBox("Cannot load ui.toml", configPath + "\n\n" + error);
-            app.quit();
-            return;
-        }
-        nativeTheme.themeSource = "dark";
-        Menu.setApplicationMenu(null);
-        if (!fs.existsSync(assetsPath))
-            fs.copyFileSync(assetsTemplate, assetsPath);
-        ipcMain.handle("assets:load", () => loadAssets(assetsPath));
-        ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
-        ipcMain.handle("assets:manage", async () => {
-            const error = await shell.openPath(assetsPath);
-            if (error) throw new Error(error);
-        });
-        ipcMain.handle("widget:state", () => state());
-        ipcMain.handle("widget:control", (event, action: WindowAction) => {
-            if (!win || event.sender !== win.webContents) return state();
-            switch (action) {
-                case "lock":
-                    config.locked = !config.locked;
-                    win.setMovable(!config.locked && (!isMaximized() || usesNativeFrame()));
-                    updateResizable();
-                    break;
-                case "minimize":
-                    win.hide();
-                    break;
-                case "maximize":
-                    toggleMaximize();
-                    break;
-                case "close":
-                    win.close();
-                    return state();
-            }
-            saveConfig();
-            notifyState();
-            return state();
-        });
-        createTray();
-        if (process.platform === "darwin") app.dock?.hide();
-        createWindow();
-        app.on("activate", showWidget);
-    });
-    app.on("window-all-closed", () => app.quit());
 }
