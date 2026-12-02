@@ -16,8 +16,8 @@ let config: WidgetConfig;
 let position: Point | undefined;
 let restoreBounds: Rectangle | null = null;
 let saveTimer: ReturnType<typeof setTimeout>;
-const templatePath = path.join(app.getAppPath(), "public", "config", "app.toml");
-const configPath = app.isPackaged ? path.join(app.getPath("userData"), "app.toml") : templatePath;
+const templatePath = path.join(app.getAppPath(), "public", "config", "ui.toml");
+const configPath = app.isPackaged ? path.join(app.getPath("userData"), "ui.toml") : templatePath;
 const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
 
@@ -184,7 +184,7 @@ if (!app.requestSingleInstanceLock()) {
         try {
             loadConfig();
         } catch (error) {
-            dialog.showErrorBox("Cannot load app.toml", configPath + "\n\n" + error);
+            dialog.showErrorBox("Cannot load ui.toml", configPath + "\n\n" + error);
             app.quit();
             return;
         }
