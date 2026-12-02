@@ -32,3 +32,10 @@ export interface AssetsAPI {
     reorder(ids: string[]): Promise<AssetsConfig>;
     manage(): Promise<void>;
 }
+
+declare global {
+    // noinspection JSUnusedGlobalSymbols
+    interface Window {
+        assets?: AssetsAPI;
+    }
+}

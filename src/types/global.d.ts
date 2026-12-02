@@ -1,5 +1,3 @@
-import type {AssetsAPI} from "./assets";
-
 export type WindowAction = "lock" | "minimize" | "maximize" | "close";
 export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
 
@@ -36,7 +34,6 @@ declare global {
     // noinspection JSUnusedGlobalSymbols
     interface Window {
         widget?: WidgetAPI;
-        assets?: AssetsAPI;
         trayMenu: TrayMenuAPI;
     }
 }
