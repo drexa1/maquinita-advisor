@@ -41,6 +41,7 @@ class AssetsWidget {
     private sortDirection = 1;
     private total = 0;
     private currency = window.localStorage.getItem("assets.currency") ?? "";
+    private disabled = new Set<string>(JSON.parse(window.localStorage.getItem("assets.disabled") ?? "[]"));
     private readonly api: AssetsAPI = window.assets ?? {
         load: () => assetAction("", undefined, "GET"),
         reorder: ids => assetAction("order", ids),
@@ -85,7 +86,8 @@ class AssetsWidget {
     }
 
     private paint() {
-        this.total = this.config.assets.reduce((sum, asset) => sum + asset.value * this.config.exchangeRate.rates[asset.currency], 0);
+        this.total = this.config.assets.filter(asset => !this.disabled.has(asset.id))
+            .reduce((sum, asset) => sum + asset.value * this.config.exchangeRate.rates[asset.currency], 0);
         if (!this.config.currencies.includes(this.currency)) this.currency = this.config.currencies[0];
         this.container.querySelector("[data-total-currencies]")!.replaceChildren(...this.config.currencies.map(currency => {
             const button = document.createElement("button");
@@ -151,6 +153,12 @@ class AssetsWidget {
     private row(total: number, asset: Asset) {
         const row = (this.container.querySelector("template")! as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
         row.dataset.assetId = asset.id;
+        const disabled = this.disabled.has(asset.id);
+        row.dataset.disabled = String(disabled);
+        const toggle = row.querySelector<HTMLButtonElement>("[data-toggle]")!;
+        toggle.dataset.toggle = asset.id;
+        toggle.dataset.tooltip = disabled ? "Include in totals" : "Exclude from totals";
+        toggle.setAttribute("aria-label", `${disabled ? "Include" : "Exclude"} ${asset.name} ${disabled ? "in" : "from"} totals`);
         row.querySelector<HTMLElement>("[data-name]")!.dataset.name = asset.name;
         row.querySelector("[data-account]")!.textContent = asset.account;
         const type = row.querySelector<HTMLElement>("[data-type]")!;
@@ -162,7 +170,8 @@ class AssetsWidget {
         symbol.querySelector("use")!.setAttribute("href", `#asset-icon-${symbol.dataset.icon}`);
         row.querySelector("[data-value]")!.textContent = number.format(asset.value);
         row.querySelector("[data-currency]")!.textContent = asset.currency;
-        row.querySelector("[data-weight]")!.textContent = weight(total ? asset.value * this.config.exchangeRate.rates[asset.currency] / total : 0);
+        row.querySelector("[data-weight]")!.textContent = disabled ? "—"
+            : weight(total ? asset.value * this.config.exchangeRate.rates[asset.currency] / total : 0);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
         handle.dataset.reorder = asset.id;
         handle.setAttribute("aria-label", `Reorder ${asset.name}`);
@@ -184,6 +193,11 @@ class AssetsWidget {
             this.currency = button.dataset.totalCurrency!;
             window.localStorage.setItem("assets.currency", this.currency);
             this.paintTotal();
+        } else if (button.hasAttribute("data-toggle")) {
+            const id = button.dataset.toggle!;
+            if (!this.disabled.delete(id)) this.disabled.add(id);
+            window.localStorage.setItem("assets.disabled", JSON.stringify([...this.disabled]));
+            this.paint();
         } else if (button.hasAttribute("data-sort")) {
             const column = button.dataset.sort!;
             if (column !== this.sortColumn) {
