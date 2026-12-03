@@ -1,10 +1,10 @@
 import fs from "node:fs";
-import { watchConfig } from "../ui/config";
+import { watchConfig } from "../config";
 import { execFile } from "node:child_process";
 import { parse, stringify } from "smol-toml";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { AssetsConfig } from "../types/assets";
+import type { AssetsConfig } from "../../types/assets";
 
 let exchangeRate: AssetsConfig["exchangeRate"] | undefined;
 let exchangeRateFetchedOn: Date | undefined;
