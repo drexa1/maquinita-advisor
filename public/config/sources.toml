@@ -1,0 +1,301 @@
+[history]
+US = "1990-01-01"
+EU = "2000-01-01"
+GLOBAL = "2000-01-01"
+
+[schedule]
+interval_hours = 24
+retry_minutes = 15
+
+[[series]]
+id = "us.gdp_level"
+region = "US"
+name = "Real GDP level"
+frequency = "quarterly"
+units = "billions of chained dollars"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GDPC1"
+from = "1989-01-01"
+
+[[series]]
+id = "us.industrial_production"
+region = "US"
+name = "Industrial production"
+frequency = "monthly"
+units = "index"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=INDPRO"
+
+[[series]]
+id = "us.unemployment"
+region = "US"
+name = "Unemployment rate"
+frequency = "monthly"
+units = "%"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE"
+
+[[series]]
+id = "us.headline_cpi_index"
+region = "US"
+name = "Headline CPI index"
+frequency = "monthly"
+units = "index"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS"
+from = "1989-01-01"
+notes = "Not seasonally adjusted; used to calculate annual inflation."
+
+[[series]]
+id = "us.core_cpi_index"
+region = "US"
+name = "Core CPI index"
+frequency = "monthly"
+units = "index"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPILFENS"
+from = "1989-01-01"
+notes = "Excludes food and energy; not seasonally adjusted."
+
+[[series]]
+id = "us.policy_target"
+region = "US"
+name = "Fed funds target"
+frequency = "daily"
+units = "%"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTAR"
+
+[[series]]
+id = "us.policy_upper"
+region = "US"
+name = "Fed funds target upper bound"
+frequency = "daily"
+units = "%"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTARU"
+from = "2008-12-16"
+available_from = "2008-12-16"
+
+[[series]]
+id = "us.yield_10y"
+region = "US"
+name = "10-year Treasury yield"
+frequency = "daily"
+units = "%"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
+
+[[series]]
+id = "us.yield_3m"
+region = "US"
+name = "3-month Treasury yield"
+frequency = "daily"
+units = "%"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO"
+
+[[series]]
+id = "ea.gdp_growth"
+region = "EU"
+name = "Real GDP growth"
+frequency = "quarterly"
+units = "% q/q, not annualised"
+provider = "eurostat"
+url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/namq_10_gdp?geo=EA21&na_item=B1GQ&s_adj=SCA&unit=CLV_PCH_PRE&freq=Q"
+notes = "Eurostat EA21 fixed-composition aggregate; seasonally and calendar adjusted."
+
+[[series]]
+id = "ea.industrial_production"
+region = "EU"
+name = "Industrial production"
+frequency = "monthly"
+units = "2021=100"
+provider = "eurostat"
+url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?geo=EA21&nace_r2=B-D&s_adj=SCA&unit=I21&indic_bt=PRD&freq=M"
+notes = "Eurostat EA21; industry excluding construction; seasonally and calendar adjusted."
+
+[[series]]
+id = "ea.esi"
+region = "EU"
+name = "Economic Sentiment Indicator"
+frequency = "monthly"
+units = "long-term average=100"
+provider = "eurostat"
+url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?geo=EA21&indic=BS-ESI-I&s_adj=SA&freq=M"
+notes = "European Commission ESI, Eurostat EA21; seasonally adjusted."
+
+[[series]]
+id = "ea.unemployment"
+region = "EU"
+name = "Unemployment rate"
+frequency = "monthly"
+units = "%"
+provider = "eurostat"
+url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=EA21&age=TOTAL&sex=T&s_adj=SA&unit=PC_ACT&freq=M"
+notes = "Eurostat EA21, total age group; seasonally adjusted."
+
+[[series]]
+id = "ea.headline_cpi"
+region = "EU"
+name = "Headline HICP inflation"
+frequency = "monthly"
+units = "% y/y"
+provider = "ecb"
+url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.000000.4D0.ANR?format=csvdata"
+notes = "ECB euro area changing composition; annual HICP inflation, not seasonally adjusted."
+
+[[series]]
+id = "ea.core_cpi"
+region = "EU"
+name = "Core HICP inflation"
+frequency = "monthly"
+units = "% y/y"
+provider = "ecb"
+url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.XEF000.4D0.ANR?format=csvdata"
+notes = "ECB euro area changing composition; excludes energy, food, alcohol and tobacco."
+
+[[series]]
+id = "ea.policy_rate"
+region = "EU"
+name = "ECB deposit facility rate"
+frequency = "daily"
+units = "%"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ECBDFR"
+
+[[series]]
+id = "ea.yield_10y"
+region = "EU"
+name = "AAA government 10-year spot yield"
+frequency = "daily"
+units = "%"
+provider = "ecb"
+url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?format=csvdata"
+available_from = "2004-09-06"
+notes = "Official daily AAA government spot curve begins 2004-09-06. Monthly benchmark history is separate."
+
+[[series]]
+id = "ea.yield_3m"
+region = "EU"
+name = "AAA government 3-month spot yield"
+frequency = "daily"
+units = "%"
+provider = "ecb"
+url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3M?format=csvdata"
+available_from = "2004-09-06"
+
+[[series]]
+id = "ea.yield_10y_monthly"
+region = "EU"
+name = "10-year government benchmark yield"
+frequency = "monthly"
+units = "%"
+provider = "ecb"
+url = "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.4F.BB.U2_10Y.YLD?format=csvdata"
+
+[[series]]
+id = "ea.euribor_3m"
+region = "EU"
+name = "3-month Euribor"
+frequency = "monthly"
+units = "%"
+provider = "ecb"
+url = "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA?format=csvdata"
+
+[[series]]
+id = "us.gdp_growth"
+region = "US"
+name = "Real GDP growth"
+frequency = "quarterly"
+units = "% q/q, not annualised"
+inputs = [ "us.gdp_level" ]
+calculation = "qoq"
+
+[[series]]
+id = "us.headline_cpi"
+region = "US"
+name = "Headline CPI inflation"
+frequency = "monthly"
+units = "% y/y"
+inputs = [ "us.headline_cpi_index" ]
+calculation = "yoy"
+
+[[series]]
+id = "us.core_cpi"
+region = "US"
+name = "Core CPI inflation"
+frequency = "monthly"
+units = "% y/y"
+inputs = [ "us.core_cpi_index" ]
+calculation = "yoy"
+
+[[series]]
+id = "us.policy_rate"
+region = "US"
+name = "Fed funds target / upper bound"
+frequency = "daily"
+units = "%"
+notes = "Point target through 2008-12-15; target-range upper bound from 2008-12-16."
+inputs = [ "us.policy_target", "us.policy_upper" ]
+calculation = "combine"
+
+[[series]]
+id = "us.yield_curve"
+region = "US"
+name = "Treasury 10-year minus 3-month yield"
+frequency = "daily"
+units = "percentage points"
+inputs = [ "us.yield_10y", "us.yield_3m" ]
+calculation = "difference"
+
+[[series]]
+id = "us.real_policy_rate"
+region = "US"
+name = "Real policy rate (ex-post proxy)"
+frequency = "monthly"
+units = "percentage points"
+notes = "Month-end nominal policy rate minus that month's headline CPI y/y; not an expected real rate."
+inputs = [ "us.policy_rate", "us.headline_cpi" ]
+calculation = "real"
+
+[[series]]
+id = "ea.yield_curve"
+region = "EU"
+available_from = "2004-09-06"
+name = "AAA government 10-year minus 3-month spot yield"
+frequency = "daily"
+units = "percentage points"
+notes = "Official daily AAA government 10Y-3M curve begins 2004-09-06."
+inputs = [ "ea.yield_10y", "ea.yield_3m" ]
+calculation = "difference"
+
+[[series]]
+id = "ea.yield_curve_monthly"
+region = "EU"
+name = "Government 10-year yield minus 3-month Euribor"
+frequency = "monthly"
+units = "percentage points"
+notes = "Monthly historical companion: government benchmark minus interbank Euribor; not the daily AAA sovereign curve."
+inputs = [ "ea.yield_10y_monthly", "ea.euribor_3m" ]
+calculation = "difference"
+
+[[series]]
+id = "ea.real_policy_rate"
+region = "EU"
+name = "Real policy rate (ex-post proxy)"
+frequency = "monthly"
+units = "percentage points"
+notes = "Month-end nominal policy rate minus that month's headline HICP y/y; not an expected real rate."
+inputs = [ "ea.policy_rate", "ea.headline_cpi" ]
+calculation = "real"
+
+[[series]]
+id = "us.esi"
+region = "US"
+name = "Economic Sentiment Indicator"
+frequency = "monthly"
+units = "index"
+provider = "unavailable"
+url = ""
+notes = "The European Commission ESI has no US series. No substitute is silently used."

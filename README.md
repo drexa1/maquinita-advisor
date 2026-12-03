@@ -50,4 +50,9 @@ return_percent = 11.11
 Exchange rates are fetched automatically, and portfolio weights derived from the holding values.  
 Blocks appear in file order unless a column sort is selected.  
 
-Set supported display currencies with a top-level list: `currencies = ["EUR", "PLN"]`.  
+Set supported display currencies with a top-level list: `currencies = ["EUR", "PLN"]`.
+
+### Data ingestion
+
+The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
+Sources and scheduling are configured in `public/config/sources.toml`.
