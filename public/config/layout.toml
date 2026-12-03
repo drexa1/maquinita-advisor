@@ -6,11 +6,11 @@ widgets = [{ id = "assets", weight = 30 }, { id = "projections", weight = 40 }, 
 weight = 40
 visible = 3
 widgets = [
-    { id = "explainer", title = "Explainer1", weight = 30 },
+    { id = "explainer", title = "Explainer1", weight = 40 },
     { id = "explainer", title = "Explainer2", weight = 30 },
     { id = "explainer", title = "Explainer3", weight = 30 },
-    { id = "explainer", title = "Explainer4", weight = 110 },
-    { id = "explainer", title = "Explainer5" },
+    { id = "explainer", title = "Explainer4", weight = 50 },
+    { id = "explainer", title = "Explainer5", weight = 50 },
     { id = "explainer", title = "Explainer6" },
     { id = "explainer", title = "Explainer7" },
     { id = "explainer", title = "Explainer8" },

@@ -19,10 +19,16 @@ export async function renderLayout(container: HTMLElement) {
         const row = document.createElement("div");
         row.className = "widget-row";
         row.style.flexGrow = String(weight ?? 1);
-        const panels = await Promise.all(widgets.map(async ({ id, weight, title }) => {
+        const groups = visible ? pageSizes(widgets.map(widget => widget.weight ?? 100 / visible)) : [];
+        const panels = await Promise.all(widgets.map(async ({ id, weight, title }, index) => {
             const panel = document.createElement("section");
             panel.className = "widget-panel";
-            panel.style.flex = visible ? `0 0 ${weight ?? 100 / visible}%` : `${weight ?? 1} 1 0`;
+            if (visible) {
+                const width = weight ?? 100 / visible;
+                panel.style.flex = `0 0 calc(${width}% - var(--widget-gap) * ${(groups[index] - 1) * width / 100})`;
+            } else {
+                panel.style.flex = `${weight ?? 1} 1 0`;
+            }
             panel.dataset.widget = id;
             panel.setAttribute("aria-label", title ?? id);
             const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));
@@ -39,6 +45,18 @@ export async function renderLayout(container: HTMLElement) {
         return row;
     }));
     container.replaceChildren(...rows);
+}
+
+function pageSizes(weights: number[]) {
+    const sizes: number[] = [];
+    for (let start = 0; start < weights.length;) {
+        let end = start + 1;
+        let total = weights[start];
+        while (end < weights.length && total + weights[end] <= 100.0001) total += weights[end++];
+        sizes.push(...Array(end - start).fill(end - start));
+        start = end;
+    }
+    return sizes;
 }
 
 class WidgetCarousel {

@@ -44,10 +44,11 @@ body[data-desktop="false"] .widget {
     padding: 0 8px;
 }
 .widget-row {
+    --widget-gap: 8px;
     flex: 1 1 0;
     min-height: 0;
     display: flex;
-    gap: 8px;
+    gap: var(--widget-gap);
 }
 .widget-panel {
     flex: 1 1 0;
