@@ -1,4 +1,4 @@
-export const assetTypes = ["CASH", "ACC", "DIST", "CRYPTO", "BONDS"] as const;
+export const assetTypes = ["CASH", "ACC", "DIST", "CRYPTO", "BONDS", "STOCK", "COMM", "PENS", "OTHER"] as const;
 export type AssetType = typeof assetTypes[number];
 
 export interface Asset {
