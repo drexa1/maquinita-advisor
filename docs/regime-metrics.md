@@ -3,16 +3,26 @@ Inputs for the market regime widgets, oriented to a euro-area investor holding E
 US series stay in as global drivers (Fed, Treasuries, VIX, S&P 500) but the macro regime is anchored on the euro area, with Poland as a local layer.
 
 ## Main categories
-1. **Growth**: is the economy expanding or slowing? (Euro area GDP, ESI, Ifo, ZEW, industrial production.) Feeds the macro regime.
-2. **Inflation**: is price pressure rising or falling? (HICP headline and core, TTF gas, Brent, inflation expectations.) Feeds the macro regime.
-3. **Rates and policy**: what is the cost of money, and where is policy heading? (ECB rate, Bund yield, euro curve, Fed, financial conditions.) Feeds the macro regime and stress.
-4. **Credit and stress**: are lenders demanding more to take risk, and is the financial system under strain? (BTP–Bund spread, Baa spread, euro high-yield ETF ratio, ECB CISS, St. Louis stress index, funding rates.) Feeds the stress overlay, and is an early warning for the macro regime.
-5. **Volatility**: how much uncertainty is priced in? (VSTOXX, VIX and its term structure, MOVE, realized volatility.) Feeds market state and stress.
-6. **Trend and price**: is the market going up, down or sideways? (Euro Stoxx 50 and STOXX 600 vs 200-day average, S&P 500, drawdown, momentum, bonds, gold, EUR/PLN.) Feeds market state.
-7. **Breadth**: is the move broad or driven by a few stocks? (% of STOXX 600 above 200-day average, sector participation.) Feeds market state.
+1. **Growth**: is the economy expanding or slowing? (Euro area GDP, ESI, Ifo, ZEW, industrial production.)  
+   Feeds the macro regime.
+2. **Inflation**: is price pressure rising or falling? (HICP headline and core, TTF gas, Brent, inflation expectations.)  
+   Feeds the macro regime.
+3. **Rates and policy**: what is the cost of money, and where is policy heading? (ECB rate, Bund yield, euro curve, Fed, financial conditions.)  
+   Feeds the macro regime and stress.
+4. **Credit and stress**: are lenders demanding more to take risk, and is the financial system under strain? (BTP–Bund spread, Baa spread, euro high-yield ETF ratio, ECB CISS, St. Louis stress index, funding rates.)  
+   Feeds the stress overlay, and is an early warning for the macro regime.
+5. **Volatility**: how much uncertainty is priced in? (VSTOXX, VIX and its term structure, MOVE, realized volatility.)  
+   Feeds market state and stress.
+6. **Trend and price**: is the market going up, down or sideways? (Euro Stoxx 50 and STOXX 600 vs 200-day average, S&P 500, drawdown, momentum, bonds, gold, EUR/PLN.)  
+   Feeds market state.
+7. **Breadth**: is the move broad or driven by a few stocks? (% of STOXX 600 above 200-day average, sector participation.)  
+   Feeds market state.
 8. **Sentiment, positioning and valuation**: how crowded and expensive is the market? (Fear & Greed, put/call, COT, CAPE.) Low weight, used as context.
 
-Categories 1 and 2 define the macro regime, 6 and 7 define the market state, and 4 and 5 drive the stress overlay. Rates (3) feed both macro and stress.
+Categories 1 and 2 define the macro regime,  
+4 and 5 drive the stress overlay,  
+6 and 7 define the market state.  
+Rates (3) feed both macro and stress.
 
 **Region**: `EU` = euro area, `PL` = Poland, `US` = United States (global driver), `GL` = global or cross-asset.
 
