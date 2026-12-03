@@ -59,6 +59,50 @@ body[data-desktop="false"] .widget {
     background: #ffffff06;
     overflow: hidden;
 }
+.widget-carousel {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+}
+.widget-carousel > .widget-panel {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+.widget-carousel:last-child {
+    margin-bottom: -24px;
+    padding-bottom: 24px;
+}
+.widget-carousel::-webkit-scrollbar {
+    height: 8px;
+}
+.widget-carousel::-webkit-scrollbar-track {
+    border-radius: 4px;
+    background: #ffffff08;
+}
+.widget-carousel:last-child::-webkit-scrollbar-track {
+    margin-right: 30px;
+}
+.widget-carousel::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: #ffffff25;
+}
+.widget-carousel::-webkit-scrollbar-thumb:hover {
+    background: #ffffff40;
+}
+@media (hover: hover) and (pointer: fine) {
+    .widget-carousel {
+        cursor: grab;
+    }
+}
+.widget-carousel.dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+}
+body[data-desktop="false"] .widget-carousel:last-child {
+    margin-bottom: 0;
+    padding-bottom: 8px;
+}
 body[data-native-snap="true"] .widget,
 body[data-maximized="true"] .widget {
     border-radius: 0;
@@ -136,6 +180,7 @@ footer {
     justify-content: flex-end;
     margin-top: auto;
     padding: 4px 7px;
+    pointer-events: none;
 }
 .drag-handle {
     display: grid;
@@ -144,6 +189,7 @@ footer {
     height: 24px;
     color: var(--muted);
     cursor: move;
+    pointer-events: auto;
 }
 .drag-handle svg {
     width: 12px;
