@@ -8,7 +8,7 @@ Define your assets in `public/config/assets.toml` using the fields and values sh
 | `id` | Required | String | Unique identifier for the holding, such as `"example-1"` |
 | `name` | Required | String | Display name for the asset |
 | `account` | Required | String | Bank, broker, exchange, or account label |
-| `type` | Required | `"CASH"`, `"ACC"`, `"DIST"`, `"CRYPTO"`, `"BONDS"`, `"STOCK"`, `"COMM"`, `"PENS"`, `"OTHER"` | Cash, accumulating fund, distributing fund, cryptocurrency, bonds, individual stock, commodity (metals, energy, agriculture), pension or retirement account, or anything else |
+| `type` | Required | `"CASH"`<br>`"ACC"`<br>`"DIST"`<br>`"CRYPTO"`<br>`"BONDS"`<br>`"STOCK"`<br>`"COMM"`<br>`"PENS"`<br>`"OTHER"` | Cash<br>Accumulating fund<br>Distributing fund<br>Cryptocurrency<br>Bonds<br>Individual stock<br>Commodity<br>Pension or retirement account<br>Anything else |
 | `currency` | Required | Currency code, such as `"EUR"` or `"PLN"` | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations |
 | `value` | Required | Number | Total current value of the holding in `currency` |
 | `symbol` | Optional | String | Ticker or asset symbol |
