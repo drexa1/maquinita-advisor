@@ -1,5 +1,5 @@
 import type { Point, Rectangle } from "electron";
-import { BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell } from "electron";
+import { BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell, powerMonitor } from "electron";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,8 +7,9 @@ import { parse, stringify } from "smol-toml";
 import { installTrayMenu } from "./tray-menu";
 import { keepAcrylicActive } from "./acrylic";
 import { getWindowBounds, positionWindowInPixels } from "./position";
-import { loadAssets, reorderAssets } from "../data/assets";
+import { loadAssets, reorderAssets } from "./data/assets";
 import { watchConfig } from "./config";
+import { IngestionService } from "../backend/service";
 
 import type { WidgetConfig, WindowAction } from "../types/global";
 
@@ -38,6 +39,16 @@ if (!app.requestSingleInstanceLock()) {
     });
     app.on("will-quit", () => tray?.destroy());
     app.whenReady().then(() => {
+        const database = app.isPackaged
+            ? path.join(app.getPath("userData"), "db", "db.sqlite")
+            : path.join(app.getAppPath(), "db", "db.sqlite");
+        const backend = new IngestionService(database);
+        backend.onChange(series => win?.webContents.send("metrics:changed", series));
+        ipcMain.handle("metrics:list", () => backend.list());
+        ipcMain.handle("metrics:status", () => backend.status());
+        ipcMain.handle("metrics:series", (_event, series: string, from?: string, to?: string) => backend.observations(series, from, to));
+        powerMonitor.on("resume", () => void backend.sync().catch(error => console.error("Ingestion:", error)));
+        app.once("will-quit", () => void backend.close());
         try {
             loadConfig();
         } catch (error) {
