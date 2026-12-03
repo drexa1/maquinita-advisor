@@ -6,6 +6,9 @@
   "author": "drexa1",
   "main": "dist/main.js",
   "scripts": {
+    "db:dev:teardown": "sqlite3 db/db.sqlite \".read db/teardown.sql\"",
+    "db:dev:create": "sqlite3 db/db.sqlite \".read db/schema.sql\"",
+
     "client:build": "tsc && tsc -p tsconfig.renderer.json --noEmit && vite build",
     "client:dev:run": "npm run client:build && electron .",
     "client:prod:dist": "npm run client:build && electron-builder",
@@ -33,6 +36,7 @@
       "index.html",
       "pages/**/*",
       "public/**/*",
+      "db/*.sql",
       "dist/**/*",
       "package.json"
     ],
