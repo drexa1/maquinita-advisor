@@ -55,4 +55,4 @@ Set supported display currencies with a top-level list: `currencies = ["EUR", "P
 ### Data ingestion
 
 The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
-Sources and scheduling are configured in `public/config/sources.toml`.
+Sources and scheduling are configured in `public/config/sources.toml`; category definitions are in `public/config/metrics.toml`.  
