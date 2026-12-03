@@ -260,6 +260,8 @@ class AssetsWidget {
         const handle = (event.target as Element).closest<HTMLElement>("[data-reorder]");
         if (!handle) return;
         this.draggedId = handle.dataset.reorder!;
+        const symbol = handle.closest("tr")!.querySelector("[data-symbol]")!;
+        this.container.style.setProperty("--drag-color", getComputedStyle(symbol).color);
         event.dataTransfer!.setData("text/plain", this.draggedId);
         event.dataTransfer!.effectAllowed = "move";
         this.menu.hidden = true;
@@ -289,6 +291,7 @@ class AssetsWidget {
     private dragEnd(event?: DragEvent) {
         if (event) this.draggedId = "";
         this.rows.querySelectorAll(".assets-drop-target").forEach(row => row.classList.remove("assets-drop-target"));
+        if (!this.draggedId) this.container.style.removeProperty("--drag-color");
     }
 }
 
