@@ -34,6 +34,20 @@ export interface WidgetAPI {
 declare global {
     // noinspection JSUnusedGlobalSymbols
     interface Window {
+        metrics: {
+            list(): Promise<Record<string, string | number | null>[]>;
+            status(): Promise<{
+                busy: boolean;
+                sources: Record<string, string | number | null>[];
+            }>;
+            series(id: string, from?: string, to?: string): Promise<{
+                date: string;
+                value: number | null;
+                status: string;
+                fetched_at: string;
+            }[]>;
+            onChange(listener: (series: string[]) => void): () => void;
+        };
         widget?: WidgetAPI;
         trayMenu: TrayMenuAPI;
     }
