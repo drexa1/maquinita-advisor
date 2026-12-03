@@ -11,5 +11,10 @@
         "skipLibCheck": true,
         "noEmitOnError": true
     },
-    "include": ["src/main.ts", "src/ui/*preload.ts", "src/types/**/*.d.ts"]
+    "include": [
+        "src/main.ts",
+        "src/types/**/*.d.ts",
+        "src/ui/*preload.ts",
+        "src/backend/*.ts"
+    ]
 }
