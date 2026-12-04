@@ -1,0 +1,24 @@
+export interface SourcesConfig {
+    history: Record<string, string>;
+    schedule: {
+        interval_hours: number;
+        retry_minutes: number
+    };
+    series: Source[];
+}
+
+export interface Source {
+    id: string;
+    region: "US" | "EU" | "GLOBAL";
+    category: string;
+    name: string;
+    frequency: string;
+    units: string;
+    provider?: string;
+    url?: string;
+    from?: string;
+    available_from?: string;
+    inputs?: string[];
+    calculation?: string;
+    description: string;
+}

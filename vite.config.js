@@ -1,7 +1,7 @@
 const { resolve } = require("node:path");
 const { serveAssets } = require("./dist/ui/data/assets.js");
 const { serveConfig } = require("./dist/ui/config.js");
-const { IngestionService } = require("./dist/backend/service");
+const { IngestionService } = require("./dist/backend/ingestion");
 
 /** @type {import("vite").UserConfig} */
 module.exports = {
