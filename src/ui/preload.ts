@@ -30,7 +30,6 @@ const assets: AssetsAPI = {
 contextBridge.exposeInMainWorld("assets", assets);
 
 contextBridge.exposeInMainWorld("metrics", {
-    macroRadar: () => ipcRenderer.invoke("metrics:macro-radar"),
     list: () => ipcRenderer.invoke("metrics:list"),
     status: () => ipcRenderer.invoke("metrics:status"),
     series: (series: string, from?: string, to?: string, asOf?: string) => ipcRenderer.invoke("metrics:series", series, from, to, asOf),
@@ -38,5 +37,7 @@ contextBridge.exposeInMainWorld("metrics", {
         const handler = (_event: IpcRendererEvent, series: string[]) => listener(series);
         ipcRenderer.on("metrics:changed", handler);
         return () => ipcRenderer.removeListener("metrics:changed", handler);
-    }
+    },
+    macroRadar: () => ipcRenderer.invoke("metrics:macro-radar"),
+    macroOutlook: () => ipcRenderer.invoke("metrics:macro-outlook")
 });

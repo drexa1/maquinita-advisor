@@ -5,6 +5,7 @@ import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
 import { MacroRadar } from "../ui/data/macro-radar";
+import { MacroOutlook } from "../ui/data/macro-outlook";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
@@ -35,9 +36,11 @@ export class IngestionService {
     queue = Promise.resolve<unknown>(undefined);
     busy = false;
     progress?: (message: string) => void;
+    private readonly outlook: MacroOutlook;
 
     constructor(file: string, automatic = true) {
         this.database = new Sql(file);
+        this.outlook = new MacroOutlook(this.database);
         this.database.transaction(() => {
             for (const series of catalogue) {
                 const current = this.database.get("sources", { id: series.id });
@@ -96,6 +99,10 @@ export class IngestionService {
         return new MacroRadar(this.database).history();
     }
 
+    macroOutlook() {
+        return this.outlook.read();
+    }
+
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
         const job = this.queue.then(() => this.run(options));
         this.queue = job.catch(() => undefined);
@@ -114,7 +121,7 @@ export class IngestionService {
         this.database.close();
     }
 
-    serve(request: IncomingMessage, response: ServerResponse) {
+    async serve(request: IncomingMessage, response: ServerResponse) {
         try {
             const url = new URL(request.url!, "http://localhost");
             if (url.pathname === "/events") {
@@ -131,6 +138,8 @@ export class IngestionService {
                 result = this.status();
             else if (url.pathname === "/macro-radar")
                 result = this.macroRadar();
+            else if (url.pathname === "/macro-outlook")
+                result = await this.macroOutlook();
             else if (url.pathname.startsWith("/series/"))
                 result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);
@@ -229,8 +238,11 @@ export class IngestionService {
                 this.progress?.(`  Saved ${points.length} observations`);
                 updated.push(series.id);
             }
-            if (updated.length) for (const listener of this.listeners)
-                listener(updated);
+            if (updated.length) {
+                this.progress?.("Updating regime forecasts");
+                await this.outlook.read();
+                for (const listener of this.listeners) listener(updated);
+            }
             return { busy: false, updated, failed, unavailable };
         } finally {
             this.busy = false;

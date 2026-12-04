@@ -46,8 +46,9 @@ if (!app.requestSingleInstanceLock()) {
         backend.onChange(series => win?.webContents.send("metrics:changed", series));
         ipcMain.handle("metrics:list", () => backend.list());
         ipcMain.handle("metrics:status", () => backend.status());
-        ipcMain.handle("metrics:macro-radar", () => backend.macroRadar());
         ipcMain.handle("metrics:series", (_event, series: string, from?: string, to?: string, asOf?: string) => backend.observations(series, from, to, asOf));
+        ipcMain.handle("metrics:macro-radar", () => backend.macroRadar());
+        ipcMain.handle("metrics:macro-outlook", () => backend.macroOutlook());
         powerMonitor.on("resume", () => void backend.sync().catch(error => console.error("Ingestion:", error)));
         app.once("will-quit", () => void backend.close());
         try {

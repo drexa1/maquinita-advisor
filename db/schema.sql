@@ -38,3 +38,13 @@ CREATE TABLE IF NOT EXISTS vintages (
     fetched_at TEXT,
     PRIMARY KEY (source_id, date, vintage_date, origin)
 );
+
+CREATE TABLE IF NOT EXISTS forecasts (
+    id TEXT PRIMARY KEY,
+    issued TEXT,
+    created TEXT,
+    model TEXT,
+    backtest INTEGER,
+    prediction TEXT,
+    observed TEXT
+);
