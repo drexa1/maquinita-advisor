@@ -371,6 +371,7 @@ export class IngestionService {
                 const response = await this.archiveRequest(url);
                 if (response.status === 304 || response.status === 404) continue;
                 const batch = this.parseCsv(await response.text());
+                if (!batch.length) continue;
                 this.saveVintages(source.id, batch, origin);
             }
             if (!this.database.get("vintages", { source_id: source.id, origin }))
@@ -388,7 +389,7 @@ export class IngestionService {
         const endColumn = header.indexOf(origin === "alfred" ? "realtime_end_date" : "VALID_TO");
         const statusColumn = header.indexOf("OBS_STATUS");
         const actionColumn = header.indexOf("ACTION");
-        if (dateColumn < 0 || vintageColumn < 0 || valueColumn < 0 || !rows.length)
+        if (dateColumn < 0 || vintageColumn < 0 || valueColumn < 0)
             throw new Error(`${id}: archive contains no dated versions`);
         const now = new Date().toISOString();
         rows.sort((a, b) => (a[vintageColumn] || a[endColumn]).localeCompare(b[vintageColumn] || b[endColumn]));
