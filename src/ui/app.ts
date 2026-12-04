@@ -9,7 +9,7 @@ import { keepAcrylicActive } from "./acrylic";
 import { getWindowBounds, positionWindowInPixels } from "./position";
 import { loadAssets, reorderAssets } from "./data/assets";
 import { watchConfig } from "./config";
-import { IngestionService } from "../backend/service";
+import { IngestionService } from "../backend/ingestion";
 
 import type { WidgetConfig, WindowAction } from "../types/global";
 
