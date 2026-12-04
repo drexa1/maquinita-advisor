@@ -1,37 +1,30 @@
 <div class="outlook-widget">
     <header class="widget-heading outlook-heading">
-        <h2>Next regime</h2>
-        <select data-outlook-model aria-label="Forecast model"></select>
-        <button type="button" data-outlook-latest data-tooltip="Show latest issued forecast">Latest</button>
+        <div class="outlook-title">
+            <h2>Next regime</h2>
+            <select data-outlook-model aria-label="Forecast model"></select>
+        </div>
+        <button type="button" class="outlook-current" data-outlook-latest aria-label="Show latest prediction">
+            <strong data-outlook-phase>Loading forecasts</strong>
+        </button>
     </header>
     <div class="outlook-scroll">
-        <div class="outlook-summary">
-            <strong data-outlook-phase>Loading forecasts</strong>
-            <output data-outlook-target></output>
-        </div>
-        <p class="outlook-context" data-outlook-issued></p>
-        <p class="outlook-context" data-outlook-model-score></p>
-        <div class="outlook-future" data-outlook-future aria-label="Phase probabilities at future month ends"></div>
         <div class="outlook-probabilities" data-outlook-probabilities></div>
         <p class="outlook-context" data-outlook-transition></p>
         <div class="outlook-history-heading">
-            <span data-outlook-history-label>Forecast / observed</span>
-            <select data-outlook-source aria-label="Forecast history source">
-                <option value="issued">Issued forecasts</option>
-                <option value="backtest">Backtests</option>
-            </select>
+            <label>
+                <select data-outlook-horizon aria-label="Forecast horizon">
+                    <option value="1">1m</option>
+                    <option value="2">2m</option>
+                    <option value="3" selected>3m</option>
+                    <option value="4">4m</option>
+                    <option value="5">5m</option>
+                    <option value="6">6m</option>
+                </select>
+                <span>forecast / observed</span>
+            </label>
         </div>
         <div class="outlook-history" data-outlook-history></div>
         <div class="outlook-scores" data-outlook-scores></div>
-        <div class="outlook-assessment" data-outlook-assessment></div>
-        <details class="outlook-details">
-            <summary>Why this path?</summary>
-            <div data-outlook-drivers></div>
-            <p class="outlook-context">Contributions to the central growth and inflation path; they describe the model, not economic causation.</p>
-        </details>
-        <details class="outlook-details">
-            <summary>Forecast ledger</summary>
-            <div class="outlook-ledger" data-outlook-ledger></div>
-        </details>
     </div>
 </div>
