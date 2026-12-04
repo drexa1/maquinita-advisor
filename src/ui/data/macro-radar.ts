@@ -1,4 +1,5 @@
 import type { Sql } from "../../repository/sql";
+import { MacroRegime } from "../../types/macro-regime";
 
 const INFLATION_BENCHMARK = 2;
 
@@ -52,8 +53,8 @@ export class MacroRadar {
             const growthBenchmark = this.change(potential, quarter, 12, 1);
             if (growth === undefined || inflation === undefined || growthBenchmark === undefined) continue;
             const regime = growth >= growthBenchmark
-                ? inflation >= INFLATION_BENCHMARK ? "Reflation" : "Goldilocks"
-                : inflation >= INFLATION_BENCHMARK ? "Stagflation" : "Slowdown";
+                ? inflation >= INFLATION_BENCHMARK ? MacroRegime.Reflation : MacroRegime.Goldilocks
+                : inflation >= INFLATION_BENCHMARK ? MacroRegime.Stagflation : MacroRegime.Slowdown;
             // Two percentage points set the drawing scale only. They do not change quadrant membership.
             const x = Math.tanh((growth - growthBenchmark) / 2);
             const y = Math.tanh((inflation - INFLATION_BENCHMARK) / 2);

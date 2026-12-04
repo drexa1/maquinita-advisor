@@ -1,5 +1,13 @@
 ## Maquinita Advisor: an explainer on market weather
 
+### Data sources
+
+The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
+Sources and scheduling are configured in `public/config/sources.toml`.
+
+`npm run ingestion:run` to refresh data and backfill available historical releases without starting the app.  
+`npm run db:dev:status` to check coverage.
+
 ### Assets configuration
 Define your assets in `public/config/assets.toml` using the fields and values shown below. Each `[[asset]]` block defines one holding.
 
@@ -52,10 +60,24 @@ Blocks appear in file order unless a column sort is selected.
 
 Set supported display currencies with a top-level list: `currencies = ["EUR", "PLN"]`.
 
-### Data ingestion
+## Widgets
 
-The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
-Sources and scheduling are configured in `public/config/sources.toml`.  
+### Macro radar
 
-`npm run ingestion:run` to refresh data and backfill available historical releases without starting the app.  
-`npm run db:dev:status` to check coverage.
+Plots US growth against inflation through time.  
+Growth is compared with CBO potential growth, PCE inflation is compared with a 2% benchmark.  
+These are above/below-benchmark readings, rather than rising/falling momentum.
+
+- **Goldilocks:** growth above trend, inflation below the benchmark.
+- **Reflation:** growth above trend, inflation above the benchmark.
+- **Stagflation:** growth below trend, inflation above the benchmark.
+- **Slowdown:** growth below trend, inflation below the benchmark.
+
+The recent trail fades with age. The dashed path projects the probable trajectory.
+
+### Next regime
+
+The model selector switches both widgets between independently saved forecasts:
+- **Random forest:** nonlinear forecasting from growth, inflation and their recent changes. Bootstrap trees and historical leaf outcomes provide paths.
+- **Markov chain:** smoothed 4 phase transition probabilities with historical observations sampled within each phase. The transition matrix is available under the explanation.
+- **Reinforcement learning:** contextual-bandit policy trained with sampled phase predictions, correct/incorrect rewards and entropy bonus.

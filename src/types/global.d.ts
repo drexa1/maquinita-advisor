@@ -1,3 +1,4 @@
+import type { MacroRegime } from "./macro-regime";
 export type { Window };
 export type WindowAction = "lock" | "minimize" | "maximize" | "close";
 export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
@@ -35,9 +36,9 @@ export interface WidgetAPI {
 declare global {
     // noinspection JSUnusedGlobalSymbols
     interface Window {
+        widget?: WidgetAPI;
+        trayMenu: TrayMenuAPI;
         metrics: {
-            widget?: WidgetAPI;
-            trayMenu: TrayMenuAPI;
             list(): Promise<Record<string, string | number | null>[]>;
             status(): Promise<{
                 busy: boolean;
@@ -66,43 +67,50 @@ declare global {
                 inflationRelease: string;
                 x: number;
                 y: number;
-                regime: string;
+                regime: MacroRegime;
             }[]>;
+            nextRegime(model?: string): Promise<{
+                model?: string;
+                models: {
+                    id: string; name: string; description: string;
+                    validation: { n: number; brier: number | null; accuracy: number | null; from: string; to: string };
+                    test: { n: number; brier: number | null; accuracy: number | null; from: string; to: string };
+                }[];
+                history: Awaited<ReturnType<Window["metrics"]["macroRadar"]>>;
+                forecasts: {
+                    id: string;
+                    issued: string;
+                    created: string;
+                    model: string;
+                    backtest: boolean;
+                    matrix?: number[][];
+                    origin: Awaited<ReturnType<Window["metrics"]["macroRadar"]>>[number];
+                    training: { from: string; to: string; observations: number };
+                    points: {
+                        date: string;
+                        growthGap: number;
+                        inflationGap: number;
+                        x: number;
+                        y: number;
+                        regime: MacroRegime;
+                        probabilities: number[];
+                        covariance: number[][];
+                        radius: number;
+                        drivers: number[][];
+                    }[];
+                    observed: {
+                        date: string;
+                        regime: MacroRegime;
+                        growthGap: number;
+                        inflationGap: number;
+                        x: number;
+                        y: number;
+                        inside: boolean;
+                        distance: number;
+                    }[];
+                    transition: { probability: number; from: string; to: string } | null;
+                }[];
+            }>;
         };
-        macroOutlook(): Promise<{
-            history: Awaited<ReturnType<Window["metrics"]["macroRadar"]>>;
-            forecasts: {
-                id: string;
-                issued: string;
-                created: string;
-                model: string;
-                backtest: boolean;
-                origin: Awaited<ReturnType<Window["metrics"]["macroRadar"]>>[number];
-                training: { from: string; to: string; observations: number };
-                points: {
-                    date: string;
-                    growthGap: number;
-                    inflationGap: number;
-                    x: number;
-                    y: number;
-                    regime: string;
-                    probabilities: number[];
-                    covariance: number[][];
-                    radius: number;
-                    drivers: number[][];
-                }[];
-                observed: {
-                    date: string;
-                    regime: string;
-                    growthGap: number;
-                    inflationGap: number;
-                    x: number;
-                    y: number;
-                    inside: boolean;
-                    distance: number;
-                }[];
-                transition: { probability: number; from: string; to: string } | null;
-            }[];
-        }>;
     }
 }

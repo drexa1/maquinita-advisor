@@ -1,0 +1,229 @@
+.outlook-widget {
+    --outlook-goldilocks: light-dark(#32835e, #99d8b8);
+    --outlook-reflation: light-dark(#a16e2d, #e7bd83);
+    --outlook-stagflation: light-dark(#b15b70, #e7a3ac);
+    --outlook-slowdown: light-dark(#4e7caf, #9ebce7);
+    --outlook-line: light-dark(#2437471a, #b6d6e01a);
+    --outlook-color: var(--muted);
+    --cell-color: var(--outlook-line);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    font-size: 11px;
+}
+.outlook-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    flex-wrap: wrap;
+}
+[data-outlook-model] {
+    max-width: 135px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 10px;
+}
+[data-outlook-model] option {
+    background: light-dark(#fff, #172a37);
+    color: light-dark(#243747, #dce5eb);
+}
+[data-outlook-latest] {
+    width: auto;
+    height: 21px;
+    padding: 2px 6px;
+    font-size: 10px;
+}
+.outlook-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: light-dark(#24374744, #b6d6e044) transparent;
+    padding: 0 5px;
+}
+.outlook-summary, .outlook-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.outlook-summary strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--outlook-color, inherit);
+}
+.outlook-summary output, .outlook-context, .outlook-history-heading {
+    color: var(--muted);
+    font-size: 10px;
+}
+.outlook-context {
+    margin: 5px 0 8px;
+    line-height: 1.5;
+}
+.outlook-future {
+    display: flex;
+    gap: 5px;
+    margin: 10px 0 7px;
+}
+.outlook-month {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    padding: 3px;
+    border-radius: 4px;
+    font-size: 9px;
+    gap: 5px;
+}
+.outlook-month[aria-pressed="true"] {
+    color: inherit;
+    background: light-dark(#2437470c, #ffffff0b);
+    box-shadow: inset 0 1px 3px light-dark(#24374718, #0003);
+}
+.outlook-stack {
+    display: flex;
+    flex-direction: column;
+    height: 27px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 3px;
+    opacity: .8;
+}
+.outlook-stack i {
+    display: block;
+    min-height: 0;
+    width: 100%;
+}
+.outlook-probabilities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 14px;
+}
+.outlook-probabilities span {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+}
+.outlook-probabilities output {
+    font-variant-numeric: tabular-nums;
+}
+.outlook-history-heading {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--outlook-line);
+}
+[data-outlook-source] {
+    max-width: 115px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+}
+[data-outlook-source] option {
+    color: light-dark(#243747, #dce5eb);
+    background: light-dark(#fff, #172a37);
+}
+.outlook-history {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 5px 6px;
+    margin: 8px 0;
+    align-items: center;
+    color: var(--muted);
+    font-size: 9px;
+}
+.outlook-track, .outlook-ticks {
+    display: flex;
+    gap: 3px;
+    min-width: 0;
+}
+.outlook-track button {
+    flex: 1;
+    min-width: 0;
+    height: 12px;
+    padding: 0;
+    border-radius: 2px;
+    background: var(--cell-color);
+    opacity: .7;
+}
+.outlook-track button[aria-pressed="true"] {
+    outline: 1px solid light-dark(#24374780, #dce5eb80);
+    outline-offset: 1px;
+    opacity: 1;
+}
+.outlook-track button[data-pending="true"] {
+    background: repeating-linear-gradient(135deg, transparent 0 3px, var(--outlook-line) 3px 5px);
+}
+.outlook-ticks span {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 8px;
+}
+.outlook-scores {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px 0;
+    border-block: 1px solid var(--outlook-line);
+}
+.outlook-scores span {
+    color: var(--muted);
+    font-size: 9px;
+}
+.outlook-scores strong {
+    display: block;
+    margin-top: 4px;
+    font-weight: 500;
+    font-size: 12px;
+}
+.outlook-assessment {
+    margin: 8px 0;
+    line-height: 1.6;
+    font-size: 10px;
+}
+.outlook-assessment strong {
+    font-weight: 500;
+}
+.outlook-details {
+    margin-top: 8px;
+    border-top: 1px solid var(--outlook-line);
+    padding-top: 7px;
+}
+.outlook-details summary {
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 10px;
+}
+.outlook-details table {
+    width: 100%;
+    margin-top: 6px;
+    border-collapse: collapse;
+    text-align: right;
+    font-size: 10px;
+}
+.outlook-details th {
+    color: var(--muted);
+    font-weight: 400;
+}
+.outlook-details th, .outlook-details td {
+    padding: 5px 2px;
+    border-bottom: 1px solid var(--outlook-line);
+}
+.outlook-details th:first-child, .outlook-details td:first-child {
+    text-align: left;
+}
+.outlook-ledger {
+    overflow-x: auto;
+}
+.outlook-ledger button {
+    width: auto;
+    height: auto;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+}
