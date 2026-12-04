@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
+import { inflateRawSync } from "node:zlib";
 import { Repository } from "../sql/repository";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -13,6 +14,8 @@ const catalogue: Required<Source>[] = config.signals.map(series => ({
     ...series,
     provider: series.provider ?? "derived",
     url: series.url ?? "",
+    vintage_url: series.vintage_url ?? "",
+    vintage_calculation: series.vintage_calculation ?? "",
     from: series.from ?? config.history[series.region],
     available_from: series.available_from ?? "",
     inputs: series.inputs ?? [],
@@ -56,7 +59,23 @@ export class IngestionService {
             .sort((a, b) => String(a.id).localeCompare(String(b.id)));
     }
 
-    observations(id: string, from = "0001-01-01", to = "9999-12-31") {
+    observations(id: string, from = "0001-01-01", to = "9999-12-31", asOf?: string): ReturnType<Repository["getAll"]> {
+        if (asOf) {
+            const source = catalogue.find(series => series.id === id)!;
+            if (source.calculation)
+                return this.calculate(source, asOf).filter(point => point.date >= from && point.date <= to);
+            const versions = this.database.getAll("vintages", { source_id: id }, { field: "vintage_date", from: "0001-01-01", to: asOf });
+            versions.sort((a, b) => String(a.vintage_date).localeCompare(String(b.vintage_date))
+                || Number(a.origin !== "snapshot") - Number(b.origin !== "snapshot"));
+            const latest = new Map(versions.map(point => [String(point.date), point]));
+            const points = [...latest.values()]
+                .filter(point => (!point.vintage_end || String(point.vintage_end) >= asOf) && point.status !== "deleted")
+                .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            if (source.vintage_calculation)
+                return this.calculate({ ...source, calculation: source.vintage_calculation }, asOf, [points])
+                    .filter(point => point.date >= from && point.date <= to);
+            return points.filter(point => String(point.date) >= from && String(point.date) <= to);
+        }
         return this.database
             .getAll("observations", { source_id: id }, { field: "date", from, to })
             .sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -103,7 +122,8 @@ export class IngestionService {
             else if (url.pathname === "/status")
                 result = this.status();
             else if (url.pathname.startsWith("/series/"))
-                result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined, url.searchParams.get("to") ?? undefined);
+                result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
+                    url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);
             else {
                 response.writeHead(404).end();
                 return;
@@ -155,6 +175,7 @@ export class IngestionService {
                 if (from > to) continue;
                 try {
                     this.replace(source.id, await this.fetchSeries(source, from, to), from, to);
+                    if (source.vintage_url) await this.fetchVintages(source, options.force);
                     updated.push(source.id);
                 } catch (error) {
                     if (this.abort.signal.aborted) break;
@@ -203,8 +224,7 @@ export class IngestionService {
         return selected;
     }
 
-    private calculate(series: Required<Source>) {
-        const inputs = series.inputs.map(id => this.observations(id).filter(point => point.value !== null));
+    private calculate(series: Required<Source>, asOf?: string, inputs = series.inputs.map(id => this.observations(id, undefined, undefined, asOf).filter(point => point.value !== null))) {
         const points: { date: string; value: number | null; status: string }[] = [];
         if (series.calculation === "combine") {
             const combined = new Map<string, number>();
@@ -245,14 +265,27 @@ export class IngestionService {
         const now = new Date().toISOString();
         const dates = new Set(points.map(point => point.date));
         const removed = this.observations(id, from, to).filter(point => !dates.has(String(point.date)));
+        const source = catalogue.find(series => series.id === id)!;
+        const snapshot = this.database.get("vintages", { source_id: id, origin: "snapshot" });
         this.database.transaction(() => {
             for (const point of points) {
                 if (point.value !== null && !Number.isFinite(point.value))
                     throw new Error(`${id}: non-numeric observation at ${point.date}`);
-                this.database.save("observations", { source_id: id, ...point, fetched_at: now }, ["source_id", "date"], ["value", "status"]);
+                const changed = this.database.save("observations", { source_id: id, ...point, fetched_at: now }, ["source_id", "date"], ["value", "status"]);
+                if (!source.calculation && !source.vintage_calculation && (changed.changes || !snapshot))
+                    this.database.save("vintages", {
+                        source_id: id, ...point, vintage_date: now.slice(0, 10), vintage_end: null,
+                        origin: "snapshot", fetched_at: now
+                    }, ["source_id", "date", "vintage_date", "origin"], ["value", "status"]);
             }
-            for (const point of removed)
+            for (const point of removed) {
                 this.database.delete("observations", { source_id: id, date: point.date });
+                if (!source.calculation && !source.vintage_calculation)
+                    this.database.save("vintages", {
+                        source_id: id, date: point.date, value: null, status: "deleted",
+                        vintage_date: now.slice(0, 10), vintage_end: null, origin: "snapshot", fetched_at: now
+                    }, ["source_id", "date", "vintage_date", "origin"]);
+            }
             const current = this.database.get("sources", { id })!;
             this.database.update("sources", {
                 history_start: from < String(current.history_start) ? from : current.history_start,
@@ -261,6 +294,109 @@ export class IngestionService {
                 next_check: to >= now.slice(0, 10) ? new Date(Date.now() + config.schedule.interval_hours * 3600000).toISOString() : current.next_check
             }, { id });
         });
+    }
+
+    private async fetchVintages(source: Required<Source>, force = false) {
+        const url = new URL(source.vintage_url);
+        let rows: string[][];
+        const origin = url.hostname === "alfred.stlouisfed.org" ? "alfred" : "ecb";
+        if (origin === "alfred") {
+            const form = await (await this.archiveRequest(url)).text();
+            const selection = form.match(/<select id="form_selected_vintage_dates"[\s\S]*?<\/select>/)![0];
+            const previous = this.database.getAll("vintages", { source_id: source.id, origin })
+                .map(point => String(point.vintage_date)).sort().at(-1);
+            const dates = [...selection.matchAll(/value="(\d{4}-\d{2}-\d{2})"/g)]
+                .map(match => match[1]).filter(date => date >= (force || !previous ? config.history[source.region] : previous));
+            const first = form.match(/id="form_obs_start_date"[^>]*value="([^"]+)"/)![1];
+            const last = form.match(/id="form_obs_end_date"[^>]*value="([^"]+)"/)![1];
+            const body = new URLSearchParams({
+                "form[units]": "lin",
+                "form[obs_start_date]": source.from > first ? source.from : first,
+                "form[obs_end_date]": last,
+                "form[file_type]": "1",
+                "form[file_format]": "csv",
+                "form[download_data]": ""
+            });
+            if (!dates.length) throw new Error(`${source.id}: no archived release dates`);
+            rows = [];
+            for (let offset = 0; offset < dates.length; offset += 500) {
+                body.delete("form[selected_vintage_dates][]");
+                for (const date of dates.slice(offset, offset + 500)) body.append("form[selected_vintage_dates][]", date);
+                const response = await this.archiveRequest(url, { method: "POST", body });
+                const batch = this.parseCsv(this.unzipCsv(Buffer.from(await response.arrayBuffer())));
+                rows.push(...(offset ? batch.slice(1) : batch));
+            }
+        } else {
+            const start = new Date(source.from);
+            if (source.vintage_calculation === "qoq") start.setUTCMonth(start.getUTCMonth() - 3);
+            url.searchParams.set("startPeriod", start.toISOString().slice(0, 10));
+            url.searchParams.set("includeHistory", "true");
+            url.searchParams.set("format", "csvdata");
+            rows = this.parseCsv(await (await this.archiveRequest(url)).text());
+        }
+        const header = rows.shift()!;
+        const dateColumn = header.indexOf(origin === "alfred" ? "period_start_date" : "TIME_PERIOD");
+        const valueColumn = origin === "alfred" ? 1 : header.indexOf("OBS_VALUE");
+        const vintageColumn = header.indexOf(origin === "alfred" ? "realtime_start_date" : "VALID_FROM");
+        const endColumn = header.indexOf(origin === "alfred" ? "realtime_end_date" : "VALID_TO");
+        const statusColumn = header.indexOf("OBS_STATUS");
+        const actionColumn = header.indexOf("ACTION");
+        if (dateColumn < 0 || vintageColumn < 0 || valueColumn < 0 || !rows.length)
+            throw new Error(`${source.id}: archive contains no dated versions`);
+        const now = new Date().toISOString();
+        rows.sort((a, b) => a[vintageColumn].localeCompare(b[vintageColumn]));
+        this.database.transaction(() => {
+            for (const row of rows) {
+                const deleted = actionColumn >= 0 && row[actionColumn] === "Delete";
+                const value = deleted || row[valueColumn] === "" || row[valueColumn] === "." ? null : Number(row[valueColumn]);
+                if (!row[vintageColumn] || (value !== null && !Number.isFinite(value)))
+                    throw new Error(`${source.id}: invalid archived observation`);
+                let end = endColumn < 0 || !row[endColumn] || row[endColumn] === "." ? null : row[endColumn].slice(0, 10);
+                if (end && origin === "ecb") {
+                    const expires = new Date(end);
+                    expires.setUTCDate(expires.getUTCDate() - 1);
+                    end = expires.toISOString().slice(0, 10);
+                }
+                this.database.save("vintages", {
+                    source_id: source.id,
+                    date: this.observationDate(row[dateColumn]),
+                    vintage_date: row[vintageColumn].slice(0, 10),
+                    vintage_end: end,
+                    value, status: deleted ? "deleted" : statusColumn < 0 ? "" : row[statusColumn],
+                    origin, fetched_at: now
+                }, ["source_id", "date", "vintage_date", "origin"], ["value", "status", "vintage_end"]);
+            }
+        });
+    }
+
+    private async archiveRequest(url: URL, options: RequestInit = {}) {
+        const request = {
+            ...options,
+            signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
+        };
+        let response = await fetch(url, request);
+        for (let retry = 0; response.status === 503 && retry < 2; retry++) {
+            await response.arrayBuffer();
+            await delay((retry + 1) * 2000, undefined, { signal: request.signal });
+            response = await fetch(url, request);
+        }
+        if (!response.ok) throw new Error(`Archive: HTTP ${response.status}`);
+        return response;
+    }
+
+    private unzipCsv(buffer: Buffer) {
+        for (let offset = 0; offset <= buffer.length - 46; offset++) {
+            if (buffer.readUInt32LE(offset) !== 0x02014b50) continue;
+            const nameLength = buffer.readUInt16LE(offset + 28);
+            const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength);
+            if (!name.endsWith(".csv")) continue;
+            const size = buffer.readUInt32LE(offset + 20);
+            const local = buffer.readUInt32LE(offset + 42);
+            const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
+            const data = buffer.subarray(start, start + size);
+            return (buffer.readUInt16LE(offset + 10) === 0 ? data : inflateRawSync(data)).toString("utf8");
+        }
+        throw new Error("ALFRED download contains no CSV file");
     }
 
     private async fetchSeries(source: Required<Source>, from: string, to: string) {

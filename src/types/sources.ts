@@ -16,6 +16,8 @@ export interface Source {
     units: string;
     provider?: string;
     url?: string;
+    vintage_url?: string;
+    vintage_calculation?: string;
     from?: string;
     available_from?: string;
     inputs?: string[];

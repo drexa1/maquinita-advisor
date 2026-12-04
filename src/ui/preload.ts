@@ -32,7 +32,7 @@ contextBridge.exposeInMainWorld("assets", assets);
 contextBridge.exposeInMainWorld("metrics", {
     list: () => ipcRenderer.invoke("metrics:list"),
     status: () => ipcRenderer.invoke("metrics:status"),
-    series: (series: string, from?: string, to?: string) => ipcRenderer.invoke("metrics:series", series, from, to),
+    series: (series: string, from?: string, to?: string, asOf?: string) => ipcRenderer.invoke("metrics:series", series, from, to, asOf),
     onChange: (listener: (series: string[]) => void) => {
         const handler = (_event: IpcRendererEvent, series: string[]) => listener(series);
         ipcRenderer.on("metrics:changed", handler);

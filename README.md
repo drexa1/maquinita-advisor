@@ -56,3 +56,6 @@ Set supported display currencies with a top-level list: `currencies = ["EUR", "P
 
 The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
 Sources and scheduling are configured in `public/config/sources.toml`.  
+
+`npm run ingestion:run` to refresh data and backfill available historical releases without starting the app.  
+`npm run db:dev:status` to check coverage.

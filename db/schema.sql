@@ -26,3 +26,15 @@ CREATE TABLE IF NOT EXISTS observations (
     fetched_at TEXT,
     PRIMARY KEY (source_id, date)
 );
+
+CREATE TABLE IF NOT EXISTS vintages (
+    source_id TEXT REFERENCES sources(id),
+    date TEXT,
+    vintage_date TEXT,
+    vintage_end TEXT,
+    value REAL,
+    status TEXT,
+    origin TEXT,
+    fetched_at TEXT,
+    PRIMARY KEY (source_id, date, vintage_date, origin)
+);

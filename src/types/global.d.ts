@@ -40,11 +40,12 @@ declare global {
                 busy: boolean;
                 sources: Record<string, string | number | null>[];
             }>;
-            series(id: string, from?: string, to?: string): Promise<{
+            series(id: string, from?: string, to?: string, asOf?: string): Promise<{
                 date: string;
                 value: number | null;
                 status: string;
-                fetched_at: string;
+                fetched_at?: string;
+                vintage_date?: string;
             }[]>;
             onChange(listener: (series: string[]) => void): () => void;
         };
