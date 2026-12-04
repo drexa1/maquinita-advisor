@@ -1,0 +1,6 @@
+export enum MacroRegime {
+    Goldilocks = "Goldilocks",
+    Reflation = "Reflation",
+    Stagflation = "Stagflation",
+    Slowdown = "Slowdown"
+}

@@ -4,6 +4,7 @@
     --macro-stagflation: light-dark(#b15b70, #e7a3ac);
     --macro-slowdown: light-dark(#4e7caf, #9ebce7);
     --macro-color: var(--muted);
+    --macro-drift-color: var(--muted);
     height: 100%;
     min-height: 0;
     display: flex;
@@ -72,7 +73,7 @@
 }
 .macro-label {
     font-size: 10px;
-    letter-spacing: .2px;
+    letter-spacing: .02em;
 }
 .macro-axis-label {
     fill: var(--muted);
@@ -118,6 +119,47 @@
     align-items: flex-start;
     gap: 8px;
     padding: 0 5px;
+}
+.macro-forecast-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 20px;
+    padding-left: 5px;
+    color: var(--muted);
+    font-size: 9px;
+}
+[data-macro-forecast-latest] {
+    width: auto;
+    height: 20px;
+    padding: 2px 5px;
+    font-size: 9px;
+}
+.macro-projection {
+    fill: none;
+    stroke: light-dark(#8564ad, #c7b1ea);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+    stroke-linejoin: round;
+}
+.macro-predictive-region {
+    fill: light-dark(#8564ad, #c7b1ea);
+    fill-opacity: .035;
+    stroke: light-dark(#8564ad55, #c7b1ea55);
+    stroke-width: .7;
+}
+.macro-forecast-dot {
+    fill: light-dark(#8564ad, #c7b1ea);
+}
+.macro-drift {
+    stroke: var(--macro-drift-color);
+    stroke-width: 1.2;
+    stroke-dasharray: 2 3;
+}
+.macro-forecast-marker {
+    font-size: 8px;
+    fill: var(--muted);
 }
 .macro-timeline {
     flex: 1;

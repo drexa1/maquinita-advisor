@@ -29,6 +29,7 @@ const assetIcons: Record<string, string> = {
     "CRYPTO:ETH": "ethereum",
 };
 
+// noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
     new AssetsWidget(container);
 }

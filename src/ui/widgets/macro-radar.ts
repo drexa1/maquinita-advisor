@@ -38,24 +38,55 @@ const sourceNames: Record<string, string> = {
     "us.pce_index": "BEA released PCE, 3-month annualised"
 };
 
+// noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
     new MacroRadarWidget(container);
 }
 
 class MacroRadarWidget {
-    private points: Awaited<ReturnType<Window["metrics"]["macroRadar"]>> = [];
-    private cursor = 0;
-    private frame = 0;
-    private started: number | undefined;
-    private plot = { x: 315, y: 139, width: 264, height: 118 };
-    private readonly slider: HTMLInputElement;
-    private readonly play: HTMLButtonElement;
+    points: Awaited<ReturnType<Window["metrics"]["macroRadar"]>> = [];
+    forecasts: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>["forecasts"] = [];
+    forecastId?: string;
+    horizon = 3;
+    model?: string;
+    request = 0;
+    cursor = 0;
+    frame = 0;
+    started: number | undefined;
+    plot = { x: 315, y: 139, width: 264, height: 118 };
+    readonly slider: HTMLInputElement;
+    readonly play: HTMLButtonElement;
 
     constructor(private readonly container: HTMLElement) {
         this.slider = container.querySelector("[data-macro-time]")!;
         this.play = container.querySelector("[data-macro-play]")!;
         this.slider.addEventListener("input", () => this.seek());
         this.play.addEventListener("click", () => this.toggle());
+        window.addEventListener("forecast-model-selected", event => {
+            this.model = (event as CustomEvent<{ model: string }>).detail.model;
+            this.forecastId = undefined;
+            void this.load();
+        });
+        container.querySelector("[data-macro-forecast-latest]")!.addEventListener("click", () => {
+            this.forecastId = undefined;
+            this.pause();
+            this.cursor = this.points.length - 1;
+            this.draw();
+            const forecast = this.forecasts.at(-1);
+            if (forecast) window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, horizon: this.horizon, latest: true } }));
+        });
+        window.addEventListener("macro-forecast-selected", event => {
+            const { id, horizon, latest } = (event as CustomEvent<{ id: string; horizon: number; latest?: boolean }>).detail;
+            const forecast = this.forecasts.find(forecast => forecast.id === id);
+            if (!forecast) return;
+            this.forecastId = latest ? undefined : id;
+            this.horizon = horizon;
+            const target = forecast.points[horizon - 1];
+            const date = target.date < this.points.at(-1)!.date ? target.date : this.points.at(-1)!.date;
+            this.cursor = Math.max(0, this.points.findIndex(point => point.date.slice(0, 7) === date.slice(0, 7)));
+            this.pause();
+            this.draw();
+        });
         const mask = container.querySelector("[data-macro-mask]")!;
         mask.id = `macro-mask-${crypto.randomUUID()}`;
         container.querySelector("[data-macro-drawing]")!.setAttribute("mask", `url(#${mask.id})`);
@@ -70,10 +101,17 @@ class MacroRadarWidget {
 
     private async load() {
         try {
+            const request = ++this.request;
             const following = !this.points.length || this.cursor >= this.points.length - 1;
             const selected = this.points[Math.floor(this.cursor)]?.date;
-            const points = window.metrics ? await window.metrics.macroRadar()
-                : await (await fetch(new URL("./api/metrics/macro-radar", document.baseURI))).json() as typeof this.points;
+            const url = new URL("./api/metrics/next-regime", document.baseURI);
+            if (this.model) url.searchParams.set("model", this.model);
+            const response = window.metrics ? await window.metrics.nextRegime(this.model)
+                : await (await fetch(url)).json() as Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
+            if (request !== this.request) return;
+            this.model = response.model;
+            const points = response.history;
+            this.forecasts = response.forecasts;
             this.pause();
             this.points = points;
             this.play.disabled = this.slider.disabled = points.length === 0;
@@ -122,7 +160,7 @@ class MacroRadarWidget {
                 stroke="${regimes[item.regime]}" opacity="${.45 * Math.max(0, 1 - age / TRAIL_MONTHS) ** 4}"
             />`;
         }).join("");
-        this.container.style.setProperty("--macro-color", regimes[point.regime]);
+        this.container.querySelector<HTMLElement>(".macro-widget")!.style.setProperty("--macro-color", regimes[point.regime]);
         for (const selector of ["[data-macro-head]", "[data-macro-halo]"]) {
             const circle = this.container.querySelector(selector)!;
             circle.setAttribute("cx", String(x + head.x * width));
@@ -140,6 +178,58 @@ class MacroRadarWidget {
         this.container.dataset.current = String(this.cursor >= this.points.length - 1);
         this.slider.value = String(index);
         this.slider.setAttribute("aria-valuetext", `${date}, ${point.regime}`);
+        this.drawForecast(point);
+    }
+
+    private drawForecast(point: typeof this.points[number]) {
+        const forecast = this.forecasts.find(forecast => forecast.id === this.forecastId)
+            ?? (this.cursor >= this.points.length - 1 ? this.forecasts.at(-1)
+                : [...this.forecasts].reverse().find(forecast => forecast.issued.slice(0, 7) === point.date.slice(0, 7)));
+        const drawing = this.container.querySelector("[data-macro-forecast]")!;
+        const status = this.container.querySelector<HTMLElement>("[data-macro-forecast-status]")!;
+        status.hidden = !forecast;
+        if (!forecast) {
+            drawing.replaceChildren();
+            return;
+        }
+        const { x, y, width, height } = this.plot;
+        const future = forecast.points.slice(0, this.horizon);
+        const path = [forecast.origin, ...future].map(point => `${x + point.x * width},${y - point.y * height}`).join(" ");
+        drawing.innerHTML = future.map((target, index) => {
+            const a = Math.sqrt(target.covariance[0][0]);
+            const b = target.covariance[1][0] / a;
+            const c = Math.sqrt(target.covariance[1][1] - b * b);
+            const region = Array.from({ length: 40 }, (_, step) => {
+                const angle = step / 40 * Math.PI * 2;
+                const growth = target.growthGap + target.radius * a * Math.cos(angle);
+                const inflation = target.inflationGap + target.radius * (b * Math.cos(angle) + c * Math.sin(angle));
+                return `${x + Math.tanh(growth / 2) * width},${y - Math.tanh(inflation / 2) * height}`;
+            }).join(" ");
+            return `${index === future.length - 1 ? `<polygon class="macro-predictive-region" points="${region}"/>` : ""}
+                <circle class="macro-forecast-dot" cx="${x + target.x * width}" cy="${y - target.y * height}" r="2.5"
+                    data-tooltip="${target.date}: ${target.regime}, ${Math.round(Math.max(...target.probabilities) * 100)}%"/>
+                ${index === future.length - 1 ? `<text class="macro-forecast-marker" x="${x + target.x * width + 5}" y="${y - target.y * height + 10}">+${index + 1}m</text>` : ""}`;
+        }).join("") +`<polyline class="macro-projection" points="${path}"/>
+            <circle class="macro-forecast-dot" cx="${x + forecast.origin.x * width}" cy="${y - forecast.origin.y * height}" r="3"/>`;
+        const target = future.find(target => target.date.slice(0, 7) === point.date.slice(0, 7));
+        const actual = target && forecast.observed.find(observed => observed.date === target.date);
+        let label = `${forecast.backtest ? "Backtest" : "Forecast"} ${monthFormat.format(new Date(forecast.issued))} · next ${this.horizon}m`;
+        if (target) {
+            const growth = actual?.growthGap ?? point.growth - point.growthBenchmark;
+            const inflation = actual?.inflationGap ?? point.inflation - point.inflationBenchmark;
+            const a = target.covariance[0][0];
+            const b = target.covariance[0][1];
+            const c = target.covariance[1][1];
+            const dx = growth - target.growthGap;
+            const dy = inflation - target.inflationGap;
+            const inside = actual?.inside ?? (c * dx * dx - 2 * b * dx * dy + a * dy * dy) / (a * c - b * b) <= target.radius ** 2;
+            this.container.querySelector<HTMLElement>(".macro-widget")!.style.setProperty("--macro-drift-color", inside ? "var(--macro-goldilocks)" : "var(--macro-stagflation)");
+            label = `${inside ? "Within" : "Outside"} forecast range${actual ? "" : " · provisional"} · issued ${forecast.issued}`;
+            drawing.insertAdjacentHTML("beforeend", `<line class="macro-drift" x1="${x + target.x * width}" y1="${y - target.y * height}" x2="${x + (actual?.x ?? point.x) * width}" y2="${y - (actual?.y ?? point.y) * height}"/>`);
+        }
+        const hint = this.container.querySelector<HTMLElement>("[data-macro-forecast-label]")!;
+        hint.textContent = label;
+        hint.dataset.tooltip = `Dashed: saved central forecast; shaded: 80% predictive regions. Drift compares the observation with the same target month. ${forecast.backtest ? "Reconstructed backtest, not a forecast issued at the time." : `Issued ${forecast.issued}.`} ${forecast.model}.`;
     }
 
     private resize() {
@@ -182,6 +272,7 @@ class MacroRadarWidget {
 
     private seek() {
         this.pause();
+        this.forecastId = undefined;
         this.cursor = Number(this.slider.value);
         this.draw();
     }
@@ -192,6 +283,7 @@ class MacroRadarWidget {
             return;
         }
         if (this.cursor >= this.points.length - 1) this.cursor = 0;
+        this.forecastId = undefined;
         this.container.dataset.current = "false";
         this.started = undefined;
         this.play.setAttribute("aria-pressed", "true");
