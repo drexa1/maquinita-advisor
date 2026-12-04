@@ -181,7 +181,7 @@
     margin: 0;
     appearance: none;
     background: transparent;
-    cursor: ew-resize;
+    cursor: pointer;
 }
 [data-macro-time]::-webkit-slider-runnable-track {
     height: 9px;

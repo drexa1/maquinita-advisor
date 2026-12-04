@@ -146,8 +146,11 @@
 }
 .outlook-probability-track i {
     display: block;
+    width: 0;
     height: 100%;
     border-radius: inherit;
+    transform-origin: left;
+    transition: width .65s ease;
 }
 .outlook-probability output {
     text-align: right;
@@ -166,7 +169,7 @@
     height: 18px;
     margin: 0;
     background: transparent;
-    cursor: ew-resize;
+    cursor: pointer;
 }
 [data-outlook-look-ahead]::-webkit-slider-runnable-track {
     height: 4px;
@@ -222,13 +225,28 @@
     min-width: 0;
 }
 .outlook-track button {
+    --reveal-delay: 0ms;
+    position: relative;
     flex: 1;
     min-width: 0;
     height: 12px;
     padding: 0;
     border-radius: 2px;
-    background: var(--cell-color);
+    background: var(--outlook-line);
     opacity: .7;
+}
+.outlook-track button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--cell-color);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: background-color .3s ease;
+}
+.outlook-ticks {
+    min-height: 11px;
 }
 .outlook-track button[aria-pressed="true"] {
     outline: 1px solid light-dark(#24374780, #dce5eb80);
@@ -296,4 +314,30 @@
 }
 .outlook-explanation tr[data-current="true"] {
     background: light-dark(#24374710, #ffffff10);
+}
+.outlook-widget[aria-busy="true"] :is(.outlook-probability output, .outlook-scores strong, [data-outlook-phase]) {
+    animation: outlook-wait 1.2s ease-in-out infinite alternate;
+}
+.outlook-widget[aria-busy="false"] .outlook-probability-track i {
+    animation: outlook-fill .7s ease-out both;
+}
+.outlook-widget[aria-busy="false"] .outlook-track button::before {
+    animation: outlook-fill .45s ease-out var(--reveal-delay) both;
+}
+@keyframes outlook-wait {
+    from { opacity: .35; }
+    to { opacity: .75; }
+}
+@keyframes outlook-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .outlook-widget[aria-busy="false"] .outlook-probability-track i,
+    .outlook-widget[aria-busy="false"] .outlook-track button::before,
+    .outlook-widget[aria-busy="true"] :is(.outlook-probability output, .outlook-scores strong, [data-outlook-phase]) {
+        animation: none;
+        transition: none;
+        transform: none;
+    }
 }

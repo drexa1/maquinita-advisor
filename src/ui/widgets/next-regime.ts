@@ -20,6 +20,8 @@ class NextRegimeWidget {
     private request = 0;
 
     constructor(private readonly container: HTMLElement) {
+        for (const track of container.querySelectorAll(".outlook-track"))
+            track.innerHTML = '<button type="button" disabled></button>'.repeat(12);
         container.querySelector("[data-outlook-look-ahead]")!.addEventListener("input", event => {
             this.lookAhead = (event.target as HTMLInputElement).valueAsNumber;
             this.draw();
@@ -75,9 +77,13 @@ class NextRegimeWidget {
             measurement.font = getComputedStyle(selector).font;
             selector.style.width = `${Math.ceil(Math.max(...response.models.map(model => measurement.measureText(model.name).width))) + 22}px`;
             selector.value = this.model!;
+            selector.disabled = response.forecasts.length === 0;
+            this.container.querySelector<HTMLButtonElement>("[data-outlook-latest]")!.disabled = response.forecasts.length === 0;
             this.draw();
+            this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "false");
         } catch (error) {
             console.error("Next regime:", error);
+            this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "false");
             this.container.querySelector("[data-outlook-phase]")!.textContent = "Forecast unavailable";
         }
     }
@@ -99,15 +105,13 @@ class NextRegimeWidget {
         lookAhead.value = String(this.lookAhead);
         lookAhead.setAttribute("aria-valuetext", `${this.lookAhead} month${this.lookAhead === 1 ? "" : "s"}`);
         this.container.querySelector("[data-outlook-look-ahead-label]")!.textContent = `${this.lookAhead}m`;
-        this.container.querySelector("[data-outlook-probabilities]")!.innerHTML = names.map((name, index) => `
-            <div class="outlook-probability">
-                <span>${name}</span>
-                <span class="outlook-probability-track" role="progressbar" aria-label="${name} probability"
-                    aria-valuemin="0" aria-valuemax="100" aria-valuenow="${point.probabilities[index] * 100}">
-                    <i style="width:${point.probabilities[index] * 100}%;background:${colors[index]}"></i>
-                </span>
-                <output>${percent.format(point.probabilities[index])}</output>
-            </div>`).join("");
+        this.container.querySelectorAll<HTMLElement>(".outlook-probability").forEach((row, index) => {
+            row.querySelector("[role='progressbar']")!.setAttribute("aria-valuenow", String(point.probabilities[index] * 100));
+            const bar = row.querySelector("i")!;
+            bar.style.width = `${point.probabilities[index] * 100}%`;
+            bar.style.background = colors[index];
+            row.querySelector("output")!.textContent = percent.format(point.probabilities[index]);
+        });
         const transition = this.container.querySelector<HTMLElement>("[data-outlook-transition]")!;
         transition.textContent = forecast.transition
             ? `Possible change: ${monthFormat.format(new Date(forecast.transition.from))}–${monthFormat.format(new Date(forecast.transition.to))} · ${percent.format(forecast.transition.probability)} within 6m`
@@ -121,11 +125,26 @@ class NextRegimeWidget {
         for (const forecast of records) monthly.set(forecast.issued.slice(0, 7), forecast);
         const history = [...monthly.values()];
         const recent = history.slice(-12);
-        this.container.querySelector("[data-outlook-history]")!.innerHTML = recent.length ? `
-            <span></span><div class="outlook-ticks">${recent.map((forecast, index) => `<span>${index % 2 ? "" : monthFormat.format(new Date(forecast.points[this.lookAhead - 1].date)).slice(0, 3)}</span>`).join("")}</div>
-            <span>Forecast</span><div class="outlook-track">${recent.map(forecast => this.cell(forecast, false)).join("")}</div>
-            <span>Observed</span><div class="outlook-track">${recent.map(forecast => this.cell(forecast, true)).join("")}</div>`
-            : "<span>No saved forecasts in this history yet</span>";
+        this.container.querySelector(".outlook-ticks")!.innerHTML = recent.map((forecast, index) =>
+            `<span>${index % 2 ? "" : monthFormat.format(new Date(forecast.points[this.lookAhead - 1].date)).slice(0, 3)}</span>`).join("");
+        this.container.querySelectorAll<HTMLElement>(".outlook-track").forEach((track, observed) => {
+            if (track.children.length !== recent.length)
+                track.innerHTML = '<button type="button" disabled></button>'.repeat(recent.length);
+            recent.forEach((forecast, index) => {
+                const point = forecast.points[this.lookAhead - 1];
+                const actual = forecast.observed.find(actual => actual.date === point.date);
+                const phase = observed ? actual?.regime : point.regime;
+                const button = track.children[index] as HTMLButtonElement;
+                button.disabled = false;
+                button.dataset.forecast = forecast.id;
+                button.dataset.pending = String(!phase);
+                button.setAttribute("aria-pressed", String(this.selected === forecast.id));
+                button.setAttribute("aria-label", `${forecast.backtest ? "Backtest" : "Issued"} ${forecast.issued}, target ${point.date}: ${phase ?? "pending"}`);
+                button.dataset.tooltip = `${forecast.issued} \u2192 ${point.date}: ${phase ?? "pending"}`;
+                button.style.setProperty("--cell-color", phase ? colors[names.indexOf(phase)] : "transparent");
+                button.style.setProperty("--reveal-delay", `${index * 45}ms`);
+            });
+        });
         const resolved = history.filter(forecast => forecast.observed.some(observed => observed.date === forecast.points[this.lookAhead - 1].date));
         let hits = 0;
         let baseline = 0;
@@ -137,53 +156,13 @@ class NextRegimeWidget {
             baseline += Number(forecast.origin.regime === actual.regime);
             brier += target.probabilities.reduce((sum, probability, index) => sum + (probability - Number(names[index] === actual.regime)) ** 2, 0);
         }
-        this.container.querySelector("[data-outlook-scores]")!.innerHTML = `
-            <div>
-                <span>Phase matched
-                    <button type="button" aria-label="About phase matched" data-tooltip="The model correctly predicted the phase ${hits} times out of ${resolved.length} past forecasts.">
-                        <svg viewBox="0 0 20 20" aria-hidden="true">
-                            <circle cx="10" cy="10" r="7"/>
-                            <path d="M10 10V14"/>
-                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
-                        </svg>
-                    </button>
-                </span>
-                <strong>${hits} / ${resolved.length}</strong>
-            </div>
-            <div>
-                <span>Persistence
-                    <button type="button" aria-label="About persistence" data-tooltip="Always predicting 'the phase stays the same' would get ${baseline} out of ${resolved.length} right. This is the baseline to beat.">
-                        <svg viewBox="0 0 20 20" aria-hidden="true">
-                            <circle cx="10" cy="10" r="7"/>
-                            <path d="M10 10V14"/>
-                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
-                        </svg>
-                    </button>
-                </span>
-                <strong>${baseline} / ${resolved.length}</strong>
-            </div>
-            <div>
-                <span>Probability error
-                    <button type="button" aria-label="About probability error" data-tooltip="Brier score: lower is better, 0 is perfect.">
-                        <svg viewBox="0 0 20 20" aria-hidden="true">
-                            <circle cx="10" cy="10" r="7"/>
-                            <path d="M10 10V14"/>
-                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
-                        </svg>
-                    </button>
-                </span>
-                <strong>${resolved.length ? (brier / resolved.length).toFixed(2) : "—"}</strong>
-            </div>`;
-    }
-
-    private cell(forecast: NonNullable<typeof this.data>["forecasts"][number], observed: boolean) {
-        const point = forecast.points[this.lookAhead - 1];
-        const actual = forecast.observed.find(actual => actual.date === point.date);
-        const phase = observed ? actual?.regime : point.regime;
-        return `<button type="button" data-forecast="${forecast.id}" aria-pressed="${this.selected === forecast.id}"
-            aria-label="${forecast.backtest ? "Backtest" : "Issued"} ${forecast.issued}, target ${point.date}: ${phase ?? "pending"}"
-            data-tooltip="${forecast.issued} → ${point.date}: ${phase ?? "pending"}" data-pending="${!phase}"
-            style="--cell-color:${phase ? colors[names.indexOf(phase)] : "transparent"}"></button>`;
+        this.container.querySelector("[data-outlook-hits]")!.textContent = `${hits} / ${resolved.length}`;
+        this.container.querySelector("[data-outlook-baseline]")!.textContent = `${baseline} / ${resolved.length}`;
+        this.container.querySelector("[data-outlook-error]")!.textContent = resolved.length ? (brier / resolved.length).toFixed(2) : "\u2014";
+        this.container.querySelector<HTMLElement>("[aria-label='About phase matched']")!.dataset.tooltip =
+            `The model correctly predicted the phase ${hits} times out of ${resolved.length} past forecasts.`;
+        this.container.querySelector<HTMLElement>("[aria-label='About persistence']")!.dataset.tooltip =
+            `Always predicting 'the phase stays the same' would get ${baseline} out of ${resolved.length} right. This is the baseline to beat.`;
     }
 
     private explanation(forecast: NonNullable<typeof this.data>["forecasts"][number]) {
