@@ -27,10 +27,25 @@
 [data-macro-regime] {
     font-size: 15px;
     font-weight: 600;
-    text-transform: lowercase;
 }
 [data-macro-date] {
     color: var(--muted);
+}
+.macro-phase {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+.macro-info {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    color: var(--muted);
+}
+.macro-info svg {
+    width: 18px;
+    height: 18px;
 }
 .macro-chart {
     flex: 1;
@@ -73,6 +88,20 @@
 }
 .macro-halo {
     opacity: .16;
+}
+[data-current="true"] .macro-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: macro-radar 2.4s ease-out infinite;
+}
+@keyframes macro-radar {
+    from { transform: scale(.4); opacity: .35; }
+    to { transform: scale(2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-current="true"] .macro-halo {
+        animation: none;
+    }
 }
 .macro-head {
     stroke: light-dark(#fff, #dce8ee);

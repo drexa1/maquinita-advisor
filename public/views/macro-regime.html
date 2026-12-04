@@ -2,11 +2,20 @@
     <header class="widget-heading macro-heading">
         <h2>Macro regime</h2>
         <div class="macro-current">
-            <span data-macro-regime>Loading history</span>
+            <div class="macro-phase">
+                <span data-macro-regime>Loading history</span>
+                <button type="button" class="macro-info" data-macro-info aria-label="About this regime" hidden>
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <circle cx="10" cy="10" r="7"/>
+                        <path d="M10 9V14"/>
+                        <circle cx="10" cy="6.5" r=".7" fill="currentColor" stroke="none"/>
+                    </svg>
+                </button>
+            </div>
             <output data-macro-date></output>
         </div>
     </header>
-    <svg class="macro-chart" viewBox="0 0 600 300" role="img" aria-label="US growth and inflation momentum through time">
+    <svg class="macro-chart" viewBox="0 0 600 300" role="img" aria-label="US growth relative to potential and inflation relative to 2% through time">
         <defs>
             <mask data-macro-mask maskUnits="userSpaceOnUse">
                 <rect data-macro-mask-area width="600" height="300" fill="white"/>

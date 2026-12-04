@@ -54,6 +54,14 @@ declare global {
                 period: string;
                 growth: number;
                 inflation: number;
+                growthBenchmark: number;
+                inflationBenchmark: number;
+                growthSource: string;
+                inflationSource: string;
+                growthDate: string;
+                inflationDate: string;
+                growthRelease: string;
+                inflationRelease: string;
                 x: number;
                 y: number;
                 regime: string;

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
-import { macroRegime } from "../data/macro-regime";
+import { MacroRegime } from "../data/macro-regime";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
@@ -93,7 +93,7 @@ export class IngestionService {
     }
 
     macroRegime() {
-        return macroRegime(this.database);
+        return new MacroRegime(this.database).history();
     }
 
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {

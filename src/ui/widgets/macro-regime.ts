@@ -8,6 +8,19 @@ const regimes: Record<string, string> = {
 };
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const TRAIL_MONTHS = 24;
+const explanations: Record<string, string> = {
+    Goldilocks: "Growth above potential, inflation below 2%. Equities and corporate credit can benefit from earnings growth and contained borrowing costs. Commodities may lag without inflation pressure; cash may lag if rates fall.",
+    Reflation: "Growth above potential, inflation above 2%. Commodities and resource equities can benefit from strong demand and pricing. Long-duration nominal bonds can struggle if inflation drives yields higher; expensive growth stocks are also sensitive to higher discount rates.",
+    Stagflation: "Growth below potential, inflation above 2%. Gold, selected commodities and inflation-linked bonds may offer relative resilience. Weak demand and higher costs can squeeze equities; inflation and rising yields can hurt nominal bonds. Inflation-linked bonds still carry interest-rate risk.",
+    Slowdown: "Growth below potential, inflation below 2%. High-quality government bonds can benefit if interest rates fall; defensive equities may hold up better. Cyclical equities, riskier credit and commodities can struggle as demand and earnings weaken."
+};
+const sourceNames: Record<string, string> = {
+    "us.gdp_nowcast": "Atlanta Fed GDPNow estimate",
+    "us.gdp_growth_monthly": "BBK monthly GDP estimate",
+    "us.gdp_level": "BEA released GDP",
+    "us.pce_nowcast": "Cleveland Fed PCE estimate",
+    "us.pce_index": "BEA released PCE, 3-month annualised"
+};
 
 export default function render(container: HTMLElement) {
     new MacroRegimeWidget(container);
@@ -50,6 +63,8 @@ class MacroRegimeWidget {
             this.play.disabled = this.slider.disabled = points.length === 0;
             if (!points.length) {
                 this.container.querySelector("[data-macro-regime]")!.textContent = "Waiting for macro data";
+                this.container.querySelector<HTMLElement>("[data-macro-info]")!.hidden = true;
+                this.container.dataset.current = "false";
                 return;
             }
             this.cursor = following ? points.length - 1 : Math.max(0, points.findIndex(point => point.date.slice(0, 7) === selected?.slice(0, 7)));
@@ -100,6 +115,13 @@ class MacroRegimeWidget {
         const date = monthFormat.format(new Date(point.date));
         this.container.querySelector("[data-macro-date]")!.textContent = date;
         this.container.querySelector("[data-macro-regime]")!.textContent = point.regime;
+        const info = this.container.querySelector<HTMLButtonElement>("[data-macro-info]")!;
+        info.hidden = false;
+        info.setAttribute("aria-label", `About ${point.regime}`);
+        info.dataset.tooltip = `${explanations[point.regime]} Asset tendencies: State Street Investment Management; effects depend on changes in growth, inflation and rates, not just their levels.`;
+        const reading = this.container.querySelector<HTMLElement>("[data-macro-date]")!;
+        reading.dataset.tooltip = `US assessment as of ${point.date}. Growth ${point.growth.toFixed(2)}% vs potential ${point.growthBenchmark.toFixed(2)}%: ${sourceNames[point.growthSource]}, period ${point.growthDate}, release ${point.growthRelease}. Inflation ${point.inflation.toFixed(2)}% vs ${point.inflationBenchmark}%: ${sourceNames[point.inflationSource]}, period ${point.inflationDate}, release ${point.inflationRelease}. Annualised rates; above/below benchmarks, not acceleration.`;
+        this.container.dataset.current = String(this.cursor >= this.points.length - 1);
         this.slider.value = String(index);
         this.slider.setAttribute("aria-valuetext", `${date}, ${point.regime}`);
     }
@@ -154,6 +176,7 @@ class MacroRegimeWidget {
             return;
         }
         if (this.cursor >= this.points.length - 1) this.cursor = 0;
+        this.container.dataset.current = "false";
         this.started = undefined;
         this.play.setAttribute("aria-pressed", "true");
         this.play.setAttribute("aria-label", "Pause history");
