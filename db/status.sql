@@ -16,4 +16,4 @@ SELECT
 FROM sources s
 LEFT JOIN observations o ON o.source_id = s.id AND o.value IS NOT NULL
 GROUP BY s.id
-ORDER BY released, s.id;
+ORDER BY CASE released WHEN 'quarterly' THEN 1 WHEN 'monthly' THEN 2 WHEN 'daily' THEN 3 END, s.id;

@@ -34,11 +34,11 @@
       "output": "release"
     },
     "files": [
-      "index.html",
-      "pages/**/*",
-      "public/**/*",
       "db/*.sql",
       "dist/**/*",
+      "pages/**/*",
+      "public/**/*",
+      "index.html",
       "package.json"
     ],
     "win": {
