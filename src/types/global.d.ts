@@ -1,3 +1,4 @@
+export type { Window };
 export type WindowAction = "lock" | "minimize" | "maximize" | "close";
 export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
 

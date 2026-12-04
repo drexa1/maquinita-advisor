@@ -58,17 +58,17 @@
     stroke: light-dark(#24374750, #b6d6e050);
 }
 .macro-label {
-    font-size: 15px;
-    letter-spacing: .5px;
+    font-size: 10px;
+    letter-spacing: .2px;
 }
 .macro-axis-label {
     fill: var(--muted);
-    font-size: 16px;
+    font-size: 11px;
 }
 .macro-past {
     fill: none;
     stroke: light-dark(#426673, #a4c6ce);
-    stroke-opacity: .18;
+    stroke-opacity: .1;
     stroke-width: 1.2;
     stroke-linejoin: round;
 }
