@@ -22,7 +22,7 @@ export class NextRegime {
 
     constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()]) {}
 
-    read(model?: string, lookAhead = 1) {
+    read(model?: string, lookAhead = 3) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });
         return this.pending.then(data => {
             const candidates = data.models.map(strategy => {
