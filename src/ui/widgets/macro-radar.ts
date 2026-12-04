@@ -9,10 +9,26 @@ const regimes: Record<string, string> = {
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const TRAIL_MONTHS = 24;
 const explanations: Record<string, string> = {
-    Goldilocks: "Traditionally: rising growth, falling inflation. Expansion paired with cooling prices. Stocks, especially growth, technology and consumer discretionary, often benefit from improving earnings and less pressure from interest rates. Commodities can lag as inflation cools.",
-    Reflation: "Traditionally: rising growth, rising inflation. Strong or accelerating activity with picking-up inflation. Commodities, cyclicals, financials and real assets often benefit from stronger demand and pricing. Fixed income can face pressure if inflation pushes interest rates higher.",
-    Stagflation: "Traditionally: falling growth, rising inflation. Slowing or contracting activity alongside sticky or rising prices. Weak earnings and inflation can hurt both stocks and nominal bonds. Cash, defensive sectors, selected commodities and precious metals may offer relative shelter.",
-    Slowdown: "Traditionally: falling growth, falling inflation. Weakening activity and easing price pressures. High-quality government bonds and long-duration fixed income often benefit as interest rates fall. Cyclicals and commodities tend to lag as demand and earnings weaken."
+    Goldilocks: [
+        "Goldilocks (Rising Growth, Falling Inflation)\nExpansion paired with cooling prices.",
+        "Traditionally works: stocks, especially growth, tech and consumer discretionary, benefit from stronger earnings and easing rate pressure.",
+        "Traditionally struggles: commodities can lag as inflation cools; cash may trail equities when interest rates fall."
+    ].join("\n\n"),
+    Reflation: [
+        "Reflation (Rising Growth, Rising Inflation)\nStrong activity paired with picking-up inflation.",
+        "Traditionally works: commodities, cyclicals and real assets gain from demand and pricing; financials can benefit from wider lending margins.",
+        "Traditionally struggles: fixed income, especially long-duration bonds, loses value when inflation drives interest rates higher."
+    ].join("\n\n"),
+    Stagflation: [
+        "Stagflation (Falling Growth, Rising Inflation)\nSlowing activity alongside sticky or rising prices.",
+        "Traditionally works: cash limits price swings; defensives offer steadier earnings; commodities and precious metals can benefit from inflation shocks.",
+        "Traditionally struggles: stocks face weaker earnings and higher costs; nominal bonds lose purchasing power and can fall if rates rise."
+    ].join("\n\n"),
+    Slowdown: [
+        "Slowdown (Falling Growth, Falling Inflation)\nActivity weakens while price pressures ease.",
+        "Traditionally works: high-quality government bonds, especially longer-duration ones, gain value when interest rates fall.",
+        "Traditionally struggles: cyclicals and commodities face weaker demand; riskier credit suffers when defaults rise."
+    ].join("\n\n")
 };
 const sourceNames: Record<string, string> = {
     "us.gdp_nowcast": "Atlanta Fed GDPNow estimate",

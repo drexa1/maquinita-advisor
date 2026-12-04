@@ -229,6 +229,14 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     line-height: 1.4;
     pointer-events: none;
 }
+.tooltip-details {
+    width: min(440px, calc(100vw - 16px));
+    max-width: none;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-line;
+}
 .visually-hidden {
     position: absolute;
     width: 1px;

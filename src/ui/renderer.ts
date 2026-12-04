@@ -56,11 +56,13 @@ function showTooltip(event: Event) {
     if (!target) return;
     hideTooltip();
     tooltip.textContent = target.dataset.tooltip!;
+    tooltip.classList.toggle("tooltip-details", target.dataset.tooltip!.includes("\n"));
     tooltip.hidden = false;
     target.setAttribute("aria-describedby", tooltip.id);
     const rect = target.getBoundingClientRect();
     tooltip.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - tooltip.offsetWidth - 8))}px`;
-    tooltip.style.top = `${rect.bottom + tooltip.offsetHeight + 14 < innerHeight ? rect.bottom + 6 : rect.top - tooltip.offsetHeight - 6}px`;
+    const top = rect.bottom + tooltip.offsetHeight + 14 < innerHeight ? rect.bottom + 6 : rect.top - tooltip.offsetHeight - 6;
+    tooltip.style.top = `${Math.max(8, Math.min(top, innerHeight - tooltip.offsetHeight - 8))}px`;
 }
 
 function hideTooltip() {
