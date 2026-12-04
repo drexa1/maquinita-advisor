@@ -8,6 +8,7 @@
   "scripts": {
     "db:dev:teardown": "sqlite3 db/db.sqlite \".read db/teardown.sql\"",
     "db:dev:create": "sqlite3 db/db.sqlite \".read db/schema.sql\"",
+    "db:dev:status": "sqlite3 -readonly -header -column db/db.sqlite \".read db/status.sql\"",
 
     "client:build": "tsc && tsc -p tsconfig.renderer.json --noEmit && vite build",
     "client:dev:run": "npm run client:build && electron .",
