@@ -486,7 +486,7 @@ export class IngestionService {
             : source.frequency === "quarterly"
                 ? [from, to].map(date => `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`)
                 : [from.slice(0, 7), to.slice(0, 7)];
-        if (source.provider !== "eurocoin") {
+        if (parameters[source.provider]) {
             url.searchParams.set(parameters[source.provider][0], range[0]);
             url.searchParams.set(parameters[source.provider][1], range[1]);
         }
@@ -508,6 +508,42 @@ export class IngestionService {
         }
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
+        if (source.provider === "cleveland") {
+            const charts = await response.json() as {
+                chart: { subcaption: string };
+                categories: { category: { label: string; vline?: string }[] }[];
+                dataset: { seriesname: string; data: { value: string }[] }[];
+            }[];
+            const now = new Date().toISOString();
+            const latest = new Map<string, { date: string; value: number; status: string }>();
+            this.database.transaction(() => {
+                for (const chart of charts) {
+                    const period = this.observationDate(chart.chart.subcaption.replace(":", "-"));
+                    if (period < from || period > to) continue;
+                    const labels = chart.categories[0].category.filter(label => label.vline !== "true");
+                    const series = chart.dataset.find(series => series.seriesname === decodeURIComponent(url.hash.slice(1)))!;
+                    let year = Number(period.slice(0, 4))
+                        + Math.round((Number(period.slice(5, 7)) - Number(labels[0].label.slice(0, 2))) / 12);
+                    let previousMonth = Number(labels[0].label.slice(0, 2));
+                    for (let index = 0; index < labels.length; index++) {
+                        const month = Number(labels[index].label.slice(0, 2));
+                        if (month < previousMonth) year++;
+                        previousMonth = month;
+                        const vintage = `${year}-${labels[index].label.replace("/", "-")}`;
+                        const text = series.data[index].value;
+                        if (text === "" || vintage > now.slice(0, 10)) continue;
+                        const value = Number(text);
+                        if (!Number.isFinite(value)) throw new Error(`${source.id}: invalid forecast at ${vintage}`);
+                        this.database.save("vintages", {
+                            source_id: source.id, date: period, vintage_date: vintage, vintage_end: null,
+                            value, status: "nowcast", origin: "cleveland", fetched_at: now
+                        }, ["source_id", "date", "vintage_date", "origin"], ["value", "status"]);
+                        latest.set(period, { date: period, value, status: "nowcast" });
+                    }
+                }
+            });
+            return [...latest.values()];
+        }
         if (source.provider === "eurocoin") {
             const html = await response.text();
             for (const [, json] of html.matchAll(/<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi)) {

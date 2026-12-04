@@ -8,6 +8,59 @@ interval_hours = 24
 retry_minutes = 15
 
 [[signal]]
+id = "us.gdp_nowcast"
+region = "US"
+category = "growth"
+name = "Atlanta Fed GDPNow"
+description = "Daily revisions to the Atlanta Fed estimate of current-quarter real GDP growth. Quarter-on-quarter growth at a seasonally adjusted annual rate; estimates are not official GDP releases."
+frequency = "quarterly"
+units = "% q/q, annualised"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GDPNOW"
+vintage_url = "https://alfred.stlouisfed.org/series/downloaddata?seid=GDPNOW"
+from = "2011-07-01"
+available_from = "2011-07-01"
+
+[[signal]]
+id = "us.potential_gdp"
+region = "US"
+category = "growth"
+name = "CBO real potential GDP"
+description = "Congressional Budget Office real potential GDP, including projections known at each vintage. Annual growth in potential output provides the growth benchmark for the macro-regime model."
+frequency = "quarterly"
+units = "billions of chained dollars"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GDPPOT"
+vintage_url = "https://alfred.stlouisfed.org/series/downloaddata?seid=GDPPOT"
+from = "1989-01-01"
+
+[[signal]]
+id = "us.pce_index"
+region = "US"
+category = "inflation"
+name = "PCE price index"
+description = "BEA seasonally adjusted personal consumption expenditures price index. Three-month annualised inflation supplies historical readings when a current-quarter Cleveland Fed nowcast is unavailable."
+frequency = "monthly"
+units = "index"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPI"
+vintage_url = "https://alfred.stlouisfed.org/series/downloaddata?seid=PCEPI"
+from = "1989-01-01"
+
+[[signal]]
+id = "us.pce_nowcast"
+region = "US"
+category = "inflation"
+name = "Cleveland Fed PCE nowcast"
+description = "Published daily estimates of quarterly PCE inflation, seasonally adjusted and annualised. Historical forecast dates come from the Cleveland Fed chart archive; forecasts remain distinct from actual releases."
+frequency = "quarterly"
+units = "% q/q, annualised"
+provider = "cleveland"
+url = "https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_quarter.json#PCE%20Inflation"
+from = "2013-07-01"
+available_from = "2013-07-01"
+
+[[signal]]
 id = "us.gdp_level"
 region = "US"
 category = "growth"
