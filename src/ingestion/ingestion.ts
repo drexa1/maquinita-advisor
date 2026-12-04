@@ -33,6 +33,7 @@ export class IngestionService {
     timer?: ReturnType<typeof setInterval>;
     queue = Promise.resolve<unknown>(undefined);
     busy = false;
+    progress?: (message: string) => void;
 
     constructor(file: string, automatic = true) {
         this.database = new Sql(file);
@@ -145,9 +146,12 @@ export class IngestionService {
         const unavailable = catalogue.filter(series => selected.has(series.id) && series.provider === "unavailable").map(series => series.id);
         const today = new Date().toISOString().slice(0, 10);
         const to = options.to ?? today;
+        const total = selected.size - unavailable.length;
+        let step = 0;
         this.busy = true;
         try {
             for (const source of sources.filter(source => selected.has(source.id))) {
+                step++;
                 if (this.abort.signal.aborted) break;
                 const state = this.database.get("sources", { id: source.id })!;
                 if (!options.force && !options.from && String(state.next_check ?? "") > new Date().toISOString())
@@ -175,15 +179,19 @@ export class IngestionService {
                         from = String(state.history_start);
                 }
                 if (from > to) continue;
+                this.progress?.(`[${step}/${total}] ${source.id}: fetching observations ${from} to ${to}`);
                 try {
                     const series = await this.fetchSeries(source, from, to);
                     this.replace(source.id, series, from, to);
+                    this.progress?.(`  Saved ${series.length} observations`);
                     updated.push(source.id);
                     if (source.vintage_url)
                         await this.fetchVintages(source, options.force);
+                    this.progress?.(`  Done: ${source.id}`);
                 } catch (error) {
                     if (this.abort.signal.aborted) break;
                     failed[source.id] = String(error);
+                    this.progress?.(`  Failed: ${error}`);
                     this.database.update("sources", {
                         last_error: String(error),
                         next_check: new Date(Date.now() + config.schedule.retry_minutes * 60000).toISOString()
@@ -191,10 +199,12 @@ export class IngestionService {
                 }
             }
             for (const series of calculations.filter(series => selected.has(series.id))) {
+                step++;
                 if (this.abort.signal.aborted) break;
                 const state = this.database.get("sources", { id: series.id })!;
                 if (!options.force && !options.from && state.last_success && !series.inputs.some(id => updated.includes(id)))
                     continue;
+                this.progress?.(`[${step}/${total}] ${series.id}: calculating`);
                 const waiting = series.inputs.some(id => {
                     const input = this.database.get("sources", { id })!;
                     const future = catalogue.find(series => series.id === id)!.available_from > to;
@@ -202,12 +212,14 @@ export class IngestionService {
                 });
                 if (waiting) {
                     failed[series.id] = "Waiting for source data";
+                    this.progress?.(`  Waiting for source data: ${series.inputs.join(", ")}`);
                     this.database.update("sources", { last_error: failed[series.id] }, { id: series.id });
                     continue;
                 }
                 const from = options.from ?? String(state.history_start);
                 const points = this.calculate(series).filter(point => point.date >= from && point.date <= to);
                 this.replace(series.id, points, from, to);
+                this.progress?.(`  Saved ${points.length} observations`);
                 updated.push(series.id);
             }
             if (updated.length) for (const listener of this.listeners)
@@ -306,6 +318,7 @@ export class IngestionService {
         const origin = url.hostname === "alfred.stlouisfed.org" ? "alfred" : "ecb";
         const versions = this.database.getAll("vintages", { source_id: source.id, origin });
         if (origin === "alfred") {
+            this.progress?.(`  ${source.id}: reading ALFRED release dates`);
             const form = await (await this.archiveRequest(url)).text();
             const selection = form.match(/<select id="form_selected_vintage_dates"[\s\S]*?<\/select>/)![0];
             const previous = versions.map(point => String(point.vintage_date)).sort().at(-1);
@@ -326,6 +339,7 @@ export class IngestionService {
                 throw new Error(`${source.id}: no archived release dates`);
             rows = [];
             for (let offset = 0; offset < dates.length; offset += ALFRED_BATCH_SIZE) {
+                this.progress?.(`  ${source.id}: archive batch ${Math.floor(offset / ALFRED_BATCH_SIZE) + 1}/${Math.ceil(dates.length / ALFRED_BATCH_SIZE)}`);
                 body.delete("form[selected_vintage_dates][]");
                 for (const date of dates.slice(offset, offset + ALFRED_BATCH_SIZE))
                     body.append("form[selected_vintage_dates][]", date);
@@ -361,6 +375,7 @@ export class IngestionService {
                 periods.push([historyStart, today, since.toISOString().slice(0, 19) + "Z"]);
             }
             for (const [from, to, updatedAfter] of periods) {
+                this.progress?.(`  ${source.id}: ${updatedAfter ? "archive updates" : "archive"} ${from} to ${to}`);
                 if (updatedAfter) url.searchParams.set("updatedAfter", updatedAfter);
                 else url.searchParams.delete("updatedAfter");
                 const range = [from, to].map(date => source.frequency === "daily" ? date
@@ -426,6 +441,7 @@ export class IngestionService {
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
+            this.progress?.(`  Archive HTTP 503: retry ${retry + 1}/2`);
             await response.arrayBuffer();
             if (retry === 1 && url.hostname === "data-api.ecb.europa.eu")
                 url.searchParams.delete("format");
@@ -472,6 +488,7 @@ export class IngestionService {
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
+            this.progress?.(`  ${source.id} HTTP 503: retry ${retry + 1}/2`);
             await response.arrayBuffer();
             if (source.provider === "ecb") {
                 url.searchParams.delete("startPeriod");

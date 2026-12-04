@@ -4,6 +4,8 @@ void collect();
 
 async function collect() {
     const ingestion = new IngestionService("db/db.sqlite", false);
+    ingestion.progress = console.log;
+    console.time("Ingestion");
     try {
         const result = await ingestion.sync({ force: true });
         console.log(result);
@@ -13,5 +15,6 @@ async function collect() {
         process.exitCode = 1;
     } finally {
         await ingestion.close();
+        console.timeEnd("Ingestion");
     }
 }
