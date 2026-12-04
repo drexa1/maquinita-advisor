@@ -15,7 +15,7 @@ export default function render(container: HTMLElement) {
 class NextRegimeWidget {
     private data?: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
     private selected?: string;
-    private lookAhead = 1;
+    private lookAhead = 3;
     private model?: string;
     private request = 0;
 
@@ -71,9 +71,10 @@ class NextRegimeWidget {
             const selector = this.container.querySelector<HTMLSelectElement>("[data-outlook-model]")!;
             selector.innerHTML = `<button type="button"><selectedcontent></selectedcontent></button>`
                 + response.models.map(model => `<option value="${model.id}">${model.name}</option>`).join("");
+            const measurement = document.createElement("canvas").getContext("2d")!;
+            measurement.font = getComputedStyle(selector).font;
+            selector.style.width = `${Math.ceil(Math.max(...response.models.map(model => measurement.measureText(model.name).width))) + 22}px`;
             selector.value = this.model!;
-            const selectedModel = response.models.find(model => model.id === this.model)!;
-            selector.dataset.tooltip = selectedModel.description;
             this.draw();
         } catch (error) {
             console.error("Next regime:", error);
@@ -137,9 +138,24 @@ class NextRegimeWidget {
             brier += target.probabilities.reduce((sum, probability, index) => sum + (probability - Number(names[index] === actual.regime)) ** 2, 0);
         }
         this.container.querySelector("[data-outlook-scores]")!.innerHTML = `
-            <div><span>Phase matched</span><strong>${hits} / ${resolved.length}</strong></div>
-            <div data-tooltip="Predict that the issue-date phase persists"><span>Persistence</span><strong>${baseline} / ${resolved.length}</strong></div>
-            <div data-tooltip="Multiclass Brier score: lower is better; range 0–2"><span>Probability error</span><strong>${resolved.length ? (brier / resolved.length).toFixed(2) : "—"}</strong></div>`;
+            <div>
+                <span>Phase matched
+                    <button type="button" aria-label="About phase matched" data-tooltip="Correct model predictions / completed backtests.">&#9432;</button>
+                </span>
+                <strong>${hits} / ${resolved.length}</strong>
+            </div>
+            <div>
+                <span>Persistence
+                    <button type="button" aria-label="About persistence" data-tooltip="Correct predictions assuming the phase stays unchanged.">&#9432;</button>
+                </span>
+                <strong>${baseline} / ${resolved.length}</strong>
+            </div>
+            <div>
+                <span>Probability error
+                    <button type="button" aria-label="About probability error" data-tooltip="Brier score: lower is better; 0 is perfect.">&#9432;</button>
+                </span>
+                <strong>${resolved.length ? (brier / resolved.length).toFixed(2) : "—"}</strong>
+            </div>`;
     }
 
     private cell(forecast: NonNullable<typeof this.data>["forecasts"][number], observed: boolean) {
@@ -153,12 +169,9 @@ class NextRegimeWidget {
     }
 
     private explanation(forecast: NonNullable<typeof this.data>["forecasts"][number]) {
-        const model = this.data!.models.find(model => model.id === forecast.model)!;
         const point = forecast.points[this.lookAhead - 1];
         if (forecast.matrix) return `
             <div class="outlook-explanation">
-                <strong>${model.name}: monthly transitions</strong>
-                <p>Rows are the current phase; columns are the next month's phase. The highlighted row starts from ${forecast.origin.regime}. Repeated transitions generate the ${this.lookAhead}m forecast.</p>
                 <table>
                     <thead><tr><th scope="col">From / to</th>${names.map(name => `<th scope="col">${name}</th>`).join("")}</tr></thead>
                     <tbody>${forecast.matrix.map((row, index) => `
@@ -166,21 +179,17 @@ class NextRegimeWidget {
                             <th scope="row">${names[index]}</th>${row.map(value => `<td>${percent.format(value)}</td>`).join("")}
                         </tr>`).join("")}</tbody>
                 </table>
-                <p>Historical transition counts are smoothed toward overall phase frequencies. The ${this.lookAhead}m probabilities above come from simulated paths.</p>
             </div>`;
         const labels = ["Baseline", "Growth contribution", "Inflation contribution", "Central forecast"];
         const contributions = [...point.drivers, [point.growthGap, point.inflationGap]];
         const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
         return `
             <div class="outlook-explanation">
-                <strong>${model.name}: ${this.lookAhead}m drivers</strong>
-                <p>${model.description}</p>
                 <table>
                     <thead><tr><th scope="col">Contribution</th><th scope="col">Growth</th><th scope="col">Inflation</th></tr></thead>
                     <tbody>${contributions.map((row, index) => `
                         <tr><th scope="row">${labels[index]}</th>${row.map(value => `<td>${number.format(value)} pp</td>`).join("")}</tr>`).join("")}</tbody>
                 </table>
-                <p>Growth and inflation contributions add to the baseline. They split the central path's change from average inputs, sharing their interaction equally. Values are gaps to the growth and inflation benchmarks, not contributions to phase probability.</p>
             </div>`;
     }
 }

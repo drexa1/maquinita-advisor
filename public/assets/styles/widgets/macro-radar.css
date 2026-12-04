@@ -143,12 +143,6 @@
     stroke-dasharray: 4 4;
     stroke-linejoin: round;
 }
-.macro-predictive-region {
-    fill: light-dark(#8564ad, #c7b1ea);
-    fill-opacity: .035;
-    stroke: light-dark(#8564ad55, #c7b1ea55);
-    stroke-width: .7;
-}
 .macro-forecast-dot {
     fill: light-dark(#8564ad, #c7b1ea);
 }

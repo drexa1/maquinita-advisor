@@ -14,7 +14,7 @@
 }
 .outlook-heading {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     padding-bottom: 8px;
     gap: 8px;
@@ -40,7 +40,8 @@
 }
 .outlook-widget select {
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    justify-content: center;
     min-height: 0;
     appearance: base-select;
     border: 0;
@@ -49,9 +50,9 @@
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1;
-    gap: 8px;
+    gap: 5px;
     white-space: nowrap;
 }
 .outlook-widget select > button {
@@ -91,13 +92,16 @@
 }
 .outlook-widget select::picker-icon {
     color: var(--muted);
+    margin-inline-start: 0;
 }
 [data-outlook-model] {
-    max-width: 150px;
     min-width: 0;
-    flex: 0 1 150px;
+    flex: 0 1 auto;
+    margin-inline: auto;
 }
 .outlook-scroll {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -127,7 +131,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px 16px;
-    margin: 8px 0;
+    margin: auto 0 8px;
 }
 .outlook-probability {
     display: grid;
@@ -211,7 +215,7 @@
     margin: 8px 0;
     align-items: center;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 10px;
 }
 .outlook-track, .outlook-ticks {
     display: flex;
@@ -245,11 +249,22 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-    padding: 8px 0;
+    padding: 8px 0 0;
 }
 .outlook-scores span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     color: var(--muted);
-    font-size: 9px;
+    font-size: 10px;
+}
+.outlook-scores button {
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    flex-shrink: 0;
+    font: inherit;
+    font-size: 11px;
 }
 .outlook-scores strong {
     display: block;
@@ -259,9 +274,6 @@
 }
 .outlook-explanation {
     white-space: normal;
-}
-.outlook-explanation p {
-    margin: 6px 0 10px;
 }
 .outlook-explanation table {
     width: 100%;
@@ -277,7 +289,7 @@
 .outlook-explanation th:first-child {
     text-align: left;
 }
-.outlook-explanation thead, .outlook-explanation p {
+.outlook-explanation thead {
     color: var(--muted);
 }
 .outlook-explanation tr[data-current="true"] {
