@@ -1,4 +1,4 @@
-export abstract class ForecastModel {
+export abstract class Model {
     seed = 1;
     matrix?: number[][];
     abstract readonly id: string;

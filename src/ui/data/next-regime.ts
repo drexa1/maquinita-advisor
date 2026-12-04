@@ -1,9 +1,9 @@
 import {MacroRegime} from "../../types/macro-regime.js";
 import {MacroRadar} from "./macro-radar";
-import {ForecastModel} from "../../models/forecast-model";
-import {RandomForest} from "../../models/random-forest";
-import {MarkovChain} from "../../models/markov-chain";
-import {ReinforcementLearning} from "../../models/reinforcement-learning";
+import {Model} from "../../models/next-regime/model";
+import {RandomForest} from "../../models/next-regime/random-forest";
+import {MarkovChain} from "../../models/next-regime/markov-chain";
+import {ReinforcementLearning} from "../../models/next-regime/reinforcement-learning";
 import {setImmediate as defer} from "node:timers/promises";
 import {createHash} from "node:crypto";
 
@@ -20,7 +20,7 @@ export class NextRegime {
     cache?: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
     pending?: Promise<NonNullable<typeof this.cache>>;
 
-    constructor(private readonly database: Sql, private readonly strategies: ForecastModel[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()]) {}
+    constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()]) {}
 
     read(model?: string) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });

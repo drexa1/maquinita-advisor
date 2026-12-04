@@ -1,6 +1,6 @@
-import { ForecastModel } from "./forecast-model";
+import { Model } from "./model";
 
-export class MarkovChain extends ForecastModel {
+export class MarkovChain extends Model {
     readonly id: string = "markov-4-v1";
     readonly name: string = "Markov chain";
     readonly description: string = "Four observed phases; transition counts shrink towards historical phase frequencies. Paths resample historical observations in each phase.";

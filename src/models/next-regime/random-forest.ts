@@ -1,8 +1,8 @@
-import { ForecastModel } from "./forecast-model";
+import { Model } from "./model";
 
-import type { ForestNode } from "../types/random-forest";
+import type { ForestNode } from "../../types/random-forest";
 
-export class RandomForest extends ForecastModel {
+export class RandomForest extends Model {
     id = "forest-ar-v1";
     name = "Random forest";
     description = "Nonlinear autoregression using growth, inflation and their changes. Block-bootstrap trees and leaf outcomes supply predictive paths.";
