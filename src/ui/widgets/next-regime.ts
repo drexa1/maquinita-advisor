@@ -140,19 +140,37 @@ class NextRegimeWidget {
         this.container.querySelector("[data-outlook-scores]")!.innerHTML = `
             <div>
                 <span>Phase matched
-                    <button type="button" aria-label="About phase matched" data-tooltip="Correct model predictions / completed backtests.">&#9432;</button>
+                    <button type="button" aria-label="About phase matched" data-tooltip="The model correctly predicted the phase ${hits} times out of ${resolved.length} past forecasts.">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M10 10V14"/>
+                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
                 </span>
                 <strong>${hits} / ${resolved.length}</strong>
             </div>
             <div>
                 <span>Persistence
-                    <button type="button" aria-label="About persistence" data-tooltip="Correct predictions assuming the phase stays unchanged.">&#9432;</button>
+                    <button type="button" aria-label="About persistence" data-tooltip="Always predicting 'the phase stays the same' would get ${baseline} out of ${resolved.length} right. This is the baseline to beat.">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M10 10V14"/>
+                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
                 </span>
                 <strong>${baseline} / ${resolved.length}</strong>
             </div>
             <div>
                 <span>Probability error
-                    <button type="button" aria-label="About probability error" data-tooltip="Brier score: lower is better; 0 is perfect.">&#9432;</button>
+                    <button type="button" aria-label="About probability error" data-tooltip="Brier score: lower is better, 0 is perfect.">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M10 10V14"/>
+                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
                 </span>
                 <strong>${resolved.length ? (brier / resolved.length).toFixed(2) : "—"}</strong>
             </div>`;
