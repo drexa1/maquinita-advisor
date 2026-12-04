@@ -73,7 +73,7 @@ These are above/below-benchmark readings, rather than rising/falling momentum.
 - **Stagflation:** growth below trend, inflation above the benchmark.
 - **Slowdown:** growth below trend, inflation below the benchmark.
 
-The recent trail fades with age. The dashed path projects the probable trajectory.
+The recent trail fades with age. The dotted path projects the probable trajectory.
 
 ### Next regime
 

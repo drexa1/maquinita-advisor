@@ -195,13 +195,23 @@ class MacroRadarWidget {
         }
         const { x, y, width, height } = this.plot;
         const future = forecast.points.slice(0, this.lookAhead);
-        const path = [forecast.origin, ...future].map(point => `${x + point.x * width},${y - point.y * height}`).join(" ");
-        drawing.innerHTML = future.map((target, index) => `
-            <circle class="macro-forecast-dot" cx="${x + target.x * width}" cy="${y - target.y * height}" r="2.5"
-                data-tooltip="${target.date}: ${target.regime}, ${Math.round(Math.max(...target.probabilities) * 100)}%"/>
-            ${index === future.length - 1 ? `<text class="macro-forecast-marker" x="${x + target.x * width + 5}" y="${y - target.y * height + 10}">+${index + 1}m</text>` : ""}`
-        ).join("") +`<polyline class="macro-projection" points="${path}"/>
-            <circle class="macro-forecast-dot" cx="${x + forecast.origin.x * width}" cy="${y - forecast.origin.y * height}" r="3"/>`;
+        const positions = [forecast.origin, ...future].map(point => [x + point.x * width, y - point.y * height]);
+        const path = positions.slice(1).map((position, index) => {
+            const start = positions[index];
+            const previous = positions[Math.max(0, index - 1)];
+            const next = positions[Math.min(positions.length - 1, index + 2)];
+            const first = start.map((value, axis) => value + (position[axis] - previous[axis]) / 6);
+            const second = position.map((value, axis) => value - (next[axis] - start[axis]) / 6);
+            return `C${first.join(" ")} ${second.join(" ")} ${position.join(" ")}`;
+        }).join(" ");
+        const end = future.at(-1)!;
+        const [endX, endY] = positions.at(-1)!;
+        drawing.innerHTML = `
+            <path class="macro-projection" d="M${positions[0].join(" ")} ${path}"/>
+            <circle class="macro-forecast-dot" cx="${positions[0][0]}" cy="${positions[0][1]}" r="2"/>
+            <circle class="macro-forecast-dot" cx="${endX}" cy="${endY}" r="2"
+                data-tooltip="${end.date}: ${end.regime}, ${Math.round(Math.max(...end.probabilities) * 100)}%"/>
+            <text class="macro-forecast-marker" x="${endX + 5}" y="${endY + 10}">+${this.lookAhead}m</text>`;
         const target = future.find(target => target.date.slice(0, 7) === point.date.slice(0, 7));
         const actual = target && forecast.observed.find(observed => observed.date === target.date);
         let label = `${forecast.backtest ? "Backtest" : "Forecast"} ${monthFormat.format(new Date(forecast.issued))} · next ${this.lookAhead}m`;
@@ -220,7 +230,7 @@ class MacroRadarWidget {
         }
         const hint = this.container.querySelector<HTMLElement>("[data-macro-forecast-label]")!;
         hint.textContent = label;
-        hint.dataset.tooltip = `Dashed: saved central forecast. Drift compares the observation with the same target month. ${forecast.backtest ? "Reconstructed backtest, not a forecast issued at the time." : `Issued ${forecast.issued}.`} ${forecast.model}.`;
+        hint.dataset.tooltip = `Dotted: saved central forecast. Drift compares the observation with the same target month. ${forecast.backtest ? "Reconstructed backtest, not a forecast issued at the time." : `Issued ${forecast.issued}.`} ${forecast.model}.`;
     }
 
     private resize() {
