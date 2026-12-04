@@ -1,9 +1,7 @@
 <div class="outlook-widget">
     <header class="widget-heading outlook-heading">
-        <div class="outlook-title">
-            <h2>Next regime</h2>
-            <select data-outlook-model aria-label="Forecast model"></select>
-        </div>
+        <h2>Outlook</h2>
+        <select data-outlook-model aria-label="Forecast model"></select>
         <button type="button" class="outlook-current" data-outlook-latest aria-label="Show latest prediction">
             <strong data-outlook-phase>Loading forecasts</strong>
         </button>
@@ -13,14 +11,8 @@
         <p class="outlook-context" data-outlook-transition></p>
         <div class="outlook-history-heading">
             <label>
-                <select data-outlook-horizon aria-label="Forecast horizon">
-                    <option value="1">1m</option>
-                    <option value="2">2m</option>
-                    <option value="3" selected>3m</option>
-                    <option value="4">4m</option>
-                    <option value="5">5m</option>
-                    <option value="6">6m</option>
-                </select>
+                <input type="range" data-outlook-horizon aria-label="Forecast horizon in months" min="1" max="6" step="1" value="3" disabled>
+                <output data-outlook-horizon-label>3m</output>
                 <span>forecast / observed</span>
             </label>
         </div>

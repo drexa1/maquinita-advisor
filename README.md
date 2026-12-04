@@ -11,22 +11,22 @@ Sources and scheduling are configured in `public/config/sources.toml`.
 ### Assets configuration
 Define your assets in `public/config/assets.toml` using the fields and values shown below. Each `[[asset]]` block defines one holding.
 
-| Key | Required | Type | Description |
-| --- | --- | --- | --- |
-| `id` | Required | String | Unique identifier for the holding, such as `"example-1"` |
-| `name` | Required | String | Display name for the asset |
-| `account` | Required | String | Bank, broker, exchange, or account label |
-| `type` | Required | `"CASH"`<br>`"ACC"`<br>`"DIST"`<br>`"CRYPTO"`<br>`"BONDS"`<br>`"STOCK"`<br>`"COMM"`<br>`"PENS"`<br>`"OTHER"` | Cash<br>Accumulating fund<br>Distributing fund<br>Cryptocurrency<br>Bonds<br>Individual stock<br>Commodity<br>Pension or retirement account<br>Anything else |
-| `currency` | Required | Currency code, such as `"EUR"` or `"PLN"` | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations |
-| `value` | Required | Number | Total current value of the holding in `currency` |
-| `symbol` | Optional | String | Ticker or asset symbol |
-| `monthly_contribution` | Optional | Number | Monthly contribution in `currency` such as `100.0` |
-| `units` | Optional | Number | Quantity held, fractional units supported |
-| `price` | Optional | Number | Recorded current price per unit in `price_currency` |
-| `price_currency` | Optional | Currency code, such as `"EUR"` or `"PLN"` | Currency of the per-unit prices, it can differ from the holding's `currency` |
-| `entry_price` | Optional | Number | Recorded purchase price per unit in `price_currency` |
-| `profit` | Optional | Number | Recorded gain or loss in `currency` |
-| `return_percent` | Optional | Number | Recorded percentage return |
+| Key                    | Required | Type                                                                                                         | Description                                                                                                                                                  |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                   | Required | String                                                                                                       | Unique identifier for the holding, such as `"example-1"`                                                                                                     |
+| `name`                 | Required | String                                                                                                       | Display name for the asset                                                                                                                                   |
+| `account`              | Required | String                                                                                                       | Bank, broker, exchange, or account label                                                                                                                     |
+| `type`                 | Required | `"CASH"`<br>`"ACC"`<br>`"DIST"`<br>`"CRYPTO"`<br>`"BONDS"`<br>`"STOCK"`<br>`"COMM"`<br>`"PENS"`<br>`"OTHER"` | Cash<br>Accumulating fund<br>Distributing fund<br>Cryptocurrency<br>Bonds<br>Individual stock<br>Commodity<br>Pension or retirement account<br>Anything else |
+| `currency`             | Required | Currency code, such as `"EUR"` or `"PLN"`                                                                    | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations                                                                    |
+| `value`                | Required | Number                                                                                                       | Total current value of the holding in `currency`                                                                                                             |
+| `symbol`               | Optional | String                                                                                                       | Ticker or asset symbol                                                                                                                                       |
+| `monthly_contribution` | Optional | Number                                                                                                       | Monthly contribution in `currency` such as `100.0`                                                                                                           |
+| `units`                | Optional | Number                                                                                                       | Quantity held, fractional units supported                                                                                                                    |
+| `price`                | Optional | Number                                                                                                       | Recorded current price per unit in `price_currency`                                                                                                          |
+| `price_currency`       | Optional | Currency code, such as `"EUR"` or `"PLN"`                                                                    | Currency of the per-unit prices, it can differ from the holding's `currency`                                                                                 |
+| `entry_price`          | Optional | Number                                                                                                       | Recorded purchase price per unit in `price_currency`                                                                                                         |
+| `profit`               | Optional | Number                                                                                                       | Recorded gain or loss in `currency`                                                                                                                          |
+| `return_percent`       | Optional | Number                                                                                                       | Recorded percentage return                                                                                                                                   |
 
 Example:
 ```toml

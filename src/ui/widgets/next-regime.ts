@@ -20,8 +20,8 @@ class NextRegimeWidget {
     private request = 0;
 
     constructor(private readonly container: HTMLElement) {
-        container.querySelector("[data-outlook-horizon]")!.addEventListener("change", event => {
-            this.horizon = Number((event.target as HTMLSelectElement).value);
+        container.querySelector("[data-outlook-horizon]")!.addEventListener("input", event => {
+            this.horizon = (event.target as HTMLInputElement).valueAsNumber;
             this.draw();
             const forecast = this.data?.forecasts.find(item => item.id === this.selected) ?? this.data?.forecasts.at(-1);
             if (forecast)
@@ -65,9 +65,11 @@ class NextRegimeWidget {
                 : await (await fetch(url)).json() as NonNullable<typeof this.data>;
             if (request !== this.request) return;
             this.data = response;
+            this.container.querySelector<HTMLInputElement>("[data-outlook-horizon]")!.disabled = response.forecasts.length === 0;
             this.model = response.model;
             const selector = this.container.querySelector<HTMLSelectElement>("[data-outlook-model]")!;
-            selector.innerHTML = response.models.map((model, index) => `<option value="${model.id}">${index + 1}. ${model.name}</option>`).join("");
+            selector.innerHTML = `<button type="button"><selectedcontent></selectedcontent></button>`
+                + response.models.map(model => `<option value="${model.id}">${model.name}</option>`).join("");
             selector.value = this.model!;
             const selectedModel = response.models.find(model => model.id === this.model)!;
             selector.dataset.tooltip = `${selectedModel.description}\n\n3m Brier: validation ${selectedModel.validation.brier?.toFixed(2) ?? "?"}; held-out ${selectedModel.test.brier?.toFixed(2) ?? "?"}. Ranking uses earlier 70% of shared closed backtests; final 30% are held out. Validation n=${selectedModel.validation.n}; test n=${selectedModel.test.n}. Lower is better.`;
@@ -90,7 +92,10 @@ class NextRegimeWidget {
         this.container.querySelector<HTMLElement>(".outlook-widget")!.style.setProperty("--outlook-color", colors[phase]);
         this.container.querySelector("[data-outlook-phase]")!.textContent = `${point.regime} · ${percent.format(point.probabilities[phase])}`;
         this.container.querySelector<HTMLElement>("[data-outlook-latest]")!.dataset.tooltip = `${forecast.backtest ? "Reconstructed backtest" : "Issued"} ${forecast.issued}; target ${monthFormat.format(new Date(point.date))}; ${this.horizon} month-ends ahead.\n\n${forecast.model}; ${forecast.training.observations} training pairs. Click to return to the latest prediction.`;
-        this.container.querySelector<HTMLSelectElement>("[data-outlook-horizon]")!.value = String(this.horizon);
+        const horizon = this.container.querySelector<HTMLInputElement>("[data-outlook-horizon]")!;
+        horizon.value = String(this.horizon);
+        horizon.setAttribute("aria-valuetext", `${this.horizon} month${this.horizon === 1 ? "" : "s"}`);
+        this.container.querySelector("[data-outlook-horizon-label]")!.textContent = `${this.horizon}m`;
         this.container.querySelector("[data-outlook-probabilities]")!.innerHTML = names.map((name, index) => `
             <div class="outlook-probability">
                 <span>${name}</span>
@@ -104,9 +109,6 @@ class NextRegimeWidget {
         transition.textContent = forecast.transition
             ? `Possible change: ${monthFormat.format(new Date(forecast.transition.from))}–${monthFormat.format(new Date(forecast.transition.to))} · ${percent.format(forecast.transition.probability)} within 6m`
             : "No phase changes in the simulated 6-month paths";
-        transition.dataset.tooltip = forecast.transition
-            ? `Probability of leaving the issue-date phase at least once within six months, including paths that later return. Among paths that change, the displayed range contains the middle 80% of first exits.`
-            : "This is a finite simulation estimate.";
         this.drawHistory();
     }
 
