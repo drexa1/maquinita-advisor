@@ -358,7 +358,7 @@ export class IngestionService {
             if (latest && !force) {
                 const since = new Date(latest);
                 since.setUTCDate(since.getUTCDate() - 1);
-                periods.push([historyStart, today, since.toISOString()]);
+                periods.push([historyStart, today, since.toISOString().slice(0, 19) + "Z"]);
             }
             for (const [from, to, updatedAfter] of periods) {
                 if (updatedAfter) url.searchParams.set("updatedAfter", updatedAfter);
