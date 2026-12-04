@@ -1,4 +1,5 @@
 import { ForecastModel } from "./forecast-model";
+
 import type { ForestNode } from "../types/random-forest";
 
 export class RandomForest extends ForecastModel {
