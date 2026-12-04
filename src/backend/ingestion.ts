@@ -1,0 +1,348 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { parse } from "smol-toml";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { Repository } from "./repository";
+import type { Source, SourcesConfig } from "../types/sources";
+
+const config: SourcesConfig = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8")) as unknown as SourcesConfig;
+const catalogue: Required<Source>[] = config.series.map(series => ({
+    ...series,
+    provider: series.provider ?? "derived",
+    url: series.url ?? "",
+    from: series.from ?? config.history[series.region],
+    available_from: series.available_from ?? "",
+    inputs: series.inputs ?? [],
+    calculation: series.calculation ?? ""
+}));
+const sources: Required<Source>[] = catalogue.filter(series => !series.calculation && series.provider !== "unavailable");
+const calculations: Required<Source>[] = catalogue.filter(series => series.calculation);
+
+export class IngestionService {
+    database: Repository;
+    listeners = new Set<(sources: string[]) => void>();
+    abort = new AbortController();
+    timer?: ReturnType<typeof setInterval>;
+    queue = Promise.resolve<unknown>(undefined);
+    busy = false;
+
+    constructor(file: string, automatic = true) {
+        this.database = new Repository(file);
+        this.database.transaction(() => {
+            for (const series of catalogue) {
+                const current = this.database.get("sources", { id: series.id });
+                this.database.save("sources", {
+                    id: series.id, name: series.name, region: series.region, category: series.category,
+                    frequency: series.frequency, units: series.units, provider: series.provider, url: series.url,
+                    description: series.description,
+                    history_start: current?.history_start ?? series.from
+                }, ["id"]);
+            }
+        });
+        if (automatic) {
+            this.timer = setInterval(() => {
+                if (!this.busy) void this.sync().catch(error => console.error("Ingestion:", error));
+            }, 60000);
+            void this.sync().catch(error => console.error("Ingestion:", error));
+        }
+    }
+
+    list() {
+        return this.database
+            .getAll("sources")
+            .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    }
+
+    observations(id: string, from = "0001-01-01", to = "9999-12-31") {
+        return this.database
+            .getAll("observations", { source_id: id }, { field: "date", from, to })
+            .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    }
+
+    status() {
+        return {
+            busy: this.busy,
+            sources: this.list()
+        };
+    }
+
+    sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
+        const job = this.queue.then(() => this.run(options));
+        this.queue = job.catch(() => undefined);
+        return job;
+    }
+
+    onChange(listener: (sources: string[]) => void) {
+        this.listeners.add(listener);
+        return () => { this.listeners.delete(listener); };
+    }
+
+    async close() {
+        clearInterval(this.timer);
+        this.abort.abort();
+        await this.queue;
+        this.database.close();
+    }
+
+    serve(request: IncomingMessage, response: ServerResponse) {
+        try {
+            const url = new URL(request.url!);
+            if (url.pathname === "/events") {
+                response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+                response.write(": connected\n\n");
+                const stop = this.onChange(sources => response.write(`data: ${JSON.stringify(sources)}\n\n`));
+                response.on("close", stop);
+                return;
+            }
+            let result;
+            if (url.pathname === "/")
+                result = this.list();
+            else if (url.pathname === "/status")
+                result = this.status();
+            else if (url.pathname.startsWith("/series/"))
+                result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined, url.searchParams.get("to") ?? undefined);
+            else {
+                response.writeHead(404).end();
+                return;
+            }
+            response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+            response.end(JSON.stringify(result));
+        } catch (error) {
+            response.writeHead(500, { "Content-Type": "application/json" });
+            response.end(JSON.stringify({ error: String(error) }));
+        }
+    }
+
+    private async run(options: { series?: string, from?: string, to?: string, force?: boolean }) {
+        const selected = this.dependencies(options.series);
+        const failed: Record<string, string> = {};
+        const updated: string[] = [];
+        const unavailable = catalogue.filter(series => selected.has(series.id) && series.provider === "unavailable").map(series => series.id);
+        const today = new Date().toISOString().slice(0, 10);
+        const to = options.to ?? today;
+        this.busy = true;
+        try {
+            for (const source of sources.filter(source => selected.has(source.id))) {
+                if (this.abort.signal.aborted) break;
+                const state = this.database.get("sources", { id: source.id })!;
+                if (!options.force && !options.from && String(state.next_check ?? "") > new Date().toISOString())
+                    continue;
+                if (source.available_from > to)
+                    continue;
+                let from = options.from ?? String(state.history_start);
+                if (options.from) {
+                    const growth = calculations.filter(series => selected.has(series.id) && series.inputs.includes(source.id));
+                    const months = growth.some(series => series.calculation === "yoy")
+                        ? 12
+                        : growth.some(series => series.calculation === "qoq") ? 3 : 0;
+                    const start = new Date(from);
+                    start.setUTCMonth(start.getUTCMonth() - months);
+                    from = start.toISOString().slice(0, 10);
+                }
+                if (!options.force && !options.from && source.frequency === "daily" && state.last_success) {
+                    const latest = this.observations(source.id).at(-1);
+                    if (latest) {
+                        const overlap = new Date(String(latest.date));
+                        overlap.setUTCDate(overlap.getUTCDate() - 7);
+                        from = overlap.toISOString().slice(0, 10);
+                    }
+                    if (String(state.last_success).slice(0, 7) !== new Date().toISOString().slice(0, 7))
+                        from = String(state.history_start);
+                }
+                if (from > to) continue;
+                try {
+                    this.replace(source.id, await this.fetchSeries(source, from, to), from, to);
+                    updated.push(source.id);
+                } catch (error) {
+                    if (this.abort.signal.aborted) break;
+                    failed[source.id] = String(error);
+                    this.database.update("sources", {
+                        last_error: String(error),
+                        next_check: new Date(Date.now() + config.schedule.retry_minutes * 60000).toISOString()
+                    }, { id: source.id });
+                }
+            }
+            for (const series of calculations.filter(series => selected.has(series.id))) {
+                if (this.abort.signal.aborted) break;
+                const state = this.database.get("sources", { id: series.id })!;
+                if (!options.force && !options.from && state.last_success && !series.inputs.some(id => updated.includes(id)))
+                    continue;
+                const waiting = series.inputs.some(id => {
+                    const input = this.database.get("sources", { id })!;
+                    const future = catalogue.find(series => series.id === id)!.available_from > to;
+                    return !future && (failed[id] || !input.last_success || input.last_error);
+                });
+                if (waiting) {
+                    failed[series.id] = "Waiting for source data";
+                    this.database.update("sources", { last_error: failed[series.id] }, { id: series.id });
+                    continue;
+                }
+                const from = options.from ?? String(state.history_start);
+                const points = this.calculate(series).filter(point => point.date >= from && point.date <= to);
+                this.replace(series.id, points, from, to);
+                updated.push(series.id);
+            }
+            if (updated.length) for (const listener of this.listeners)
+                listener(updated);
+            return { busy: false, updated, failed, unavailable };
+        } finally {
+            this.busy = false;
+        }
+    }
+
+    private dependencies(id?: string) {
+        if (id && !catalogue.some(series => series.id === id))
+            throw new Error(`Unknown series: ${id}`);
+        const selected = new Set(id ? [id] : catalogue.map(series => series.id));
+        for (const key of selected) {
+            for (const input of calculations.find(series => series.id === key)?.inputs ?? []) selected.add(input);
+        }
+        return selected;
+    }
+
+    private calculate(series: Required<Source>) {
+        const inputs = series.inputs.map(id => this.observations(id).filter(point => point.value !== null));
+        const points: { date: string; value: number | null; status: string }[] = [];
+        if (series.calculation === "combine") {
+            const combined = new Map<string, number>();
+            for (const input of inputs) for (const point of input) combined.set(String(point.date), Number(point.value));
+            return [...combined].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value, status: "derived" }));
+        }
+        if (series.calculation === "real") {
+            const policy = new Map<string, number>();
+            for (const point of inputs[0]) policy.set(String(point.date).slice(0, 7), Number(point.value));
+            for (const inflation of inputs[1]) {
+                const rate = policy.get(String(inflation.date).slice(0, 7));
+                if (rate !== undefined)
+                    points.push({ date: String(inflation.date), value: rate - Number(inflation.value), status: "derived" });
+            }
+            return points;
+        }
+        const comparison = new Map(inputs[series.calculation === "difference" ? 1 : 0].map(point => [String(point.date), Number(point.value)]));
+        for (const point of inputs[0]) {
+            const date = String(point.date);
+            const previous = new Date(date);
+            if (series.calculation === "yoy")
+                previous.setUTCFullYear(previous.getUTCFullYear() - 1);
+            if (series.calculation === "qoq")
+                previous.setUTCMonth(previous.getUTCMonth() - 3);
+            const other = comparison.get(previous.toISOString().slice(0, 10));
+            points.push({
+                date,
+                value: other === undefined
+                    ? null : series.calculation === "difference"
+                    ? Number(point.value) - other : (Number(point.value) / other - 1) * 100,
+                status: other === undefined ? "missing input" : "derived"
+            });
+        }
+        return points;
+    }
+
+    private replace(id: string, points: { date: string; value: number | null; status: string }[], from: string, to: string) {
+        const now = new Date().toISOString();
+        const dates = new Set(points.map(point => point.date));
+        const removed = this.observations(id, from, to).filter(point => !dates.has(String(point.date)));
+        this.database.transaction(() => {
+            for (const point of points) {
+                if (point.value !== null && !Number.isFinite(point.value))
+                    throw new Error(`${id}: non-numeric observation at ${point.date}`);
+                this.database.save("observations", { source_id: id, ...point, fetched_at: now }, ["source_id", "date"], ["value", "status"]);
+            }
+            for (const point of removed)
+                this.database.delete("observations", { source_id: id, date: point.date });
+            const current = this.database.get("sources", { id })!;
+            this.database.update("sources", {
+                history_start: from < String(current.history_start) ? from : current.history_start,
+                last_success: now,
+                last_error: null,
+                next_check: to >= now.slice(0, 10) ? new Date(Date.now() + config.schedule.interval_hours * 3600000).toISOString() : current.next_check
+            }, { id });
+        });
+    }
+
+    private async fetchSeries(source: Required<Source>, from: string, to: string) {
+        const url = new URL(source.url);
+        const parameters: Record<string, string[]> = {
+            fred: ["cosd", "coed"], ecb: ["startPeriod", "endPeriod"], eurostat: ["sinceTimePeriod", "untilTimePeriod"]
+        };
+        const range = source.provider === "fred" || source.frequency === "daily"
+            ? [from, to]
+            : source.frequency === "quarterly"
+                ? [from, to].map(date => `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`)
+                : [from.slice(0, 7), to.slice(0, 7)];
+        url.searchParams.set(parameters[source.provider][0], range[0]);
+        url.searchParams.set(parameters[source.provider][1], range[1]);
+        const response = await fetch(url, { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(30000)]) });
+        if (!response.ok)
+            throw new Error(`${source.id}: HTTP ${response.status}`);
+        if (source.provider === "eurostat") {
+            const data = await response.json() as {
+                id: string[];
+                size: number[];
+                dimension: Record<string, { category: { index: Record<string, number> } }>;
+                value: Record<string, number | null>;
+                status?: Record<string, string>;
+                error?: unknown;
+            };
+            if (data.error || data.id.at(-1) !== "time" || data.size.slice(0, -1).some(size => size !== 1))
+                throw new Error(`${source.id}: query must identify exactly one time series`);
+            const dates = Object.entries(data.dimension.time.category.index).sort((a, b) => a[1] - b[1]);
+            return dates.filter(([, index]) => Object.hasOwn(data.value, index)).map(([date, index]) => ({
+                date: this.observationDate(date),
+                value: data.value[index],
+                status: data.status?.[index] ?? ""
+            })).filter(point => point.date >= from && point.date <= to);
+        }
+        const rows = this.parseCsv(await response.text());
+        const header = rows.shift()!;
+        const dateColumn = source.provider === "fred" ? 0 : header.indexOf("TIME_PERIOD");
+        const valueColumn = source.provider === "fred" ? 1 : header.indexOf("OBS_VALUE");
+        const statusColumn = header.indexOf("OBS_STATUS");
+        if (dateColumn < 0 || valueColumn < 0 || (source.provider === "fred" && header[0] !== "observation_date"))
+            throw new Error(`${source.id}: unexpected CSV columns`);
+        return rows.filter(row => row[dateColumn]).map(row => ({
+            date: this.observationDate(row[dateColumn]),
+            value: row[valueColumn] === "" || row[valueColumn] === "." ? null : Number(row[valueColumn]),
+            status: statusColumn < 0 ? "" : row[statusColumn]
+        })).filter(point => point.date >= from && point.date <= to);
+    }
+
+    private observationDate(period: string) {
+        if (/^\d{4}-Q\d$/.test(period)) {
+            const month = (Number(period.at(-1)) - 1) * 3 + 1;
+            return `${period.slice(0, 4)}-${String(month).padStart(2, "0")}-01`;
+        }
+        return period.length === 7 ? `${period}-01` : period;
+    }
+
+    private parseCsv(text: string) {
+        const rows: string[][] = [];
+        let row: string[] = [];
+        let cell = "";
+        let quoted = false;
+        for (let index = 0; index < text.length; index++) {
+            const character = text[index];
+            if (character === '"' && quoted && text[index + 1] === '"') {
+                cell += '"';
+                index++;
+            } else if (character === '"')
+                quoted = !quoted;
+            else if (character === "," && !quoted) {
+                row.push(cell);
+                cell = "";
+            } else if ((character === "\n" || character === "\r") && !quoted) {
+                if (character === "\r" && text[index + 1] === "\n")
+                    index++;
+                row.push(cell);
+                if (row.some(value => value !== ""))
+                    rows.push(row);
+                row = [];
+                cell = "";
+            } else
+                cell += character;
+        }
+        if (cell || row.length)
+            rows.push([...row, cell]);
+        return rows;
+    }
+}
