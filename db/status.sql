@@ -21,5 +21,5 @@ GROUP BY s.id
 ORDER BY
     CASE released WHEN 'quarterly' THEN 1 WHEN 'monthly' THEN 2 WHEN 'daily' THEN 3 END,
     s.category,
-    s.region,
+    CASE s.region WHEN 'US' THEN 1 WHEN 'EU' THEN 2 WHEN 'GLOBAL' THEN 3 END,
     s.id;
