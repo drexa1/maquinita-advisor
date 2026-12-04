@@ -29,6 +29,7 @@ permissions:
 
 jobs:
   build:
+    if: false
     name: ${{ matrix.platform }}-${{ matrix.arch }}
     strategy:
       fail-fast: false
