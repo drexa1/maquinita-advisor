@@ -7,7 +7,7 @@ weight = 40
 visible = 3
 widgets = [
     { id = "explainer", title = "Explainer1", weight = 40 },
-    { id = "macro-regime", title = "Macro regime", weight = 30 },
+    { id = "macro-radar", title = "Macro regime", weight = 30 },
     { id = "explainer", title = "Explainer3", weight = 30 },
     { id = "explainer", title = "Explainer4", weight = 50 },
     { id = "explainer", title = "Explainer5", weight = 50 },

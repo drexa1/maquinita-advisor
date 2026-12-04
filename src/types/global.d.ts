@@ -49,7 +49,7 @@ declare global {
                 vintage_date?: string;
             }[]>;
             onChange(listener: (series: string[]) => void): () => void;
-            macroRegime(): Promise<{
+            macroRadar(): Promise<{
                 date: string;
                 period: string;
                 growth: number;

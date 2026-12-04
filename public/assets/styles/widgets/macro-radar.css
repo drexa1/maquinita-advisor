@@ -79,8 +79,11 @@
     font-size: 11px;
     dominant-baseline: middle;
 }
+.macro-trail {
+    opacity: .5;
+}
 .macro-trail line {
-    stroke-width: 2.4;
+    stroke-width: 1.8;
     stroke-linecap: round;
 }
 .macro-halo, .macro-head {
@@ -90,12 +93,17 @@
     opacity: .16;
 }
 [data-current="true"] .macro-halo {
+    fill: none;
+    stroke: var(--macro-color);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
     transform-box: fill-box;
     transform-origin: center;
-    animation: macro-radar 2.4s ease-out infinite;
+    animation: macro-radar 2.2s ease-out infinite;
 }
 @keyframes macro-radar {
-    from { transform: scale(.4); opacity: .35; }
+    from { transform: scale(.4); opacity: .85; }
+    50% { opacity: .4; }
     to { transform: scale(2); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

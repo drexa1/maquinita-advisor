@@ -9,10 +9,10 @@ const regimes: Record<string, string> = {
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const TRAIL_MONTHS = 24;
 const explanations: Record<string, string> = {
-    Goldilocks: "Growth above potential, inflation below 2%. Equities and corporate credit can benefit from earnings growth and contained borrowing costs. Commodities may lag without inflation pressure; cash may lag if rates fall.",
-    Reflation: "Growth above potential, inflation above 2%. Commodities and resource equities can benefit from strong demand and pricing. Long-duration nominal bonds can struggle if inflation drives yields higher; expensive growth stocks are also sensitive to higher discount rates.",
-    Stagflation: "Growth below potential, inflation above 2%. Gold, selected commodities and inflation-linked bonds may offer relative resilience. Weak demand and higher costs can squeeze equities; inflation and rising yields can hurt nominal bonds. Inflation-linked bonds still carry interest-rate risk.",
-    Slowdown: "Growth below potential, inflation below 2%. High-quality government bonds can benefit if interest rates fall; defensive equities may hold up better. Cyclical equities, riskier credit and commodities can struggle as demand and earnings weaken."
+    Goldilocks: "Traditionally: rising growth, falling inflation. Expansion paired with cooling prices. Stocks, especially growth, technology and consumer discretionary, often benefit from improving earnings and less pressure from interest rates. Commodities can lag as inflation cools.",
+    Reflation: "Traditionally: rising growth, rising inflation. Strong or accelerating activity with picking-up inflation. Commodities, cyclicals, financials and real assets often benefit from stronger demand and pricing. Fixed income can face pressure if inflation pushes interest rates higher.",
+    Stagflation: "Traditionally: falling growth, rising inflation. Slowing or contracting activity alongside sticky or rising prices. Weak earnings and inflation can hurt both stocks and nominal bonds. Cash, defensive sectors, selected commodities and precious metals may offer relative shelter.",
+    Slowdown: "Traditionally: falling growth, falling inflation. Weakening activity and easing price pressures. High-quality government bonds and long-duration fixed income often benefit as interest rates fall. Cyclicals and commodities tend to lag as demand and earnings weaken."
 };
 const sourceNames: Record<string, string> = {
     "us.gdp_nowcast": "Atlanta Fed GDPNow estimate",
@@ -23,11 +23,11 @@ const sourceNames: Record<string, string> = {
 };
 
 export default function render(container: HTMLElement) {
-    new MacroRegimeWidget(container);
+    new MacroRadarWidget(container);
 }
 
-class MacroRegimeWidget {
-    private points: Awaited<ReturnType<Window["metrics"]["macroRegime"]>> = [];
+class MacroRadarWidget {
+    private points: Awaited<ReturnType<Window["metrics"]["macroRadar"]>> = [];
     private cursor = 0;
     private frame = 0;
     private started: number | undefined;
@@ -56,8 +56,8 @@ class MacroRegimeWidget {
         try {
             const following = !this.points.length || this.cursor >= this.points.length - 1;
             const selected = this.points[Math.floor(this.cursor)]?.date;
-            const points = window.metrics ? await window.metrics.macroRegime()
-                : await (await fetch(new URL("./api/metrics/macro-regime", document.baseURI))).json() as typeof this.points;
+            const points = window.metrics ? await window.metrics.macroRadar()
+                : await (await fetch(new URL("./api/metrics/macro-radar", document.baseURI))).json() as typeof this.points;
             this.pause();
             this.points = points;
             this.play.disabled = this.slider.disabled = points.length === 0;
@@ -118,7 +118,7 @@ class MacroRegimeWidget {
         const info = this.container.querySelector<HTMLButtonElement>("[data-macro-info]")!;
         info.hidden = false;
         info.setAttribute("aria-label", `About ${point.regime}`);
-        info.dataset.tooltip = `${explanations[point.regime]} Asset tendencies: State Street Investment Management; effects depend on changes in growth, inflation and rates, not just their levels.`;
+        info.dataset.tooltip = explanations[point.regime];
         const reading = this.container.querySelector<HTMLElement>("[data-macro-date]")!;
         reading.dataset.tooltip = `US assessment as of ${point.date}. Growth ${point.growth.toFixed(2)}% vs potential ${point.growthBenchmark.toFixed(2)}%: ${sourceNames[point.growthSource]}, period ${point.growthDate}, release ${point.growthRelease}. Inflation ${point.inflation.toFixed(2)}% vs ${point.inflationBenchmark}%: ${sourceNames[point.inflationSource]}, period ${point.inflationDate}, release ${point.inflationRelease}. Annualised rates; above/below benchmarks, not acceleration.`;
         this.container.dataset.current = String(this.cursor >= this.points.length - 1);

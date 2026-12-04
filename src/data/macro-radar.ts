@@ -2,7 +2,7 @@ import type { Sql } from "../repository/sql";
 
 const INFLATION_BENCHMARK = 2;
 
-export class MacroRegime {
+export class MacroRadar {
     constructor(private readonly database: Sql) {}
 
     history() {

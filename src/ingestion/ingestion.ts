@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
-import { MacroRegime } from "../data/macro-regime";
+import { MacroRadar } from "../data/macro-radar";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
@@ -92,8 +92,8 @@ export class IngestionService {
         };
     }
 
-    macroRegime() {
-        return new MacroRegime(this.database).history();
+    macroRadar() {
+        return new MacroRadar(this.database).history();
     }
 
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
@@ -129,8 +129,8 @@ export class IngestionService {
                 result = this.list();
             else if (url.pathname === "/status")
                 result = this.status();
-            else if (url.pathname === "/macro-regime")
-                result = this.macroRegime();
+            else if (url.pathname === "/macro-radar")
+                result = this.macroRadar();
             else if (url.pathname.startsWith("/series/"))
                 result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);
