@@ -333,14 +333,3 @@ frequency = "monthly"
 units = "percentage points"
 inputs = [ "ea.policy_rate", "ea.headline_cpi" ]
 calculation = "real"
-
-[[series]]
-id = "us.esi"
-region = "US"
-category = "growth"
-name = "Economic Sentiment Indicator"
-description = "The European Commission ESI has no US series. This entry records the unavailable metric without substituting a different indicator."
-frequency = "monthly"
-units = "index"
-provider = "unavailable"
-url = ""

@@ -1,13 +1,18 @@
 SELECT
-    id,
+    s.id,
     CASE
         WHEN provider = 'unavailable' THEN 'unavailable'
         WHEN last_error IS NOT NULL THEN 'error'
         WHEN last_success IS NULL THEN 'pending'
         ELSE 'ready'
     END AS status,
+    count(o.value) AS observations,
+    min(o.date) AS earliest_date,
+    max(o.date) AS latest_date,
     datetime(last_success, 'localtime') AS updated_local,
     datetime(next_check, 'localtime') AS next_check_local,
     last_error
-FROM sources
-ORDER BY id;
+FROM sources s
+LEFT JOIN observations o ON o.source_id = s.id AND o.value IS NOT NULL
+GROUP BY s.id
+ORDER BY s.id;
