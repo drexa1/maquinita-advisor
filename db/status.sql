@@ -1,5 +1,6 @@
 SELECT
     s.id,
+    s.region,
     s.frequency AS released,
     CASE
         WHEN provider = 'unavailable' THEN 'unavailable'
