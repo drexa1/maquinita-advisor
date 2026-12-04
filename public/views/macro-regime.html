@@ -1,31 +1,36 @@
 <div class="macro-widget">
     <header class="widget-heading macro-heading">
-        <div>
-            <h2>Macro regime</h2>
-            <span class="macro-caption">US · growth × inflation momentum</span>
-        </div>
+        <h2>Macro regime</h2>
         <div class="macro-current">
             <output data-macro-date></output>
             <span data-macro-regime>Loading history</span>
         </div>
     </header>
     <svg class="macro-chart" viewBox="0 0 600 300" role="img" aria-label="US growth and inflation momentum through time">
+        <defs>
+            <mask data-macro-mask maskUnits="userSpaceOnUse">
+                <rect data-macro-mask-area width="600" height="300" fill="white"/>
+                <g data-macro-label-gaps fill="black"></g>
+            </mask>
+        </defs>
         <rect class="macro-quadrant macro-stagflation" x="46" y="16" width="269" height="123" rx="4"/>
         <rect class="macro-quadrant macro-reflation" x="315" y="16" width="269" height="123" rx="4"/>
         <rect class="macro-quadrant macro-slowdown" x="46" y="139" width="269" height="123" rx="4"/>
         <rect class="macro-quadrant macro-goldilocks" x="315" y="139" width="269" height="123" rx="4"/>
         <path class="macro-grid" d="M180.5 16V262M449.5 16V262M46 77.5H584M46 200.5H584"/>
         <path class="macro-axes" d="M315 16V262M46 139H584"/>
+        <g data-macro-drawing>
+            <path class="macro-past" data-macro-past/>
+            <g class="macro-trail" data-macro-trail></g>
+            <circle class="macro-halo" data-macro-halo r="12"/>
+            <circle class="macro-head" data-macro-head r="4"/>
+        </g>
         <text class="macro-label macro-stagflation" x="58" y="38">STAGFLATION</text>
         <text class="macro-label macro-reflation" x="572" y="38" text-anchor="end">REFLATION</text>
         <text class="macro-label macro-slowdown" x="58" y="250">SLOWDOWN</text>
         <text class="macro-label macro-goldilocks" x="572" y="250" text-anchor="end">GOLDILOCKS</text>
-        <path class="macro-past" data-macro-past/>
-        <g class="macro-trail" data-macro-trail></g>
-        <circle class="macro-halo" data-macro-halo r="12"/>
-        <circle class="macro-head" data-macro-head r="4"/>
-        <text class="macro-axis-label" x="315" y="290" text-anchor="middle">Growth momentum →</text>
-        <text class="macro-axis-label" transform="translate(16 139) rotate(-90)" text-anchor="middle">Inflation momentum →</text>
+        <text class="macro-axis-label" x="315" y="290" text-anchor="middle">Growth</text>
+        <text class="macro-axis-label" transform="translate(16 139) rotate(-90)" text-anchor="middle">Inflation</text>
     </svg>
     <div class="macro-controls">
         <button type="button" data-macro-play aria-label="Play history" aria-pressed="false" data-tooltip="Play history" disabled>
@@ -41,15 +46,5 @@
             </div>
             <div class="macro-years" data-macro-years aria-hidden="true"></div>
         </div>
-    </div>
-    <div class="macro-meta">
-        <span data-macro-period></span>
-        <button
-            type="button"
-            class="macro-method"
-            aria-label="How the regime is calculated"
-            data-tooltip="US industrial production and headline/core CPI. Momentum compares the latest three months of annual growth with the previous three. Scaled using the trailing 60 assessments; a 0.1 hysteresis band stabilizes labels. Each point uses vintages available by that date.">
-            ⓘ
-        </button>
     </div>
 </div>

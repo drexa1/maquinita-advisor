@@ -15,15 +15,9 @@
     gap: 8px;
     padding-bottom: 4px;
 }
-.macro-caption, .macro-current, .macro-meta {
+.macro-current {
     color: var(--muted);
     font-size: 11px;
-}
-.macro-caption {
-    display: block;
-    margin-top: 3px;
-}
-.macro-current {
     flex-shrink: 0;
     display: grid;
     gap: 3px;
@@ -64,6 +58,7 @@
 .macro-axis-label {
     fill: var(--muted);
     font-size: 11px;
+    dominant-baseline: middle;
 }
 .macro-past {
     fill: none;
@@ -168,17 +163,4 @@
 }
 [data-macro-play][aria-pressed="true"] .macro-pause-icon {
     display: initial;
-}
-.macro-meta {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 18px;
-    padding: 0 5px;
-}
-.macro-method {
-    width: 20px;
-    height: 20px;
-    font-size: 13px;
 }

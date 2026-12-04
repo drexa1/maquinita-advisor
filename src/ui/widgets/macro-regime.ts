@@ -24,18 +24,17 @@ class MacroRegimeWidget {
     constructor(private readonly container: HTMLElement) {
         this.slider = container.querySelector("[data-macro-time]")!;
         this.play = container.querySelector("[data-macro-play]")!;
-        this.slider.addEventListener("input", this.seek.bind(this));
-        this.play.addEventListener("click", this.toggle.bind(this));
-        new ResizeObserver(this.resize.bind(this)).observe(container.querySelector(".macro-chart")!);
-        if (window.metrics) window.metrics.onChange(this.changed.bind(this));
+        this.slider.addEventListener("input", () => this.seek());
+        this.play.addEventListener("click", () => this.toggle());
+        const mask = container.querySelector("[data-macro-mask]")!;
+        mask.id = `macro-mask-${crypto.randomUUID()}`;
+        container.querySelector("[data-macro-drawing]")!.setAttribute("mask", `url(#${mask.id})`);
+        new ResizeObserver(() => this.resize()).observe(container.querySelector(".macro-chart")!);
+        if (window.metrics) window.metrics.onChange(() => { void this.load(); });
         else {
             const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
-            events.onmessage = this.changed.bind(this);
+            events.onmessage = () => { void this.load(); };
         }
-        void this.load();
-    }
-
-    private changed() {
         void this.load();
     }
 
@@ -98,7 +97,6 @@ class MacroRegimeWidget {
         const date = monthFormat.format(new Date(point.date));
         this.container.querySelector("[data-macro-date]")!.textContent = date;
         this.container.querySelector("[data-macro-regime]")!.textContent = point.regime;
-        this.container.querySelector("[data-macro-period]")!.textContent = `Data: ${monthFormat.format(new Date(point.period))}`;
         this.slider.value = String(index);
         this.slider.setAttribute("aria-valuetext", `${date}, ${point.regime}`);
     }
@@ -125,13 +123,18 @@ class MacroRegimeWidget {
             label.setAttribute("x", String(index % 2 ? right - 6 : left + 6));
             label.setAttribute("y", String(index < 2 ? top + 14 : bottom - 6));
         });
+        const mask = chart.querySelector("[data-macro-mask-area]")!;
+        mask.setAttribute("width", String(width));
+        mask.setAttribute("height", String(height));
+        chart.querySelector("[data-macro-label-gaps]")!.innerHTML = [...chart.querySelectorAll<SVGTextElement>(".macro-label")].map(label => {
+            const box = label.getBBox();
+            return `<rect x="${box.x - 4}" y="${box.y - 3}" width="${box.width + 8}" height="${box.height + 6}"/>`;
+        }).join("");
         chart.querySelector(".macro-axes")!.setAttribute("d", `M${x} ${top}V${bottom}M${left} ${y}H${right}`);
         chart.querySelector(".macro-grid")!.setAttribute("d", `M${(left + x) / 2} ${top}V${bottom}M${(right + x) / 2} ${top}V${bottom}M${left} ${(top + y) / 2}H${right}M${left} ${(bottom + y) / 2}H${right}`);
         const labels = chart.querySelectorAll(".macro-axis-label");
-        labels[0].textContent = height < 140 ? "Growth →" : "Growth momentum →";
-        labels[1].textContent = height < 140 ? "Inflation →" : "Inflation momentum →";
         labels[0].setAttribute("x", String(x));
-        labels[0].setAttribute("y", String(height - 4));
+        labels[0].setAttribute("y", String(height - 8));
         labels[1].setAttribute("transform", `translate(12 ${y}) rotate(-90)`);
         if (this.points.length) this.draw();
     }
@@ -152,14 +155,14 @@ class MacroRegimeWidget {
         this.play.setAttribute("aria-pressed", "true");
         this.play.setAttribute("aria-label", "Pause history");
         this.play.dataset.tooltip = "Pause history";
-        this.frame = requestAnimationFrame(this.animate.bind(this));
+        this.frame = requestAnimationFrame(now => this.animate(now));
     }
 
     private animate(now: number) {
         this.started ??= now - this.cursor * 120;
         this.cursor = Math.min(this.points.length - 1, (now - this.started) / 120);
         this.draw();
-        if (this.cursor < this.points.length - 1) this.frame = requestAnimationFrame(this.animate.bind(this));
+        if (this.cursor < this.points.length - 1) this.frame = requestAnimationFrame(now => this.animate(now));
         else this.pause();
     }
 
