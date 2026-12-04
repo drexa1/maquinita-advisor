@@ -112,7 +112,7 @@ provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO"
 
 [[series]]
-id = "ea.gdp_growth"
+id = "eu.gdp_growth"
 region = "EU"
 category = "growth"
 name = "Real GDP growth"
@@ -123,7 +123,7 @@ provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/namq_10_gdp?geo=EA21&na_item=B1GQ&s_adj=SCA&unit=CLV_PCH_PRE&freq=Q"
 
 [[series]]
-id = "ea.industrial_production"
+id = "eu.industrial_production"
 region = "EU"
 category = "growth"
 name = "Industrial production"
@@ -134,7 +134,7 @@ provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?geo=EA21&nace_r2=B-D&s_adj=SCA&unit=I21&indic_bt=PRD&freq=M"
 
 [[series]]
-id = "ea.esi"
+id = "eu.esi"
 region = "EU"
 category = "growth"
 name = "Economic Sentiment Indicator"
@@ -145,7 +145,7 @@ provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?geo=EA21&indic=BS-ESI-I&s_adj=SA&freq=M"
 
 [[series]]
-id = "ea.unemployment"
+id = "eu.unemployment"
 region = "EU"
 category = "growth"
 name = "Unemployment rate"
@@ -156,7 +156,7 @@ provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=EA21&age=TOTAL&sex=T&s_adj=SA&unit=PC_ACT&freq=M"
 
 [[series]]
-id = "ea.headline_cpi"
+id = "eu.headline_cpi"
 region = "EU"
 category = "inflation"
 name = "Headline HICP inflation"
@@ -167,7 +167,7 @@ provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.000000.4D0.ANR?format=csvdata"
 
 [[series]]
-id = "ea.core_cpi"
+id = "eu.core_cpi"
 region = "EU"
 category = "inflation"
 name = "Core HICP inflation"
@@ -178,7 +178,7 @@ provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.XEF000.4D0.ANR?format=csvdata"
 
 [[series]]
-id = "ea.policy_rate"
+id = "eu.policy_rate"
 region = "EU"
 category = "rates-policy"
 name = "ECB deposit facility rate"
@@ -189,7 +189,7 @@ provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ECBDFR"
 
 [[series]]
-id = "ea.yield_10y"
+id = "eu.yield_10y"
 region = "EU"
 category = "rates-policy"
 name = "AAA government 10-year spot yield"
@@ -201,7 +201,7 @@ url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.
 available_from = "2004-09-06"
 
 [[series]]
-id = "ea.yield_3m"
+id = "eu.yield_3m"
 region = "EU"
 category = "rates-policy"
 name = "AAA government 3-month spot yield"
@@ -213,7 +213,7 @@ url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.
 available_from = "2004-09-06"
 
 [[series]]
-id = "ea.yield_10y_monthly"
+id = "eu.yield_10y_monthly"
 region = "EU"
 category = "rates-policy"
 name = "10-year government benchmark yield"
@@ -224,7 +224,7 @@ provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.4F.BB.U2_10Y.YLD?format=csvdata"
 
 [[series]]
-id = "ea.euribor_3m"
+id = "eu.euribor_3m"
 region = "EU"
 category = "rates-policy"
 name = "3-month Euribor"
@@ -301,7 +301,7 @@ inputs = [ "us.policy_rate", "us.headline_cpi" ]
 calculation = "real"
 
 [[series]]
-id = "ea.yield_curve"
+id = "eu.yield_curve"
 region = "EU"
 category = "rates-policy"
 name = "AAA government 10-year minus 3-month spot yield"
@@ -309,27 +309,50 @@ description = "Daily AAA euro-area government 10-year minus 3-month spot yield, 
 available_from = "2004-09-06"
 frequency = "daily"
 units = "percentage points"
-inputs = [ "ea.yield_10y", "ea.yield_3m" ]
+inputs = [ "eu.yield_10y", "eu.yield_3m" ]
 calculation = "difference"
 
 [[series]]
-id = "ea.yield_curve_monthly"
+id = "eu.yield_curve_monthly"
 region = "EU"
 category = "rates-policy"
 name = "Government 10-year yield minus 3-month Euribor"
 description = "Monthly government 10-year benchmark yield minus 3-month interbank Euribor, in percentage points. Separate from the daily AAA sovereign curve."
 frequency = "monthly"
 units = "percentage points"
-inputs = [ "ea.yield_10y_monthly", "ea.euribor_3m" ]
+inputs = [ "eu.yield_10y_monthly", "eu.euribor_3m" ]
 calculation = "difference"
 
 [[series]]
-id = "ea.real_policy_rate"
+id = "eu.real_policy_rate"
 region = "EU"
 category = "rates-policy"
 name = "Real policy rate (ex-post proxy)"
 description = "Ex-post proxy: month-end ECB deposit facility rate minus that month's headline HICP annual inflation; not an expected real rate."
 frequency = "monthly"
 units = "percentage points"
-inputs = [ "ea.policy_rate", "ea.headline_cpi" ]
+inputs = [ "eu.policy_rate", "eu.headline_cpi" ]
 calculation = "real"
+
+[[series]]
+id = "us.gdp_growth_monthly"
+region = "US"
+category = "growth"
+name = "Monthly GDP growth estimate (BBK)"
+description = "Brave-Butters-Kelley model estimate of monthly real US GDP growth, seasonally adjusted and annualised. Published values are distinct from official quarterly GDP and euro-area underlying quarterly growth estimates."
+frequency = "monthly"
+units = "% m/m, annualised"
+provider = "fred"
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BBKMGDP"
+
+[[series]]
+id = "eu.gdp_growth_monthly"
+region = "EU"
+category = "growth"
+name = "Monthly GDP growth estimate (Eurocoin)"
+description = "Bank of Italy and CEPR Eurocoin, republished by Eurostat. Monthly estimate of underlying euro-area quarterly GDP growth, excluding short-term volatility; not month-on-month GDP growth. History begins in 2000."
+frequency = "monthly"
+units = "% q/q, underlying growth estimate"
+provider = "eurocoin"
+url = "https://ec.europa.eu/eurostat/cache/statistics_explained/eurostatistics/visualisation.html"
+available_from = "2000-01-01"
