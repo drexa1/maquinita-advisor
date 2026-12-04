@@ -7,8 +7,9 @@ import { Repository } from "../sql/repository";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
 
-const config: SourcesConfig = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8")) as unknown as SourcesConfig;
-const catalogue: Required<Source>[] = config.series.map(series => ({
+const { signal, ...settings } = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8"));
+const config: SourcesConfig = { ...settings, signals: signal } as unknown as SourcesConfig;
+const catalogue: Required<Source>[] = config.signals.map(series => ({
     ...series,
     provider: series.provider ?? "derived",
     url: series.url ?? "",
@@ -276,13 +277,17 @@ export class IngestionService {
             url.searchParams.set(parameters[source.provider][0], range[0]);
             url.searchParams.set(parameters[source.provider][1], range[1]);
         }
-        const request = { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(30000)]) };
+        const request = {
+            headers: source.provider === "ecb" ? { Accept: "text/csv" } : undefined,
+            signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
+        };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
-            await response.body?.cancel();
+            await response.arrayBuffer();
             if (source.provider === "ecb") {
                 url.searchParams.delete("startPeriod");
                 url.searchParams.delete("endPeriod");
+                if (retry === 1) url.searchParams.delete("format");
             }
             await delay((retry + 1) * 2000, undefined, { signal: request.signal });
             response = await fetch(url, request);

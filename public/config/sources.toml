@@ -7,7 +7,7 @@ GLOBAL = "2000-01-01"
 interval_hours = 24
 retry_minutes = 15
 
-[[series]]
+[[signal]]
 id = "us.gdp_level"
 region = "US"
 category = "growth"
@@ -19,7 +19,7 @@ provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GDPC1"
 from = "1989-01-01"
 
-[[series]]
+[[signal]]
 id = "us.industrial_production"
 region = "US"
 category = "growth"
@@ -30,7 +30,7 @@ units = "index"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=INDPRO"
 
-[[series]]
+[[signal]]
 id = "us.unemployment"
 region = "US"
 category = "growth"
@@ -41,7 +41,7 @@ units = "%"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=UNRATE"
 
-[[series]]
+[[signal]]
 id = "us.headline_cpi_index"
 region = "US"
 category = "inflation"
@@ -53,7 +53,7 @@ provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCNS"
 from = "1989-01-01"
 
-[[series]]
+[[signal]]
 id = "us.core_cpi_index"
 region = "US"
 category = "inflation"
@@ -65,7 +65,7 @@ provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPILFENS"
 from = "1989-01-01"
 
-[[series]]
+[[signal]]
 id = "us.policy_target"
 region = "US"
 category = "rates-policy"
@@ -76,7 +76,7 @@ units = "%"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTAR"
 
-[[series]]
+[[signal]]
 id = "us.policy_upper"
 region = "US"
 category = "rates-policy"
@@ -89,7 +89,7 @@ url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFEDTARU"
 from = "2008-12-16"
 available_from = "2008-12-16"
 
-[[series]]
+[[signal]]
 id = "us.yield_10y"
 region = "US"
 category = "rates-policy"
@@ -100,7 +100,7 @@ units = "%"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
 
-[[series]]
+[[signal]]
 id = "us.yield_3m"
 region = "US"
 category = "rates-policy"
@@ -111,7 +111,7 @@ units = "%"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO"
 
-[[series]]
+[[signal]]
 id = "eu.gdp_growth"
 region = "EU"
 category = "growth"
@@ -122,7 +122,7 @@ units = "% q/q, not annualised"
 provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/namq_10_gdp?geo=EA21&na_item=B1GQ&s_adj=SCA&unit=CLV_PCH_PRE&freq=Q"
 
-[[series]]
+[[signal]]
 id = "eu.industrial_production"
 region = "EU"
 category = "growth"
@@ -133,7 +133,7 @@ units = "2021=100"
 provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_inpr_m?geo=EA21&nace_r2=B-D&s_adj=SCA&unit=I21&indic_bt=PRD&freq=M"
 
-[[series]]
+[[signal]]
 id = "eu.esi"
 region = "EU"
 category = "growth"
@@ -144,7 +144,7 @@ units = "long-term average=100"
 provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?geo=EA21&indic=BS-ESI-I&s_adj=SA&freq=M"
 
-[[series]]
+[[signal]]
 id = "eu.unemployment"
 region = "EU"
 category = "growth"
@@ -155,7 +155,7 @@ units = "%"
 provider = "eurostat"
 url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=EA21&age=TOTAL&sex=T&s_adj=SA&unit=PC_ACT&freq=M"
 
-[[series]]
+[[signal]]
 id = "eu.headline_cpi"
 region = "EU"
 category = "inflation"
@@ -166,7 +166,7 @@ units = "% y/y"
 provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.000000.4D0.ANR?format=csvdata"
 
-[[series]]
+[[signal]]
 id = "eu.core_cpi"
 region = "EU"
 category = "inflation"
@@ -177,7 +177,7 @@ units = "% y/y"
 provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.XEF000.4D0.ANR?format=csvdata"
 
-[[series]]
+[[signal]]
 id = "eu.policy_rate"
 region = "EU"
 category = "rates-policy"
@@ -188,7 +188,7 @@ units = "%"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ECBDFR"
 
-[[series]]
+[[signal]]
 id = "eu.yield_10y"
 region = "EU"
 category = "rates-policy"
@@ -200,7 +200,7 @@ provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?format=csvdata"
 available_from = "2004-09-06"
 
-[[series]]
+[[signal]]
 id = "eu.yield_3m"
 region = "EU"
 category = "rates-policy"
@@ -212,7 +212,7 @@ provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3M?format=csvdata"
 available_from = "2004-09-06"
 
-[[series]]
+[[signal]]
 id = "eu.yield_10y_monthly"
 region = "EU"
 category = "rates-policy"
@@ -223,7 +223,7 @@ units = "%"
 provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.4F.BB.U2_10Y.YLD?format=csvdata"
 
-[[series]]
+[[signal]]
 id = "eu.euribor_3m"
 region = "EU"
 category = "rates-policy"
@@ -234,7 +234,7 @@ units = "%"
 provider = "ecb"
 url = "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA?format=csvdata"
 
-[[series]]
+[[signal]]
 id = "us.gdp_growth"
 region = "US"
 category = "growth"
@@ -245,7 +245,7 @@ units = "% q/q, not annualised"
 inputs = [ "us.gdp_level" ]
 calculation = "qoq"
 
-[[series]]
+[[signal]]
 id = "us.headline_cpi"
 region = "US"
 category = "inflation"
@@ -256,7 +256,7 @@ units = "% y/y"
 inputs = [ "us.headline_cpi_index" ]
 calculation = "yoy"
 
-[[series]]
+[[signal]]
 id = "us.core_cpi"
 region = "US"
 category = "inflation"
@@ -267,7 +267,7 @@ units = "% y/y"
 inputs = [ "us.core_cpi_index" ]
 calculation = "yoy"
 
-[[series]]
+[[signal]]
 id = "us.policy_rate"
 region = "US"
 category = "rates-policy"
@@ -278,7 +278,7 @@ units = "%"
 inputs = [ "us.policy_target", "us.policy_upper" ]
 calculation = "combine"
 
-[[series]]
+[[signal]]
 id = "us.yield_curve"
 region = "US"
 category = "rates-policy"
@@ -289,7 +289,7 @@ units = "percentage points"
 inputs = [ "us.yield_10y", "us.yield_3m" ]
 calculation = "difference"
 
-[[series]]
+[[signal]]
 id = "us.real_policy_rate"
 region = "US"
 category = "rates-policy"
@@ -300,7 +300,7 @@ units = "percentage points"
 inputs = [ "us.policy_rate", "us.headline_cpi" ]
 calculation = "real"
 
-[[series]]
+[[signal]]
 id = "eu.yield_curve"
 region = "EU"
 category = "rates-policy"
@@ -312,7 +312,7 @@ units = "percentage points"
 inputs = [ "eu.yield_10y", "eu.yield_3m" ]
 calculation = "difference"
 
-[[series]]
+[[signal]]
 id = "eu.yield_curve_monthly"
 region = "EU"
 category = "rates-policy"
@@ -323,7 +323,7 @@ units = "percentage points"
 inputs = [ "eu.yield_10y_monthly", "eu.euribor_3m" ]
 calculation = "difference"
 
-[[series]]
+[[signal]]
 id = "eu.real_policy_rate"
 region = "EU"
 category = "rates-policy"
@@ -334,7 +334,7 @@ units = "percentage points"
 inputs = [ "eu.policy_rate", "eu.headline_cpi" ]
 calculation = "real"
 
-[[series]]
+[[signal]]
 id = "us.gdp_growth_monthly"
 region = "US"
 category = "growth"
@@ -345,7 +345,7 @@ units = "% m/m, annualised"
 provider = "fred"
 url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BBKMGDP"
 
-[[series]]
+[[signal]]
 id = "eu.gdp_growth_monthly"
 region = "EU"
 category = "growth"

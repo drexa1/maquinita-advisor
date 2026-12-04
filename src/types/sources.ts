@@ -4,7 +4,7 @@ export interface SourcesConfig {
         interval_hours: number;
         retry_minutes: number
     };
-    series: Source[];
+    signals: Source[];
 }
 
 export interface Source {

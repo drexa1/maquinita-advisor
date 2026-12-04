@@ -7,6 +7,7 @@ SELECT
         WHEN last_success IS NULL THEN 'pending'
         ELSE 'ready'
     END AS status,
+    s.category,
     count(o.value) AS observations,
     min(o.date) AS earliest_date,
     max(o.date) AS latest_date,
