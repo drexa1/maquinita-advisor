@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "smol-toml";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Repository } from "./repository";
+import { Repository } from "../sql/repository";
 import type { Source, SourcesConfig } from "../types/sources";
 
 const config: SourcesConfig = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8")) as unknown as SourcesConfig;

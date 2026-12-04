@@ -15,6 +15,6 @@
         "src/main.ts",
         "src/types/**/*.d.ts",
         "src/ui/*preload.ts",
-        "src/backend/*.ts"
+        "src/ingestion/*.ts"
     ]
 }
