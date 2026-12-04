@@ -1,0 +1,98 @@
+<div class="outlook-widget" aria-busy="true">
+    <header class="widget-heading outlook-heading">
+        <h2>Outlook</h2>
+        <select data-outlook-model aria-label="Forecast model" disabled>
+            <option>Forecast model</option>
+        </select>
+        <button type="button" class="outlook-current" data-outlook-latest aria-label="Show latest prediction" disabled>
+            <strong data-outlook-phase>&mdash;</strong>
+            <template data-tooltip-content></template>
+        </button>
+    </header>
+    <div class="outlook-scroll">
+        <div class="outlook-probabilities" data-outlook-probabilities>
+            <div class="outlook-probability">
+                <span>Goldilocks</span>
+                <span class="outlook-probability-track" role="progressbar" aria-label="Goldilocks probability" aria-valuemin="0" aria-valuemax="100">
+                    <i></i>
+                </span>
+                <output>&mdash;</output>
+            </div>
+            <div class="outlook-probability">
+                <span>Reflation</span>
+                <span class="outlook-probability-track" role="progressbar" aria-label="Reflation probability" aria-valuemin="0" aria-valuemax="100">
+                    <i></i>
+                </span>
+                <output>&mdash;</output>
+            </div>
+            <div class="outlook-probability">
+                <span>Stagflation</span>
+                <span class="outlook-probability-track" role="progressbar" aria-label="Stagflation probability" aria-valuemin="0" aria-valuemax="100">
+                    <i></i>
+                </span>
+                <output>&mdash;</output>
+            </div>
+            <div class="outlook-probability">
+                <span>Slowdown</span>
+                <span class="outlook-probability-track" role="progressbar" aria-label="Slowdown probability" aria-valuemin="0" aria-valuemax="100">
+                    <i></i>
+                </span>
+                <output>&mdash;</output>
+            </div>
+        </div>
+        <p class="outlook-context" data-outlook-transition>&#160;</p>
+        <div class="outlook-history-heading">
+            <label>
+                <span>Look ahead</span>
+                <input type="range" data-outlook-look-ahead aria-label="Look ahead in months" min="1" max="6" step="1" value="3" disabled>
+                <output data-outlook-look-ahead-label>3m</output>
+            </label>
+        </div>
+        <div class="outlook-history" data-outlook-history>
+            <span></span>
+            <div class="outlook-ticks"></div>
+            <span>Forecast</span>
+            <div class="outlook-track"></div>
+            <span>Observed</span>
+            <div class="outlook-track"></div>
+        </div>
+        <div class="outlook-scores" data-outlook-scores>
+            <div>
+                <span>Phase matched
+                    <button type="button" aria-label="About phase matched" data-tooltip="How often the model correctly predicted the future phase.">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M10 10V14"/>
+                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
+                </span>
+                <strong data-outlook-hits>&mdash;</strong>
+            </div>
+            <div>
+                <span>Persistence
+                    <button type="button" aria-label="About persistence" data-tooltip="How often predicting 'the phase stays the same' would be right.">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M10 10V14"/>
+                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
+                </span>
+                <strong data-outlook-baseline>&mdash;</strong>
+            </div>
+            <div>
+                <span>Probability error
+                    <button type="button" aria-label="About probability error" data-tooltip="Brier score: lower is better, 0 is perfect.">
+                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/>
+                            <path d="M10 10V14"/>
+                            <circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
+                </span>
+                <strong data-outlook-error>&mdash;</strong>
+            </div>
+        </div>
+    </div>
+</div>
