@@ -1,6 +1,6 @@
 SELECT
     s.id,
-    s.frequency,
+    s.frequency AS released,
     CASE
         WHEN provider = 'unavailable' THEN 'unavailable'
         WHEN last_error IS NOT NULL THEN 'error'
@@ -16,4 +16,4 @@ SELECT
 FROM sources s
 LEFT JOIN observations o ON o.source_id = s.id AND o.value IS NOT NULL
 GROUP BY s.id
-ORDER BY s.id;
+ORDER BY released, s.id;
