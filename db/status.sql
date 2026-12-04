@@ -1,5 +1,6 @@
 SELECT
     s.id,
+    s.frequency,
     CASE
         WHEN provider = 'unavailable' THEN 'unavailable'
         WHEN last_error IS NOT NULL THEN 'error'
