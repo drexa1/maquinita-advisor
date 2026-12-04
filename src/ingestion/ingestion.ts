@@ -186,7 +186,7 @@ export class IngestionService {
                     this.progress?.(`  Saved ${series.length} observations`);
                     updated.push(source.id);
                     if (source.vintage_url)
-                        await this.fetchVintages(source, options.force);
+                        await this.fetchVintages(source);
                     this.progress?.(`  Done: ${source.id}`);
                 } catch (error) {
                     if (this.abort.signal.aborted) break;
@@ -312,7 +312,7 @@ export class IngestionService {
         });
     }
 
-    private async fetchVintages(source: Required<Source>, force = false) {
+    private async fetchVintages(source: Required<Source>) {
         const url = new URL(source.vintage_url);
         let rows: string[][];
         const origin = url.hostname === "alfred.stlouisfed.org" ? "alfred" : "ecb";
@@ -324,7 +324,7 @@ export class IngestionService {
             const previous = versions.map(point => String(point.vintage_date)).sort().at(-1);
             const dates = [...selection.matchAll(/value="(\d{4}-\d{2}-\d{2})"/g)]
                 .map(match => match[1])
-                .filter(date => date >= (force || !previous ? config.history[source.region] : previous));
+                .filter(date => date >= (previous ?? config.history[source.region]));
             const first = form.match(/id="form_obs_start_date"[^>]*value="([^"]+)"/)![1];
             const last = form.match(/id="form_obs_end_date"[^>]*value="([^"]+)"/)![1];
             const body = new URLSearchParams({
@@ -361,21 +361,22 @@ export class IngestionService {
             const periods: string[][] = [];
             if (source.available_from > start.toISOString().slice(0, 10)) start.setTime(new Date(source.available_from).getTime());
             const historyStart = start.toISOString().slice(0, 10);
-            if (!latest || missing || force) {
-                const first = latest && missing && !force ? String(missing.date) : historyStart;
+            if (!latest || missing) {
+                const first = latest && missing ? String(missing.date) : historyStart;
                 for (let year = Number(first.slice(0, 4)); year <= Number(today.slice(0, 4)); year++) {
                     const from = year === Number(first.slice(0, 4)) ? first : `${year}-01-01`;
                     const end = `${year}-12-31`;
                     periods.push([from, end < today ? end : today, ""]);
                 }
             }
-            if (latest && !force) {
+            if (latest) {
                 const since = new Date(latest);
                 since.setUTCDate(since.getUTCDate() - 1);
                 periods.push([historyStart, today, since.toISOString().slice(0, 19) + "Z"]);
             }
             for (const [from, to, updatedAfter] of periods) {
-                this.progress?.(`  ${source.id}: ${updatedAfter ? "archive updates" : "archive"} ${from} to ${to}`);
+                const phase = updatedAfter ? `archive updates since ${updatedAfter}` : `archive ${from} to ${to}`;
+                this.progress?.(`  ${source.id}: ${phase}`);
                 if (updatedAfter) url.searchParams.set("updatedAfter", updatedAfter);
                 else url.searchParams.delete("updatedAfter");
                 const range = [from, to].map(date => source.frequency === "daily" ? date
