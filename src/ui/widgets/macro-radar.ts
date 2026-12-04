@@ -67,14 +67,6 @@ class MacroRadarWidget {
             this.forecastId = undefined;
             void this.load();
         });
-        container.querySelector("[data-macro-forecast-latest]")!.addEventListener("click", () => {
-            this.forecastId = undefined;
-            this.pause();
-            this.cursor = this.points.length - 1;
-            this.draw();
-            const forecast = this.forecasts.at(-1);
-            if (forecast) window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, lookAhead: this.lookAhead, latest: true } }));
-        });
         window.addEventListener("macro-forecast-selected", event => {
             const { id, lookAhead, latest } = (event as CustomEvent<{ id: string; lookAhead: number; latest?: boolean }>).detail;
             const forecast = this.forecasts.find(forecast => forecast.id === id);
@@ -187,8 +179,6 @@ class MacroRadarWidget {
             ?? (this.cursor >= this.points.length - 1 ? this.forecasts.at(-1)
                 : [...this.forecasts].reverse().find(forecast => forecast.issued.slice(0, 7) === point.date.slice(0, 7)));
         const drawing = this.container.querySelector("[data-macro-forecast]")!;
-        const status = this.container.querySelector<HTMLElement>("[data-macro-forecast-status]")!;
-        status.hidden = !forecast;
         if (!forecast) {
             drawing.replaceChildren();
             return;
@@ -214,7 +204,6 @@ class MacroRadarWidget {
             <text class="macro-forecast-marker" x="${endX + 5}" y="${endY + 10}">+${this.lookAhead}m</text>`;
         const target = future.find(target => target.date.slice(0, 7) === point.date.slice(0, 7));
         const actual = target && forecast.observed.find(observed => observed.date === target.date);
-        let label = `${forecast.backtest ? "Backtest" : "Forecast"} ${monthFormat.format(new Date(forecast.issued))} · next ${this.lookAhead}m`;
         if (target) {
             const growth = actual?.growthGap ?? point.growth - point.growthBenchmark;
             const inflation = actual?.inflationGap ?? point.inflation - point.inflationBenchmark;
@@ -225,12 +214,8 @@ class MacroRadarWidget {
             const dy = inflation - target.inflationGap;
             const inside = actual?.inside ?? (c * dx * dx - 2 * b * dx * dy + a * dy * dy) / (a * c - b * b) <= target.radius ** 2;
             this.container.querySelector<HTMLElement>(".macro-widget")!.style.setProperty("--macro-drift-color", inside ? "var(--macro-goldilocks)" : "var(--macro-stagflation)");
-            label = `${inside ? "Within" : "Outside"} forecast range${actual ? "" : " · provisional"} · issued ${forecast.issued}`;
             drawing.insertAdjacentHTML("beforeend", `<line class="macro-drift" x1="${x + target.x * width}" y1="${y - target.y * height}" x2="${x + (actual?.x ?? point.x) * width}" y2="${y - (actual?.y ?? point.y) * height}"/>`);
         }
-        const hint = this.container.querySelector<HTMLElement>("[data-macro-forecast-label]")!;
-        hint.textContent = label;
-        hint.dataset.tooltip = `Dotted: saved central forecast. Drift compares the observation with the same target month. ${forecast.backtest ? "Reconstructed backtest, not a forecast issued at the time." : `Issued ${forecast.issued}.`} ${forecast.model}.`;
     }
 
     private resize() {

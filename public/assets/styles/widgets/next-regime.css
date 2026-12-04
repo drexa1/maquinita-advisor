@@ -50,7 +50,7 @@
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     gap: 5px;
     white-space: nowrap;
 }
@@ -80,7 +80,7 @@
     gap: 10px;
     border-radius: 5px;
     background: transparent;
-    font-size: 11px;
+    font-size: 12px;
 }
 .outlook-widget select option:hover, .outlook-widget select option:focus-visible {
     background: light-dark(#2437470d, #ffffff0d);
@@ -241,8 +241,7 @@
     inset: 0;
     border-radius: inherit;
     background: var(--cell-color);
-    transform: scaleX(0);
-    transform-origin: left;
+    opacity: 0;
     transition: background-color .3s ease;
 }
 .outlook-ticks {
@@ -322,11 +321,15 @@
     animation: outlook-fill .7s ease-out both;
 }
 .outlook-widget[aria-busy="false"] .outlook-track button::before {
-    animation: outlook-fill .45s ease-out var(--reveal-delay) both;
+    animation: outlook-fade .45s ease-out var(--reveal-delay) both;
 }
 @keyframes outlook-wait {
     from { opacity: .35; }
     to { opacity: .75; }
+}
+@keyframes outlook-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 @keyframes outlook-fill {
     from { transform: scaleX(0); }
@@ -339,5 +342,6 @@
         animation: none;
         transition: none;
         transform: none;
+        opacity: 1;
     }
 }

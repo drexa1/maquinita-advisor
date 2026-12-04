@@ -17,20 +17,19 @@
     padding-bottom: 4px;
 }
 .macro-current {
-    font-size: 11px;
     flex-shrink: 0;
-    display: grid;
-    gap: 3px;
-    align-content: start;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
 }
 [data-macro-regime] {
     font-size: 15px;
     font-weight: 600;
 }
 [data-macro-date] {
+    min-height: 16px;
+    padding: 0 5px;
     color: var(--muted);
+    font-size: 11px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 .macro-phase {
     display: flex;
@@ -119,22 +118,6 @@
     align-items: flex-start;
     gap: 8px;
     padding: 0 5px;
-}
-.macro-forecast-status {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    min-height: 20px;
-    padding-left: 5px;
-    color: var(--muted);
-    font-size: 9px;
-}
-[data-macro-forecast-latest] {
-    width: auto;
-    height: 20px;
-    padding: 2px 5px;
-    font-size: 9px;
 }
 .macro-projection {
     fill: none;
