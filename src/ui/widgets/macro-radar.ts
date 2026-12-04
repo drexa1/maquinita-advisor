@@ -45,7 +45,7 @@ export default function render(container: HTMLElement) {
 
 class MacroRadarWidget {
     points: Awaited<ReturnType<Window["metrics"]["macroRadar"]>> = [];
-    forecasts: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>["forecasts"] = [];
+    forecasts: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>["forecasts"] = [];
     forecastId?: string;
     lookAhead = 3;
     model?: string;
@@ -96,11 +96,11 @@ class MacroRadarWidget {
             const request = ++this.request;
             const following = !this.points.length || this.cursor >= this.points.length - 1;
             const selected = this.points[Math.floor(this.cursor)]?.date;
-            const url = new URL("./api/metrics/next-regime", document.baseURI);
+            const url = new URL("./api/metrics/macro-outlook", document.baseURI);
             url.searchParams.set("lookAhead", String(this.lookAhead));
             if (this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.nextRegime(this.model, this.lookAhead)
-                : await (await fetch(url)).json() as Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
+            const response = window.metrics ? await window.metrics.macroOutlook(this.model, this.lookAhead)
+                : await (await fetch(url)).json() as Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
             if (request !== this.request) return;
             this.model = response.model;
             const points = response.history;

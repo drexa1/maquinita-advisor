@@ -9,11 +9,11 @@ const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFracti
 
 // noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
-    new NextRegimeWidget(container);
+    new MacroOutlookWidget(container);
 }
 
-class NextRegimeWidget {
-    private data?: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
+class MacroOutlookWidget {
+    private data?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
     private selected?: string;
     private lookAhead = 3;
     private model?: string;
@@ -61,10 +61,10 @@ class NextRegimeWidget {
     private async load() {
         try {
             const request = ++this.request;
-            const url = new URL("./api/metrics/next-regime", document.baseURI);
+            const url = new URL("./api/metrics/macro-outlook", document.baseURI);
             url.searchParams.set("lookAhead", String(this.lookAhead));
             if (this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.nextRegime(this.model, this.lookAhead)
+            const response = window.metrics ? await window.metrics.macroOutlook(this.model, this.lookAhead)
                 : await (await fetch(url)).json() as NonNullable<typeof this.data>;
             if (request !== this.request) return;
             this.data = response;
@@ -82,7 +82,7 @@ class NextRegimeWidget {
             this.draw();
             this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "false");
         } catch (error) {
-            console.error("Next regime:", error);
+            console.error("Macro outlook:", error);
             this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "false");
             this.container.querySelector("[data-outlook-phase]")!.textContent = "Forecast unavailable";
         }
@@ -170,7 +170,7 @@ class NextRegimeWidget {
         if (forecast.matrix) return `
             <div class="outlook-explanation">
                 <table>
-                    <thead><tr><th scope="col">From / to</th>${names.map(name => `<th scope="col">${name}</th>`).join("")}</tr></thead>
+                    <thead><tr><th scope="col">From/To</th>${names.map(name => `<th scope="col">${name}</th>`).join("")}</tr></thead>
                     <tbody>${forecast.matrix.map((row, index) => `
                         <tr data-current="${names[index] === forecast.origin.regime}">
                             <th scope="row">${names[index]}</th>${row.map(value => `<td>${percent.format(value)}</td>`).join("")}

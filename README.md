@@ -75,7 +75,7 @@ These are above/below-benchmark readings, rather than rising/falling momentum.
 
 The recent trail fades with age. The dotted path projects the probable trajectory.
 
-### Next regime
+### Macro regime outlook
 
 The model selector switches both widgets between independently saved forecasts:
 - **Random forest:** nonlinear forecasting from growth, inflation and their recent changes. Bootstrap trees and historical leaf outcomes provide paths.

@@ -1,9 +1,9 @@
 import {MacroRegime} from "../../types/macro-regime.js";
 import {MacroRadar} from "./macro-radar";
-import {Model} from "../../models/next-regime/model";
-import {RandomForest} from "../../models/next-regime/random-forest";
-import {MarkovChain} from "../../models/next-regime/markov-chain";
-import {ReinforcementLearning} from "../../models/next-regime/reinforcement-learning";
+import {Model} from "../../models/macro-outlook/model";
+import {RandomForest} from "../../models/macro-outlook/random-forest";
+import {MarkovChain} from "../../models/macro-outlook/markov-chain";
+import {ReinforcementLearning} from "../../models/macro-outlook/reinforcement-learning";
 import {setImmediate as defer} from "node:timers/promises";
 import {createHash} from "node:crypto";
 
@@ -15,9 +15,9 @@ const LOOK_AHEAD = 6;
 const WARMUP = 120;
 const REGIMES = Object.values(MacroRegime);
 
-export class NextRegime {
+export class MacroOutlook {
     signature?: string;
-    cache?: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
+    cache?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
     pending?: Promise<NonNullable<typeof this.cache>>;
 
     constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()]) {}

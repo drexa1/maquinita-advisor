@@ -39,5 +39,5 @@ contextBridge.exposeInMainWorld("metrics", {
         return () => ipcRenderer.removeListener("metrics:changed", handler);
     },
     macroRadar: () => ipcRenderer.invoke("metrics:macro-radar"),
-    nextRegime: (model?: string, lookAhead?: number) => ipcRenderer.invoke("metrics:next-regime", model, lookAhead)
+    macroOutlook: (model?: string, lookAhead?: number) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead)
 });

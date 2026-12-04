@@ -5,7 +5,7 @@ import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
 import { MacroRadar } from "../ui/data/macro-radar";
-import { NextRegime } from "../ui/data/next-regime";
+import { MacroOutlook } from "../ui/data/macro-outlook";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
@@ -36,11 +36,11 @@ export class IngestionService {
     queue = Promise.resolve<unknown>(undefined);
     busy = false;
     progress?: (message: string) => void;
-    private readonly outlook: NextRegime;
+    private readonly outlook: MacroOutlook;
 
     constructor(file: string, automatic = true) {
         this.database = new Sql(file);
-        this.outlook = new NextRegime(this.database);
+        this.outlook = new MacroOutlook(this.database);
         this.database.transaction(() => {
             for (const series of catalogue) {
                 const current = this.database.get("sources", { id: series.id });
@@ -99,7 +99,7 @@ export class IngestionService {
         return new MacroRadar(this.database).history();
     }
 
-    nextRegime(model?: string, lookAhead = 3) {
+    macroOutlook(model?: string, lookAhead = 3) {
         return this.outlook.read(model, lookAhead);
     }
 
@@ -138,8 +138,8 @@ export class IngestionService {
                 result = this.status();
             else if (url.pathname === "/macro-radar")
                 result = this.macroRadar();
-            else if (url.pathname === "/next-regime")
-                result = await this.nextRegime(url.searchParams.get("model") ?? undefined, Number(url.searchParams.get("lookAhead") ?? 3));
+            else if (url.pathname === "/macro-outlook")
+                result = await this.macroOutlook(url.searchParams.get("model") ?? undefined, Number(url.searchParams.get("lookAhead") ?? 3));
             else if (url.pathname.startsWith("/series/"))
                 result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);

@@ -69,7 +69,7 @@ declare global {
                 y: number;
                 regime: MacroRegime;
             }[]>;
-            nextRegime(model?: string, lookAhead?: number): Promise<{
+            macroOutlook(model?: string, lookAhead?: number): Promise<{
                 model?: string;
                 models: {
                     id: string; name: string; description: string;
