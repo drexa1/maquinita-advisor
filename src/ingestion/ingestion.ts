@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "smol-toml";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
 import { Repository } from "../sql/repository";
+
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
 
 const config: SourcesConfig = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8")) as unknown as SourcesConfig;
@@ -274,7 +276,17 @@ export class IngestionService {
             url.searchParams.set(parameters[source.provider][0], range[0]);
             url.searchParams.set(parameters[source.provider][1], range[1]);
         }
-        const response = await fetch(url, { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(30000)]) });
+        const request = { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(30000)]) };
+        let response = await fetch(url, request);
+        for (let retry = 0; response.status === 503 && retry < 2; retry++) {
+            await response.body?.cancel();
+            if (source.provider === "ecb") {
+                url.searchParams.delete("startPeriod");
+                url.searchParams.delete("endPeriod");
+            }
+            await delay((retry + 1) * 2000, undefined, { signal: request.signal });
+            response = await fetch(url, request);
+        }
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
         if (source.provider === "eurocoin") {

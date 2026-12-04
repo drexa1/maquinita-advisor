@@ -1,0 +1,10 @@
+categories = [
+    "growth",
+    "inflation",
+    "rates-policy",
+    "credit-stress",
+    "volatility",
+    "trend-price",
+    "breadth",
+    "sentiment"
+]
