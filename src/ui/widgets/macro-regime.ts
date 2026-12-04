@@ -7,6 +7,7 @@ const regimes: Record<string, string> = {
     Slowdown: "var(--macro-slowdown)"
 };
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+const TRAIL_MONTHS = 24;
 
 export default function render(container: HTMLElement) {
     new MacroRegimeWidget(container);
@@ -79,15 +80,17 @@ class MacroRegimeWidget {
         const next = this.points[Math.min(index + 1, this.points.length - 1)];
         const fraction = this.cursor - index;
         const head = { x: point.x + (next.x - point.x) * fraction, y: point.y + (next.y - point.y) * fraction, regime: point.regime };
-        const visible = this.points.slice(0, index + 1).concat({ ...point, ...head });
-        this.container.querySelector("[data-macro-past]")!.setAttribute("d", `M${visible.map(item => `${x + item.x * width},${y - item.y * height}`).join(" L")}`);
-        const recent = visible.slice(-25);
-        this.container.querySelector("[data-macro-trail]")!.innerHTML = recent.slice(1).map((item, offset) => `
+        const start = Math.max(0, index - TRAIL_MONTHS);
+        const recent = this.points.slice(start, index + 1).concat({ ...point, ...head });
+        this.container.querySelector("[data-macro-trail]")!.innerHTML = recent.slice(1).map((item, offset) => {
+            const age = Math.max(0, this.cursor - (start + offset + 1));
+            return `
             <line
                 x1="${x + recent[offset].x * width}" y1="${y - recent[offset].y * height}"
                 x2="${x + item.x * width}" y2="${y - item.y * height}"
-                stroke="${regimes[item.regime]}" opacity="${.2 + .8 * (offset + 1) / (recent.length - 1)}"
-            />`).join("");
+                stroke="${regimes[item.regime]}" opacity="${Math.max(0, 1 - age / TRAIL_MONTHS) ** 2}"
+            />`;
+        }).join("");
         this.container.style.setProperty("--macro-color", regimes[point.regime]);
         for (const selector of ["[data-macro-head]", "[data-macro-halo]"]) {
             const circle = this.container.querySelector(selector)!;

@@ -16,7 +16,6 @@
     padding-bottom: 4px;
 }
 .macro-current {
-    color: var(--muted);
     font-size: 11px;
     flex-shrink: 0;
     display: grid;
@@ -26,7 +25,12 @@
     font-variant-numeric: tabular-nums;
 }
 [data-macro-regime] {
-    color: var(--macro-color);
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: lowercase;
+}
+[data-macro-date] {
+    color: var(--muted);
 }
 .macro-chart {
     flex: 1;
@@ -59,13 +63,6 @@
     fill: var(--muted);
     font-size: 11px;
     dominant-baseline: middle;
-}
-.macro-past {
-    fill: none;
-    stroke: light-dark(#426673, #a4c6ce);
-    stroke-opacity: .1;
-    stroke-width: 1.2;
-    stroke-linejoin: round;
 }
 .macro-trail line {
     stroke-width: 2.4;
