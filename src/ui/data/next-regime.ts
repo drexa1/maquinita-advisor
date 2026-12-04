@@ -11,7 +11,7 @@ import type {Sql} from "../../repository/sql";
 import type {Window} from "../../types/global";
 
 const SAMPLES = 1200;
-const HORIZON = 6;
+const LOOK_AHEAD = 6;
 const WARMUP = 120;
 const REGIMES = Object.values(MacroRegime);
 
@@ -22,10 +22,15 @@ export class NextRegime {
 
     constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()]) {}
 
-    read(model?: string) {
+    read(model?: string, lookAhead = 1) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });
         return this.pending.then(data => {
-            const selected = data.models.find(strategy => strategy.id === model) ?? data.models[0];
+            const candidates = data.models.map(strategy => {
+                const latest = data.forecasts.filter(forecast => forecast.model === strategy.id).at(-1);
+                return { strategy, confidence: latest ? Math.max(...latest.points[lookAhead - 1].probabilities) : 0 };
+            });
+            const strongest = candidates.reduce((best, candidate) => candidate.confidence > best.confidence ? candidate : best);
+            const selected = data.models.find(strategy => strategy.id === model) ?? strongest.strategy;
             return { ...data, model: selected?.id, forecasts: data.forecasts.filter(forecast => forecast.model === selected?.id) };
         });
     }
@@ -98,13 +103,13 @@ export class NextRegime {
         strategy.fit(x, y, mean, scale);
         const origin = history.at(-1)!;
         const originDate = new Date(origin.date);
-        const dates = Array.from({ length: HORIZON }, (_, index) => new Date(Date.UTC(originDate.getUTCFullYear(), originDate.getUTCMonth() + index + 2, 0)).toISOString().slice(0, 10));
-        const samples: number[][][] = Array.from({ length: HORIZON }, () => []);
+        const dates = Array.from({ length: LOOK_AHEAD }, (_, index) => new Date(Date.UTC(originDate.getUTCFullYear(), originDate.getUTCMonth() + index + 2, 0)).toISOString().slice(0, 10));
+        const samples: number[][][] = Array.from({ length: LOOK_AHEAD }, () => []);
         const crossings: number[] = [];
         for (let sample = 0; sample < SAMPLES; sample++) {
-            const path = strategy.path(normalized.at(-1)!, HORIZON, true);
+            const path = strategy.path(normalized.at(-1)!, LOOK_AHEAD, true);
             let crossed = false;
-            for (let step = 0; step < HORIZON; step++) {
+            for (let step = 0; step < LOOK_AHEAD; step++) {
                 const state = path[step];
                 const raw = state.map((value, column) => mean[column] + value * scale[column]);
                 samples[step].push(raw);
@@ -115,7 +120,7 @@ export class NextRegime {
                 }
             }
         }
-        const components = strategy.explain(normalized.at(-1)!, HORIZON);
+        const components = strategy.explain(normalized.at(-1)!, LOOK_AHEAD);
         const points = dates.map((date, step) => {
             const drivers = components[step].map((row, group) => row.map((value, column) => value * scale[column] + Number(group === 0) * mean[column]));
             const center = [0, 1].map(column => drivers.reduce((sum, row) => sum + row[column], 0));

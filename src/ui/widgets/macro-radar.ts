@@ -47,7 +47,7 @@ class MacroRadarWidget {
     points: Awaited<ReturnType<Window["metrics"]["macroRadar"]>> = [];
     forecasts: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>["forecasts"] = [];
     forecastId?: string;
-    horizon = 3;
+    lookAhead = 1;
     model?: string;
     request = 0;
     cursor = 0;
@@ -73,15 +73,15 @@ class MacroRadarWidget {
             this.cursor = this.points.length - 1;
             this.draw();
             const forecast = this.forecasts.at(-1);
-            if (forecast) window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, horizon: this.horizon, latest: true } }));
+            if (forecast) window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, lookAhead: this.lookAhead, latest: true } }));
         });
         window.addEventListener("macro-forecast-selected", event => {
-            const { id, horizon, latest } = (event as CustomEvent<{ id: string; horizon: number; latest?: boolean }>).detail;
+            const { id, lookAhead, latest } = (event as CustomEvent<{ id: string; lookAhead: number; latest?: boolean }>).detail;
             const forecast = this.forecasts.find(forecast => forecast.id === id);
             if (!forecast) return;
             this.forecastId = latest ? undefined : id;
-            this.horizon = horizon;
-            const target = forecast.points[horizon - 1];
+            this.lookAhead = lookAhead;
+            const target = forecast.points[lookAhead - 1];
             const date = target.date < this.points.at(-1)!.date ? target.date : this.points.at(-1)!.date;
             this.cursor = Math.max(0, this.points.findIndex(point => point.date.slice(0, 7) === date.slice(0, 7)));
             this.pause();
@@ -105,8 +105,9 @@ class MacroRadarWidget {
             const following = !this.points.length || this.cursor >= this.points.length - 1;
             const selected = this.points[Math.floor(this.cursor)]?.date;
             const url = new URL("./api/metrics/next-regime", document.baseURI);
+            url.searchParams.set("lookAhead", String(this.lookAhead));
             if (this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.nextRegime(this.model)
+            const response = window.metrics ? await window.metrics.nextRegime(this.model, this.lookAhead)
                 : await (await fetch(url)).json() as Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
             if (request !== this.request) return;
             this.model = response.model;
@@ -193,7 +194,7 @@ class MacroRadarWidget {
             return;
         }
         const { x, y, width, height } = this.plot;
-        const future = forecast.points.slice(0, this.horizon);
+        const future = forecast.points.slice(0, this.lookAhead);
         const path = [forecast.origin, ...future].map(point => `${x + point.x * width},${y - point.y * height}`).join(" ");
         drawing.innerHTML = future.map((target, index) => {
             const a = Math.sqrt(target.covariance[0][0]);
@@ -213,7 +214,7 @@ class MacroRadarWidget {
             <circle class="macro-forecast-dot" cx="${x + forecast.origin.x * width}" cy="${y - forecast.origin.y * height}" r="3"/>`;
         const target = future.find(target => target.date.slice(0, 7) === point.date.slice(0, 7));
         const actual = target && forecast.observed.find(observed => observed.date === target.date);
-        let label = `${forecast.backtest ? "Backtest" : "Forecast"} ${monthFormat.format(new Date(forecast.issued))} · next ${this.horizon}m`;
+        let label = `${forecast.backtest ? "Backtest" : "Forecast"} ${monthFormat.format(new Date(forecast.issued))} · next ${this.lookAhead}m`;
         if (target) {
             const growth = actual?.growthGap ?? point.growth - point.growthBenchmark;
             const inflation = actual?.inflationGap ?? point.inflation - point.inflationBenchmark;

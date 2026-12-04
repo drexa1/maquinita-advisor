@@ -4,6 +4,7 @@
         <select data-outlook-model aria-label="Forecast model"></select>
         <button type="button" class="outlook-current" data-outlook-latest aria-label="Show latest prediction">
             <strong data-outlook-phase>Loading forecasts</strong>
+            <template data-tooltip-content></template>
         </button>
     </header>
     <div class="outlook-scroll">
@@ -11,9 +12,9 @@
         <p class="outlook-context" data-outlook-transition></p>
         <div class="outlook-history-heading">
             <label>
-                <input type="range" data-outlook-horizon aria-label="Forecast horizon in months" min="1" max="6" step="1" value="3" disabled>
-                <output data-outlook-horizon-label>3m</output>
-                <span>forecast / observed</span>
+                <span>Look ahead</span>
+                <input type="range" data-outlook-look-ahead aria-label="Look ahead in months" min="1" max="6" step="1" value="1" disabled>
+                <output data-outlook-look-ahead-label>1m</output>
             </label>
         </div>
         <div class="outlook-history" data-outlook-history></div>

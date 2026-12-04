@@ -15,17 +15,17 @@ export default function render(container: HTMLElement) {
 class NextRegimeWidget {
     private data?: Awaited<ReturnType<Window["metrics"]["nextRegime"]>>;
     private selected?: string;
-    private horizon = 3;
+    private lookAhead = 1;
     private model?: string;
     private request = 0;
 
     constructor(private readonly container: HTMLElement) {
-        container.querySelector("[data-outlook-horizon]")!.addEventListener("input", event => {
-            this.horizon = (event.target as HTMLInputElement).valueAsNumber;
+        container.querySelector("[data-outlook-look-ahead]")!.addEventListener("input", event => {
+            this.lookAhead = (event.target as HTMLInputElement).valueAsNumber;
             this.draw();
             const forecast = this.data?.forecasts.find(item => item.id === this.selected) ?? this.data?.forecasts.at(-1);
             if (forecast)
-                window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, horizon: this.horizon, latest: !this.selected } }));
+                window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, lookAhead: this.lookAhead, latest: !this.selected } }));
         });
         container.querySelector("[data-outlook-model]")!.addEventListener("change", event => {
             this.model = (event.target as HTMLSelectElement).value;
@@ -39,13 +39,13 @@ class NextRegimeWidget {
             if (button.hasAttribute("data-outlook-latest")) this.selected = undefined;
             this.draw();
             const forecast = this.data.forecasts.find(item => item.id === this.selected) ?? this.data.forecasts.at(-1);
-            if (forecast) window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, horizon: this.horizon, latest: !this.selected } }));
+            if (forecast) window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, lookAhead: this.lookAhead, latest: !this.selected } }));
         });
         window.addEventListener("macro-forecast-selected", event => {
-            const { id, horizon, latest } = (event as CustomEvent<{ id: string; horizon: number; latest?: boolean }>).detail;
+            const { id, lookAhead, latest } = (event as CustomEvent<{ id: string; lookAhead: number; latest?: boolean }>).detail;
             if (!this.data?.forecasts.some(forecast => forecast.id === id)) return;
             this.selected = latest ? undefined : id;
-            this.horizon = horizon;
+            this.lookAhead = lookAhead;
             this.draw();
         });
         if (window.metrics) window.metrics.onChange(() => { void this.load(); });
@@ -60,19 +60,20 @@ class NextRegimeWidget {
         try {
             const request = ++this.request;
             const url = new URL("./api/metrics/next-regime", document.baseURI);
+            url.searchParams.set("lookAhead", String(this.lookAhead));
             if (this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.nextRegime(this.model)
+            const response = window.metrics ? await window.metrics.nextRegime(this.model, this.lookAhead)
                 : await (await fetch(url)).json() as NonNullable<typeof this.data>;
             if (request !== this.request) return;
             this.data = response;
-            this.container.querySelector<HTMLInputElement>("[data-outlook-horizon]")!.disabled = response.forecasts.length === 0;
+            this.container.querySelector<HTMLInputElement>("[data-outlook-look-ahead]")!.disabled = response.forecasts.length === 0;
             this.model = response.model;
             const selector = this.container.querySelector<HTMLSelectElement>("[data-outlook-model]")!;
             selector.innerHTML = `<button type="button"><selectedcontent></selectedcontent></button>`
                 + response.models.map(model => `<option value="${model.id}">${model.name}</option>`).join("");
             selector.value = this.model!;
             const selectedModel = response.models.find(model => model.id === this.model)!;
-            selector.dataset.tooltip = `${selectedModel.description}\n\n3m Brier: validation ${selectedModel.validation.brier?.toFixed(2) ?? "?"}; held-out ${selectedModel.test.brier?.toFixed(2) ?? "?"}. Ranking uses earlier 70% of shared closed backtests; final 30% are held out. Validation n=${selectedModel.validation.n}; test n=${selectedModel.test.n}. Lower is better.`;
+            selector.dataset.tooltip = selectedModel.description;
             this.draw();
         } catch (error) {
             console.error("Next regime:", error);
@@ -87,15 +88,16 @@ class NextRegimeWidget {
             this.container.querySelector("[data-outlook-phase]")!.textContent = "Waiting for ten years of macro history";
             return;
         }
-        const point = forecast.points[this.horizon - 1];
+        const point = forecast.points[this.lookAhead - 1];
         const phase = names.indexOf(point.regime);
         this.container.querySelector<HTMLElement>(".outlook-widget")!.style.setProperty("--outlook-color", colors[phase]);
         this.container.querySelector("[data-outlook-phase]")!.textContent = `${point.regime} · ${percent.format(point.probabilities[phase])}`;
-        this.container.querySelector<HTMLElement>("[data-outlook-latest]")!.dataset.tooltip = `${forecast.backtest ? "Reconstructed backtest" : "Issued"} ${forecast.issued}; target ${monthFormat.format(new Date(point.date))}; ${this.horizon} month-ends ahead.\n\n${forecast.model}; ${forecast.training.observations} training pairs. Click to return to the latest prediction.`;
-        const horizon = this.container.querySelector<HTMLInputElement>("[data-outlook-horizon]")!;
-        horizon.value = String(this.horizon);
-        horizon.setAttribute("aria-valuetext", `${this.horizon} month${this.horizon === 1 ? "" : "s"}`);
-        this.container.querySelector("[data-outlook-horizon-label]")!.textContent = `${this.horizon}m`;
+        this.container.querySelector<HTMLElement>("[data-outlook-latest]")!.dataset.tooltip = data.models.find(model => model.id === forecast.model)!.description;
+        this.container.querySelector<HTMLTemplateElement>("[data-tooltip-content]")!.innerHTML = this.explanation(forecast);
+        const lookAhead = this.container.querySelector<HTMLInputElement>("[data-outlook-look-ahead]")!;
+        lookAhead.value = String(this.lookAhead);
+        lookAhead.setAttribute("aria-valuetext", `${this.lookAhead} month${this.lookAhead === 1 ? "" : "s"}`);
+        this.container.querySelector("[data-outlook-look-ahead-label]")!.textContent = `${this.lookAhead}m`;
         this.container.querySelector("[data-outlook-probabilities]")!.innerHTML = names.map((name, index) => `
             <div class="outlook-probability">
                 <span>${name}</span>
@@ -119,16 +121,16 @@ class NextRegimeWidget {
         const history = [...monthly.values()];
         const recent = history.slice(-12);
         this.container.querySelector("[data-outlook-history]")!.innerHTML = recent.length ? `
-            <span></span><div class="outlook-ticks">${recent.map((forecast, index) => `<span>${index % 2 ? "" : monthFormat.format(new Date(forecast.points[this.horizon - 1].date)).slice(0, 3)}</span>`).join("")}</div>
+            <span></span><div class="outlook-ticks">${recent.map((forecast, index) => `<span>${index % 2 ? "" : monthFormat.format(new Date(forecast.points[this.lookAhead - 1].date)).slice(0, 3)}</span>`).join("")}</div>
             <span>Forecast</span><div class="outlook-track">${recent.map(forecast => this.cell(forecast, false)).join("")}</div>
             <span>Observed</span><div class="outlook-track">${recent.map(forecast => this.cell(forecast, true)).join("")}</div>`
             : "<span>No saved forecasts in this history yet</span>";
-        const resolved = history.filter(forecast => forecast.observed.some(observed => observed.date === forecast.points[this.horizon - 1].date));
+        const resolved = history.filter(forecast => forecast.observed.some(observed => observed.date === forecast.points[this.lookAhead - 1].date));
         let hits = 0;
         let baseline = 0;
         let brier = 0;
         for (const forecast of resolved) {
-            const target = forecast.points[this.horizon - 1];
+            const target = forecast.points[this.lookAhead - 1];
             const actual = forecast.observed.find(observed => observed.date === target.date)!;
             hits += Number(target.regime === actual.regime);
             baseline += Number(forecast.origin.regime === actual.regime);
@@ -141,12 +143,44 @@ class NextRegimeWidget {
     }
 
     private cell(forecast: NonNullable<typeof this.data>["forecasts"][number], observed: boolean) {
-        const point = forecast.points[this.horizon - 1];
+        const point = forecast.points[this.lookAhead - 1];
         const actual = forecast.observed.find(actual => actual.date === point.date);
         const phase = observed ? actual?.regime : point.regime;
         return `<button type="button" data-forecast="${forecast.id}" aria-pressed="${this.selected === forecast.id}"
             aria-label="${forecast.backtest ? "Backtest" : "Issued"} ${forecast.issued}, target ${point.date}: ${phase ?? "pending"}"
             data-tooltip="${forecast.issued} → ${point.date}: ${phase ?? "pending"}" data-pending="${!phase}"
             style="--cell-color:${phase ? colors[names.indexOf(phase)] : "transparent"}"></button>`;
+    }
+
+    private explanation(forecast: NonNullable<typeof this.data>["forecasts"][number]) {
+        const model = this.data!.models.find(model => model.id === forecast.model)!;
+        const point = forecast.points[this.lookAhead - 1];
+        if (forecast.matrix) return `
+            <div class="outlook-explanation">
+                <strong>${model.name}: monthly transitions</strong>
+                <p>Rows are the current phase; columns are the next month's phase. The highlighted row starts from ${forecast.origin.regime}. Repeated transitions generate the ${this.lookAhead}m forecast.</p>
+                <table>
+                    <thead><tr><th scope="col">From / to</th>${names.map(name => `<th scope="col">${name}</th>`).join("")}</tr></thead>
+                    <tbody>${forecast.matrix.map((row, index) => `
+                        <tr data-current="${names[index] === forecast.origin.regime}">
+                            <th scope="row">${names[index]}</th>${row.map(value => `<td>${percent.format(value)}</td>`).join("")}
+                        </tr>`).join("")}</tbody>
+                </table>
+                <p>Historical transition counts are smoothed toward overall phase frequencies. The ${this.lookAhead}m probabilities above come from simulated paths.</p>
+            </div>`;
+        const labels = ["Baseline", "Growth contribution", "Inflation contribution", "Central forecast"];
+        const contributions = [...point.drivers, [point.growthGap, point.inflationGap]];
+        const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+        return `
+            <div class="outlook-explanation">
+                <strong>${model.name}: ${this.lookAhead}m drivers</strong>
+                <p>${model.description}</p>
+                <table>
+                    <thead><tr><th scope="col">Contribution</th><th scope="col">Growth</th><th scope="col">Inflation</th></tr></thead>
+                    <tbody>${contributions.map((row, index) => `
+                        <tr><th scope="row">${labels[index]}</th>${row.map(value => `<td>${number.format(value)} pp</td>`).join("")}</tr>`).join("")}</tbody>
+                </table>
+                <p>Growth and inflation contributions add to the baseline. They split the central path's change from average inputs, sharing their interaction equally. Values are gaps to the growth and inflation benchmarks, not contributions to phase probability.</p>
+            </div>`;
     }
 }

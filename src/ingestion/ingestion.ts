@@ -99,8 +99,8 @@ export class IngestionService {
         return new MacroRadar(this.database).history();
     }
 
-    nextRegime(model?: string) {
-        return this.outlook.read(model);
+    nextRegime(model?: string, lookAhead = 1) {
+        return this.outlook.read(model, lookAhead);
     }
 
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
@@ -139,7 +139,7 @@ export class IngestionService {
             else if (url.pathname === "/macro-radar")
                 result = this.macroRadar();
             else if (url.pathname === "/next-regime")
-                result = await this.nextRegime(url.searchParams.get("model") ?? undefined);
+                result = await this.nextRegime(url.searchParams.get("model") ?? undefined, Number(url.searchParams.get("lookAhead") ?? 1));
             else if (url.pathname.startsWith("/series/"))
                 result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);

@@ -56,7 +56,9 @@ function showTooltip(event: Event) {
     if (!target) return;
     hideTooltip();
     tooltip.textContent = target.dataset.tooltip!;
-    tooltip.classList.toggle("tooltip-details", target.dataset.tooltip!.includes("\n"));
+    const content = target.querySelector<HTMLTemplateElement>("template[data-tooltip-content]");
+    if (content) tooltip.replaceChildren(content.content.cloneNode(true));
+    tooltip.classList.toggle("tooltip-details", Boolean(content) || target.dataset.tooltip!.includes("\n"));
     tooltip.hidden = false;
     target.setAttribute("aria-describedby", tooltip.id);
     const rect = target.getBoundingClientRect();
