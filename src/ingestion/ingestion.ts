@@ -1,12 +1,14 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
-import { Repository } from "../sql/repository";
+import { Sql } from "../repository/sql";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
+
+const ALFRED_BATCH_SIZE = 450;
 
 const { signal, ...settings } = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8"));
 const config: SourcesConfig = { ...settings, signals: signal } as unknown as SourcesConfig;
@@ -25,7 +27,7 @@ const sources: Required<Source>[] = catalogue.filter(series => !series.calculati
 const calculations: Required<Source>[] = catalogue.filter(series => series.calculation);
 
 export class IngestionService {
-    database: Repository;
+    database: Sql;
     listeners = new Set<(sources: string[]) => void>();
     abort = new AbortController();
     timer?: ReturnType<typeof setInterval>;
@@ -33,7 +35,7 @@ export class IngestionService {
     busy = false;
 
     constructor(file: string, automatic = true) {
-        this.database = new Repository(file);
+        this.database = new Sql(file);
         this.database.transaction(() => {
             for (const series of catalogue) {
                 const current = this.database.get("sources", { id: series.id });
@@ -59,7 +61,7 @@ export class IngestionService {
             .sort((a, b) => String(a.id).localeCompare(String(b.id)));
     }
 
-    observations(id: string, from = "0001-01-01", to = "9999-12-31", asOf?: string): ReturnType<Repository["getAll"]> {
+    observations(id: string, from = "0001-01-01", to = "9999-12-31", asOf?: string): ReturnType<Sql["getAll"]> {
         if (asOf) {
             const source = catalogue.find(series => series.id === id)!;
             if (source.calculation)
@@ -174,9 +176,11 @@ export class IngestionService {
                 }
                 if (from > to) continue;
                 try {
-                    this.replace(source.id, await this.fetchSeries(source, from, to), from, to);
-                    if (source.vintage_url) await this.fetchVintages(source, options.force);
+                    const series = await this.fetchSeries(source, from, to);
+                    this.replace(source.id, series, from, to);
                     updated.push(source.id);
+                    if (source.vintage_url)
+                        await this.fetchVintages(source, options.force);
                 } catch (error) {
                     if (this.abort.signal.aborted) break;
                     failed[source.id] = String(error);
@@ -194,7 +198,7 @@ export class IngestionService {
                 const waiting = series.inputs.some(id => {
                     const input = this.database.get("sources", { id })!;
                     const future = catalogue.find(series => series.id === id)!.available_from > to;
-                    return !future && (failed[id] || !input.last_success || input.last_error);
+                    return !future && (!input.last_success || !updated.includes(id) && (failed[id] || input.last_error));
                 });
                 if (waiting) {
                     failed[series.id] = "Waiting for source data";
@@ -300,13 +304,14 @@ export class IngestionService {
         const url = new URL(source.vintage_url);
         let rows: string[][];
         const origin = url.hostname === "alfred.stlouisfed.org" ? "alfred" : "ecb";
+        const versions = this.database.getAll("vintages", { source_id: source.id, origin });
         if (origin === "alfred") {
             const form = await (await this.archiveRequest(url)).text();
             const selection = form.match(/<select id="form_selected_vintage_dates"[\s\S]*?<\/select>/)![0];
-            const previous = this.database.getAll("vintages", { source_id: source.id, origin })
-                .map(point => String(point.vintage_date)).sort().at(-1);
+            const previous = versions.map(point => String(point.vintage_date)).sort().at(-1);
             const dates = [...selection.matchAll(/value="(\d{4}-\d{2}-\d{2})"/g)]
-                .map(match => match[1]).filter(date => date >= (force || !previous ? config.history[source.region] : previous));
+                .map(match => match[1])
+                .filter(date => date >= (force || !previous ? config.history[source.region] : previous));
             const first = form.match(/id="form_obs_start_date"[^>]*value="([^"]+)"/)![1];
             const last = form.match(/id="form_obs_end_date"[^>]*value="([^"]+)"/)![1];
             const body = new URLSearchParams({
@@ -317,24 +322,66 @@ export class IngestionService {
                 "form[file_format]": "csv",
                 "form[download_data]": ""
             });
-            if (!dates.length) throw new Error(`${source.id}: no archived release dates`);
+            if (!dates.length)
+                throw new Error(`${source.id}: no archived release dates`);
             rows = [];
-            for (let offset = 0; offset < dates.length; offset += 500) {
+            for (let offset = 0; offset < dates.length; offset += ALFRED_BATCH_SIZE) {
                 body.delete("form[selected_vintage_dates][]");
-                for (const date of dates.slice(offset, offset + 500)) body.append("form[selected_vintage_dates][]", date);
+                for (const date of dates.slice(offset, offset + ALFRED_BATCH_SIZE))
+                    body.append("form[selected_vintage_dates][]", date);
                 const response = await this.archiveRequest(url, { method: "POST", body });
                 const batch = this.parseCsv(this.unzipCsv(Buffer.from(await response.arrayBuffer())));
                 rows.push(...(offset ? batch.slice(1) : batch));
             }
         } else {
             const start = new Date(source.from);
-            if (source.vintage_calculation === "qoq") start.setUTCMonth(start.getUTCMonth() - 3);
-            url.searchParams.set("startPeriod", start.toISOString().slice(0, 10));
+            if (source.vintage_calculation === "qoq")
+                start.setUTCMonth(start.getUTCMonth() - 3);
             url.searchParams.set("includeHistory", "true");
             url.searchParams.set("format", "csvdata");
-            rows = this.parseCsv(await (await this.archiveRequest(url)).text());
+            url.searchParams.set("detail", "dataonly");
+            const latest = versions.map(point => String(point.fetched_at)).sort().at(-1);
+            const archived = new Set(versions.map(point => String(point.date)));
+            const missing = this.observations(source.id).find(point => !archived.has(String(point.date)));
+            const today = new Date().toISOString().slice(0, 10);
+            const periods: string[][] = [];
+            if (source.available_from > start.toISOString().slice(0, 10)) start.setTime(new Date(source.available_from).getTime());
+            const historyStart = start.toISOString().slice(0, 10);
+            if (!latest || missing || force) {
+                const first = latest && missing && !force ? String(missing.date) : historyStart;
+                for (let year = Number(first.slice(0, 4)); year <= Number(today.slice(0, 4)); year++) {
+                    const from = year === Number(first.slice(0, 4)) ? first : `${year}-01-01`;
+                    const end = `${year}-12-31`;
+                    periods.push([from, end < today ? end : today, ""]);
+                }
+            }
+            if (latest && !force) {
+                const since = new Date(latest);
+                since.setUTCDate(since.getUTCDate() - 1);
+                periods.push([historyStart, today, since.toISOString()]);
+            }
+            for (const [from, to, updatedAfter] of periods) {
+                if (updatedAfter) url.searchParams.set("updatedAfter", updatedAfter);
+                else url.searchParams.delete("updatedAfter");
+                const range = [from, to].map(date => source.frequency === "daily" ? date
+                    : source.frequency === "quarterly" ? `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`
+                    : date.slice(0, 7));
+                url.searchParams.set("startPeriod", range[0]);
+                url.searchParams.set("endPeriod", range[1]);
+                const response = await this.archiveRequest(url);
+                if (response.status === 304 || response.status === 404) continue;
+                const batch = this.parseCsv(await response.text());
+                this.saveVintages(source.id, batch, origin);
+            }
+            if (!this.database.get("vintages", { source_id: source.id, origin }))
+                throw new Error(`${source.id}: archive contains no dated versions`);
+            return;
         }
-        const header = rows.shift()!;
+        this.saveVintages(source.id, rows, origin);
+    }
+
+    private saveVintages(id: string, rows: string[][], origin: string) {
+        const header = rows.shift() ?? [];
         const dateColumn = header.indexOf(origin === "alfred" ? "period_start_date" : "TIME_PERIOD");
         const valueColumn = origin === "alfred" ? 1 : header.indexOf("OBS_VALUE");
         const vintageColumn = header.indexOf(origin === "alfred" ? "realtime_start_date" : "VALID_FROM");
@@ -342,25 +389,26 @@ export class IngestionService {
         const statusColumn = header.indexOf("OBS_STATUS");
         const actionColumn = header.indexOf("ACTION");
         if (dateColumn < 0 || vintageColumn < 0 || valueColumn < 0 || !rows.length)
-            throw new Error(`${source.id}: archive contains no dated versions`);
+            throw new Error(`${id}: archive contains no dated versions`);
         const now = new Date().toISOString();
-        rows.sort((a, b) => a[vintageColumn].localeCompare(b[vintageColumn]));
+        rows.sort((a, b) => (a[vintageColumn] || a[endColumn]).localeCompare(b[vintageColumn] || b[endColumn]));
         this.database.transaction(() => {
             for (const row of rows) {
                 const deleted = actionColumn >= 0 && row[actionColumn] === "Delete";
+                const vintage = row[vintageColumn] || (deleted ? row[endColumn] : "");
                 const value = deleted || row[valueColumn] === "" || row[valueColumn] === "." ? null : Number(row[valueColumn]);
-                if (!row[vintageColumn] || (value !== null && !Number.isFinite(value)))
-                    throw new Error(`${source.id}: invalid archived observation`);
-                let end = endColumn < 0 || !row[endColumn] || row[endColumn] === "." ? null : row[endColumn].slice(0, 10);
+                if (!vintage || (value !== null && !Number.isFinite(value)))
+                    throw new Error(`${id}: invalid archived observation`);
+                let end = deleted || endColumn < 0 || !row[endColumn] || row[endColumn] === "." ? null : row[endColumn].slice(0, 10);
                 if (end && origin === "ecb") {
                     const expires = new Date(end);
                     expires.setUTCDate(expires.getUTCDate() - 1);
                     end = expires.toISOString().slice(0, 10);
                 }
                 this.database.save("vintages", {
-                    source_id: source.id,
+                    source_id: id,
                     date: this.observationDate(row[dateColumn]),
-                    vintage_date: row[vintageColumn].slice(0, 10),
+                    vintage_date: vintage.slice(0, 10),
                     vintage_end: end,
                     value, status: deleted ? "deleted" : statusColumn < 0 ? "" : row[statusColumn],
                     origin, fetched_at: now
@@ -371,16 +419,20 @@ export class IngestionService {
 
     private async archiveRequest(url: URL, options: RequestInit = {}) {
         const request = {
+            headers: url.hostname === "data-api.ecb.europa.eu" ? { Accept: "text/csv" } : undefined,
             ...options,
             signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
             await response.arrayBuffer();
+            if (retry === 1 && url.hostname === "data-api.ecb.europa.eu")
+                url.searchParams.delete("format");
             await delay((retry + 1) * 2000, undefined, { signal: request.signal });
             response = await fetch(url, request);
         }
-        if (!response.ok) throw new Error(`Archive: HTTP ${response.status}`);
+        if (!response.ok && response.status !== 304 && response.status !== 404)
+            throw new Error(`Archive: HTTP ${response.status}`);
         return response;
     }
 

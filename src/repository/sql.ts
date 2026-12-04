@@ -3,7 +3,7 @@ import type { SQLInputValue } from "node:sqlite";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-export class Repository {
+export class Sql {
     private readonly connection: DatabaseSync;
     private readonly statements = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
 
