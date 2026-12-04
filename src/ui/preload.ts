@@ -30,6 +30,7 @@ const assets: AssetsAPI = {
 contextBridge.exposeInMainWorld("assets", assets);
 
 contextBridge.exposeInMainWorld("metrics", {
+    macroRegime: () => ipcRenderer.invoke("metrics:macro-regime"),
     list: () => ipcRenderer.invoke("metrics:list"),
     status: () => ipcRenderer.invoke("metrics:status"),
     series: (series: string, from?: string, to?: string, asOf?: string) => ipcRenderer.invoke("metrics:series", series, from, to, asOf),

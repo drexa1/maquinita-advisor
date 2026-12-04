@@ -48,6 +48,15 @@ declare global {
                 vintage_date?: string;
             }[]>;
             onChange(listener: (series: string[]) => void): () => void;
+            macroRegime(): Promise<{
+                date: string;
+                period: string;
+                growth: number;
+                inflation: number;
+                x: number;
+                y: number;
+                regime: string;
+            }[]>;
         };
         widget?: WidgetAPI;
         trayMenu: TrayMenuAPI;

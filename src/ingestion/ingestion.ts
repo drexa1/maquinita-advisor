@@ -1,9 +1,10 @@
+import { Sql } from "../repository/sql";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
-import { Sql } from "../repository/sql";
+import { macroRegime } from "../data/macro-regime";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
@@ -91,6 +92,10 @@ export class IngestionService {
         };
     }
 
+    macroRegime() {
+        return macroRegime(this.database);
+    }
+
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
         const job = this.queue.then(() => this.run(options));
         this.queue = job.catch(() => undefined);
@@ -124,6 +129,8 @@ export class IngestionService {
                 result = this.list();
             else if (url.pathname === "/status")
                 result = this.status();
+            else if (url.pathname === "/macro-regime")
+                result = this.macroRegime();
             else if (url.pathname.startsWith("/series/"))
                 result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);
