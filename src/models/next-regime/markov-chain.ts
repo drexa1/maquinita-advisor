@@ -25,11 +25,11 @@ export class MarkovChain extends Model {
         });
     }
 
-    path(start: number[], horizon: number, sample: boolean) {
+    path(start: number[], lookAhead: number, sample: boolean) {
         let probabilities = [0, 0, 0, 0];
         probabilities[this.phase(start)] = 1;
         const points: number[][] = [];
-        for (let step = 0; step < horizon; step++) {
+        for (let step = 0; step < lookAhead; step++) {
             probabilities = [0, 1, 2, 3].map(phase => probabilities.reduce((sum, value, from) => sum + value * this.matrix![from][phase], 0));
             if (sample) {
                 let draw = this.random();

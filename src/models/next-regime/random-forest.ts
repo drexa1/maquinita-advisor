@@ -28,12 +28,12 @@ export class RandomForest extends Model {
         }
     }
 
-    path(start: number[], horizon: number, sample: boolean) {
+    path(start: number[], lookAhead: number, sample: boolean) {
         const tree = sample ? this.trees[Math.floor(this.random() * this.trees.length)] : undefined;
         let state = start;
         let previous = this.previous;
         const points: number[][] = [];
-        for (let step = 0; step < horizon; step++) {
+        for (let step = 0; step < lookAhead; step++) {
             const features = [state[0], state[1], state[0] - previous[0], state[1] - previous[1]];
             const leaves = (tree ? [tree] : this.trees).map(nodes => {
                 let index = 0;

@@ -29,10 +29,10 @@ export class ReinforcementLearning extends MarkovChain {
         }
     }
 
-    path(start: number[], horizon: number, sample: boolean) {
+    path(start: number[], lookAhead: number, sample: boolean) {
         let state = start;
         const points: number[][] = [];
-        for (let step = 0; step < horizon; step++) {
+        for (let step = 0; step < lookAhead; step++) {
             const probabilities = this.policy(state);
             if (sample) {
                 let draw = this.random();

@@ -5,13 +5,13 @@ export abstract class Model {
     abstract readonly name: string;
     abstract readonly description: string;
     abstract fit(x: number[][], y: number[][], mean: number[], scale: number[]): void;
-    abstract path(start: number[], horizon: number, sample: boolean): number[][];
+    abstract path(start: number[], lookAhead: number, sample: boolean): number[][];
 
-    explain(start: number[], horizon: number) {
-        const baseline = this.path([0, 0], horizon, false);
-        const growth = this.path([start[0], 0], horizon, false);
-        const inflation = this.path([0, start[1]], horizon, false);
-        const full = this.path(start, horizon, false);
+    explain(start: number[], lookAhead: number) {
+        const baseline = this.path([0, 0], lookAhead, false);
+        const growth = this.path([start[0], 0], lookAhead, false);
+        const inflation = this.path([0, start[1]], lookAhead, false);
+        const full = this.path(start, lookAhead, false);
         return full.map((row, step) => [
             baseline[step],
             row.map((value, column) => (growth[step][column] - baseline[step][column] + value - inflation[step][column]) / 2),
