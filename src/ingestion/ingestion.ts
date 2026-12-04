@@ -86,7 +86,7 @@ export class IngestionService {
 
     serve(request: IncomingMessage, response: ServerResponse) {
         try {
-            const url = new URL(request.url!);
+            const url = new URL(request.url!, "http://localhost");
             if (url.pathname === "/events") {
                 response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
                 response.write(": connected\n\n");
@@ -270,11 +270,26 @@ export class IngestionService {
             : source.frequency === "quarterly"
                 ? [from, to].map(date => `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`)
                 : [from.slice(0, 7), to.slice(0, 7)];
-        url.searchParams.set(parameters[source.provider][0], range[0]);
-        url.searchParams.set(parameters[source.provider][1], range[1]);
+        if (source.provider !== "eurocoin") {
+            url.searchParams.set(parameters[source.provider][0], range[0]);
+            url.searchParams.set(parameters[source.provider][1], range[1]);
+        }
         const response = await fetch(url, { signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(30000)]) });
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
+        if (source.provider === "eurocoin") {
+            const html = await response.text();
+            for (const [, json] of html.matchAll(/<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+                const chart = JSON.parse(json) as {
+                    x?: { data?: { name: string; x: string[]; y: (number | null)[] }[] };
+                };
+                const series = chart.x?.data?.find(series => series.name === "€-coin");
+                if (series) return series.x.map((date, index) => ({
+                    date: this.observationDate(date.slice(0, 7)), value: series.y[index], status: "estimate"
+                })).filter(point => point.date >= from && point.date <= to);
+            }
+            throw new Error(`${source.id}: Eurostat publication contains no Eurocoin series`);
+        }
         if (source.provider === "eurostat") {
             const data = await response.json() as {
                 id: string[];
