@@ -103,7 +103,7 @@ class MacroRadarWidget {
             <line
                 x1="${x + recent[offset].x * width}" y1="${y - recent[offset].y * height}"
                 x2="${x + item.x * width}" y2="${y - item.y * height}"
-                stroke="${regimes[item.regime]}" opacity="${Math.max(0, 1 - age / TRAIL_MONTHS) ** 2}"
+                stroke="${regimes[item.regime]}" opacity="${.45 * Math.max(0, 1 - age / TRAIL_MONTHS) ** 4}"
             />`;
         }).join("");
         this.container.style.setProperty("--macro-color", regimes[point.regime]);

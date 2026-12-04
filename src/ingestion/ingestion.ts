@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
-import { MacroRadar } from "../data/macro-radar";
+import { MacroRadar } from "../ui/data/macro-radar";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";

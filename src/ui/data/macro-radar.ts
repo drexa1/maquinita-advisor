@@ -1,4 +1,4 @@
-import type { Sql } from "../repository/sql";
+import type { Sql } from "../../repository/sql";
 
 const INFLATION_BENCHMARK = 2;
 
@@ -28,7 +28,8 @@ export class MacroRadar {
                     && point.status !== "deleted"
                     && (!point.vintage_end || String(point.vintage_end) >= cutoff)));
             });
-            // Published nowcasts pool many economic inputs. Prefer them to another arbitrary weighted basket.
+            // Published nowcasts pool many economic inputs.
+            // Prefer them to another arbitrary weighted basket.
             // BBK monthly GDP, then released quarterly GDP, cover dates without a current-quarter Atlanta estimate.
             const growthReading = [
                 { source: "us.gdp_nowcast", point: gdpNowcast.get(quarter) },
@@ -45,8 +46,9 @@ export class MacroRadar {
             const growth = growthSource === "us.gdp_level" ? this.change(gdpIndex, growthDate, 3, 4) : Number(growthPoint.value);
             // Seasonally adjusted three-month PCE growth has the same annualised units as the quarterly nowcast.
             const inflation = inflationSource === "us.pce_index" ? this.change(pceIndex, inflationDate, 3, 4) : Number(inflationPoint.value);
-            // Strong/weak growth means above/below CBO potential growth. Inflation is compared with a fixed 2% PCE anchor.
-            // These are level comparisons, not claims that growth or inflation must be accelerating.
+            // Strong/weak growth means above/below CBO potential growth.
+            // Inflation is compared with a fixed 2% PCE anchor.
+            // These are level comparisons, not claims that growth or inflation must be speeding up.
             const growthBenchmark = this.change(potential, quarter, 12, 1);
             if (growth === undefined || inflation === undefined || growthBenchmark === undefined) continue;
             const regime = growth >= growthBenchmark
