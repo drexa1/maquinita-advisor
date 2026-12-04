@@ -10,6 +10,8 @@
     "db:dev:create": "sqlite3 db/db.sqlite \".read db/schema.sql\"",
     "db:dev:status": "sqlite3 -readonly -header -column db/db.sqlite \".read db/status.sql\"",
 
+    "ingestion:collect": "tsc && node --input-type=module -e \"import { IngestionService } from './dist/ingestion/ingestion.js'; const ingestion = new IngestionService('db/db.sqlite', false); try { const result = await ingestion.sync({ force: true }); console.log(result); if (Object.keys(result.failed).length) process.exitCode = 1; } finally { await ingestion.close(); }\"",
+
     "client:build": "tsc && tsc -p tsconfig.renderer.json --noEmit && vite build",
     "client:dev:run": "npm run client:build && electron .",
     "client:prod:dist": "npm run client:build && electron-builder",
