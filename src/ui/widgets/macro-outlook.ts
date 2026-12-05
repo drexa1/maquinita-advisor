@@ -1,3 +1,4 @@
+import type { Region } from "../../types/region.js";
 import { MacroRegime } from "../../types/macro-regime.js";
 
 import type { Window } from "../../types/global.js";
@@ -13,12 +14,13 @@ export default function render(container: HTMLElement) {
 }
 
 class MacroOutlookWidget {
-    private data?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
-    private selected?: string;
-    private lookAhead = 3;
-    private model?: string;
-    private automatic = true;
-    private request = 0;
+    data?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
+    selected?: string;
+    region: Region = (window.localStorage.getItem("macro.region")?.toLowerCase() as Region | null) ?? "us";
+    lookAhead = 3;
+    model?: string;
+    automatic = true;
+    request = 0;
 
     constructor(private readonly container: HTMLElement) {
         for (const track of container.querySelectorAll(".outlook-track"))
@@ -56,6 +58,14 @@ class MacroOutlookWidget {
             this.lookAhead = lookAhead;
             this.draw();
         });
+        window.addEventListener("macro-region-selected", event => {
+            this.region = (event as CustomEvent<Region>).detail;
+            this.selected = this.model = undefined;
+            this.automatic = true;
+            this.container.querySelector("[data-outlook-phase]")!.textContent = "Loading forecast";
+            this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "true");
+            void this.load(true);
+        });
         if (window.metrics) window.metrics.onChange(() => { void this.load(); });
         else {
             const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
@@ -69,8 +79,9 @@ class MacroOutlookWidget {
             const request = ++this.request;
             const url = new URL("./api/metrics/macro-outlook", document.baseURI);
             url.searchParams.set("lookAhead", String(this.lookAhead));
+            url.searchParams.set("region", this.region);
             if (!this.automatic && this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.macroOutlook(this.automatic ? undefined : this.model, this.lookAhead)
+            const response = window.metrics ? await window.metrics.macroOutlook(this.automatic ? undefined : this.model, this.lookAhead, this.region)
                 : await (await fetch(url)).json() as NonNullable<typeof this.data>;
             if (request !== this.request) return;
             const previousModel = this.data?.model;
@@ -107,7 +118,7 @@ class MacroOutlookWidget {
         const point = forecast.points[this.lookAhead - 1];
         const phase = names.indexOf(point.regime);
         this.container.querySelector<HTMLElement>(".outlook-widget")!.style.setProperty("--outlook-color", colors[phase]);
-        this.container.querySelector("[data-outlook-phase]")!.textContent = `${point.regime} · ${percent.format(point.probabilities[phase])}`;
+        this.container.querySelector("[data-outlook-phase]")!.textContent = `${point.regime} Â· ${percent.format(point.probabilities[phase])}`;
         this.container.querySelector<HTMLElement>("[data-outlook-latest]")!.dataset.tooltip = data.models.find(model => model.id === forecast.model)!.description;
         this.container.querySelector<HTMLTemplateElement>("[data-tooltip-content]")!.innerHTML = this.explanation(forecast);
         const lookAhead = this.container.querySelector<HTMLInputElement>("[data-outlook-look-ahead]")!;
@@ -123,7 +134,7 @@ class MacroOutlookWidget {
         });
         const transition = this.container.querySelector<HTMLElement>("[data-outlook-transition]")!;
         transition.textContent = forecast.transition
-            ? `Possible change: ${monthFormat.format(new Date(forecast.transition.from))}–${monthFormat.format(new Date(forecast.transition.to))} · ${percent.format(forecast.transition.probability)} within 6m`
+            ? `Possible change: ${monthFormat.format(new Date(forecast.transition.from))}â€“${monthFormat.format(new Date(forecast.transition.to))} Â· ${percent.format(forecast.transition.probability)} within 6m`
             : "No phase changes in the simulated 6-month paths";
         this.drawHistory();
     }

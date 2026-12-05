@@ -1,3 +1,4 @@
+import type { Region } from "../types/region";
 import type { Point, Rectangle } from "electron";
 import { BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell, powerMonitor } from "electron";
 import fs from "node:fs";
@@ -47,8 +48,8 @@ if (!app.requestSingleInstanceLock()) {
         ipcMain.handle("metrics:list", () => backend.list());
         ipcMain.handle("metrics:status", () => backend.status());
         ipcMain.handle("metrics:series", (_event, series: string, from?: string, to?: string, asOf?: string) => backend.observations(series, from, to, asOf));
-        ipcMain.handle("metrics:macro-radar", () => backend.macroRadar());
-        ipcMain.handle("metrics:macro-outlook", (_event, model?: string, lookAhead?: number) => backend.macroOutlook(model, lookAhead));
+        ipcMain.handle("metrics:macro-radar", (_event, region?: Region) => backend.macroRadar(region));
+        ipcMain.handle("metrics:macro-outlook", (_event, model?: string, lookAhead?: number, region?: Region) => backend.macroOutlook(model, lookAhead, region));
         powerMonitor.on("resume", () => void backend.sync().catch(error => console.error("Ingestion:", error)));
         app.once("will-quit", () => void backend.close());
         try {

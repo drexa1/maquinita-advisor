@@ -1,3 +1,4 @@
+import type { Region } from "../../types/region.js";
 import type { Window } from "../../types/global.js";
 
 const regimes: Record<string, string> = {
@@ -35,7 +36,10 @@ const sourceNames: Record<string, string> = {
     "us.gdp_growth_monthly": "BBK monthly GDP estimate",
     "us.gdp_level": "BEA released GDP",
     "us.pce_nowcast": "Cleveland Fed PCE estimate",
-    "us.pce_index": "BEA released PCE, 3-month annualised"
+    "us.pce_index": "BEA released PCE, 3-month annualised",
+    "eu.gdp_growth_monthly": "Eurocoin underlying quarterly GDP estimate, annualised",
+    "eu.gdp_growth": "Eurostat released GDP, annualised",
+    "eu.headline_cpi": "Euro-area headline HICP, year on year"
 };
 
 // noinspection JSUnusedGlobalSymbols
@@ -47,6 +51,7 @@ class MacroRadarWidget {
     points: Awaited<ReturnType<Window["metrics"]["macroRadar"]>> = [];
     forecasts: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>["forecasts"] = [];
     forecastId?: string;
+    region: Region = (window.localStorage.getItem("macro.region")?.toLowerCase() as Region | null) ?? "us";
     lookAhead = 3;
     model?: string;
     request = 0;
@@ -58,6 +63,23 @@ class MacroRadarWidget {
     readonly play: HTMLButtonElement;
 
     constructor(private readonly container: HTMLElement) {
+        for (const button of container.querySelectorAll<HTMLButtonElement>("[data-macro-region]")) {
+            button.setAttribute("aria-pressed", String(button.dataset.macroRegion === this.region));
+            button.addEventListener("click", () => {
+                this.region = button.dataset.macroRegion as Region;
+                window.localStorage.setItem("macro.region", this.region);
+                for (const item of container.querySelectorAll<HTMLButtonElement>("[data-macro-region]"))
+                    item.setAttribute("aria-pressed", String(item === button));
+                this.forecastId = this.model = undefined;
+                this.cursor = this.points.length - 1;
+                this.pause();
+                this.play.disabled = this.slider.disabled = true;
+                this.container.querySelector("[data-macro-regime]")!.textContent = "Loading history";
+                this.container.querySelector("[data-macro-drawing]")!.setAttribute("visibility", "hidden");
+                window.dispatchEvent(new CustomEvent("macro-region-selected", { detail: this.region }));
+                void this.load();
+            });
+        }
         this.slider = container.querySelector("[data-macro-time]")!;
         this.play = container.querySelector("[data-macro-play]")!;
         this.slider.addEventListener("input", () => this.seek());
@@ -101,11 +123,13 @@ class MacroRadarWidget {
             const selected = this.points[Math.floor(this.cursor)]?.date;
             const url = new URL("./api/metrics/macro-outlook", document.baseURI);
             url.searchParams.set("lookAhead", String(this.lookAhead));
+            url.searchParams.set("region", this.region);
             if (this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.macroOutlook(this.model, this.lookAhead)
+            const response = window.metrics ? await window.metrics.macroOutlook(this.model, this.lookAhead, this.region)
                 : await (await fetch(url)).json() as Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
             if (request !== this.request) return;
             this.model = response.model;
+            this.container.querySelector(".macro-chart")!.setAttribute("aria-label", `${this.region === "eu" ? "Euro-area" : "US"} growth relative to potential and inflation relative to 2% through time`);
             const points = response.history;
             this.forecasts = response.forecasts;
             this.pause();
@@ -117,6 +141,7 @@ class MacroRadarWidget {
                 this.container.dataset.current = "false";
                 return;
             }
+            this.container.querySelector("[data-macro-drawing]")!.removeAttribute("visibility");
             this.cursor = following ? points.length - 1 : Math.max(0, points.findIndex(point => point.date.slice(0, 7) === selected?.slice(0, 7)));
             this.slider.max = String(points.length - 1);
             this.container.querySelector("[data-macro-strip]")!.innerHTML = points.map(point =>
@@ -170,7 +195,7 @@ class MacroRadarWidget {
         info.setAttribute("aria-label", `About ${point.regime}`);
         info.dataset.tooltip = explanations[point.regime];
         const reading = this.container.querySelector<HTMLElement>("[data-macro-date]")!;
-        reading.dataset.tooltip = `US assessment as of ${point.date}. Growth ${point.growth.toFixed(2)}% vs potential ${point.growthBenchmark.toFixed(2)}%: ${sourceNames[point.growthSource]}, period ${point.growthDate}, release ${point.growthRelease}. Inflation ${point.inflation.toFixed(2)}% vs ${point.inflationBenchmark}%: ${sourceNames[point.inflationSource]}, period ${point.inflationDate}, release ${point.inflationRelease}. Annualised rates; above/below benchmarks, not acceleration.`;
+        reading.dataset.tooltip = `${this.region === "eu" ? "Euro-area" : "US"} assessment as of ${point.date}. Growth ${point.growth.toFixed(2)}% vs potential ${point.growthBenchmark.toFixed(2)}%: ${sourceNames[point.growthSource]}, period ${point.growthDate}, release ${point.growthRelease}. Inflation ${point.inflation.toFixed(2)}% vs ${point.inflationBenchmark}%: ${sourceNames[point.inflationSource]}, period ${point.inflationDate}, release ${point.inflationRelease}. Growth annualised; ${this.region === "eu" ? "HICP year on year" : "PCE annualised"}. Above/below benchmarks, not acceleration.`;
         this.container.dataset.current = String(this.cursor >= this.points.length - 1);
         this.slider.value = String(index);
         this.slider.setAttribute("aria-valuetext", `${date}, ${point.regime}`);

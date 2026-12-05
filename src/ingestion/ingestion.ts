@@ -1,3 +1,4 @@
+import type { Region } from "../types/region";
 import { Sql } from "../repository/sql";
 import path from "node:path";
 import { readFileSync } from "node:fs";
@@ -35,19 +36,21 @@ export class IngestionService {
     timer?: ReturnType<typeof setInterval>;
     queue = Promise.resolve<unknown>(undefined);
     busy = false;
+    outlook: Map<Region, MacroOutlook>;
     progress?: (message: string) => void;
-    private readonly outlook: MacroOutlook;
 
     constructor(file: string, automatic = true) {
         this.database = new Sql(file);
-        this.outlook = new MacroOutlook(this.database);
+        this.outlook = new Map([
+            ["us", new MacroOutlook(this.database)],
+            ["eu", new MacroOutlook(this.database, undefined, "eu")]
+        ]);
         this.database.transaction(() => {
             for (const series of catalogue) {
                 const current = this.database.get("sources", { id: series.id });
                 this.database.save("sources", {
                     id: series.id, name: series.name, region: series.region, category: series.category,
-                    frequency: series.frequency, units: series.units, provider: series.provider, url: series.url,
-                    description: series.description,
+                    frequency: series.frequency, provider: series.provider, url: series.url,
                     history_start: current?.history_start ?? series.from
                 }, ["id"]);
             }
@@ -95,12 +98,12 @@ export class IngestionService {
         };
     }
 
-    macroRadar() {
-        return new MacroRadar(this.database).history();
+    macroRadar(region: Region = "us") {
+        return new MacroRadar(this.database).history(region);
     }
 
-    macroOutlook(model?: string, lookAhead = 3) {
-        return this.outlook.read(model, lookAhead);
+    macroOutlook(model?: string, lookAhead = 3, region: Region = "us") {
+        return this.outlook.get(region)!.read(model, lookAhead);
     }
 
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
@@ -137,9 +140,10 @@ export class IngestionService {
             else if (url.pathname === "/status")
                 result = this.status();
             else if (url.pathname === "/macro-radar")
-                result = this.macroRadar();
+                result = this.macroRadar((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname === "/macro-outlook")
-                result = await this.macroOutlook(url.searchParams.get("model") ?? undefined, Number(url.searchParams.get("lookAhead") ?? 3));
+                result = await this.macroOutlook(url.searchParams.get("model") ?? undefined,
+                    Number(url.searchParams.get("lookAhead") ?? 3), (url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname.startsWith("/series/"))
                 result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);
@@ -240,7 +244,7 @@ export class IngestionService {
             }
             if (updated.length) {
                 this.progress?.("Updating regime forecasts");
-                await this.outlook.read();
+                await this.outlook.get("us")!.read();
                 for (const listener of this.listeners) listener(updated);
             }
             return { busy: false, updated, failed, unavailable };
@@ -333,6 +337,30 @@ export class IngestionService {
 
     private async fetchVintages(source: Required<Source>) {
         const url = new URL(source.vintage_url);
+        if (source.provider === "eurocoin") {
+            const points = new Map(this.observations(source.id).map(point => [String(point.date), point]));
+            const saved = new Set(this.database.getAll("vintages", { source_id: source.id, origin: "eurocoin" }).map(point => String(point.date)));
+            for (let page = 1, pages = 1; page <= pages; page++) {
+                url.searchParams.set("page", String(page));
+                this.progress?.(`  ${source.id}: release calendar ${page}/${pages}`);
+                const html = await (await this.archiveRequest(url)).text();
+                pages = Math.max(pages, ...[...html.matchAll(/page=(\d+)/g)].map(match => Number(match[1])));
+                const rows = [["TIME_PERIOD", "OBS_VALUE", "VALID_FROM", "OBS_STATUS"]];
+                for (const [, item] of html.matchAll(/<li>\s*<div class="bdi-result-date">([\s\S]*?)<\/li>/g)) {
+                    const published = item.match(/<\/div>\s*(\d{1,2} \w+ \d{4})/);
+                    const period = item.match(/Eurocoin indicator:\s*(\w+ \d{4})/);
+                    if (!published || !period) continue;
+                    const date = new Date(`1 ${period[1]} UTC`).toISOString().slice(0, 10);
+                    const point = points.get(date);
+                    if (!point || point.value === null || date < "2021-01-01" || saved.has(date)) continue;
+                    rows.push([date, String(point.value), new Date(`${published[1]} UTC`).toISOString().slice(0, 10), "estimate"]);
+                }
+                this.saveVintages(source.id, rows, "eurocoin");
+            }
+            if (!this.database.get("vintages", { source_id: source.id, origin: "eurocoin" }))
+                throw new Error(`${source.id}: archive contains no dated releases`);
+            return;
+        }
         let rows: string[][];
         const origin = url.hostname === "alfred.stlouisfed.org" ? "alfred" : "ecb";
         const versions = this.database.getAll("vintages", { source_id: source.id, origin });
@@ -363,7 +391,7 @@ export class IngestionService {
                 for (const date of dates.slice(offset, offset + ALFRED_BATCH_SIZE))
                     body.append("form[selected_vintage_dates][]", date);
                 const response = await this.archiveRequest(url, { method: "POST", body });
-                const batch = this.parseCsv(this.unzipCsv(Buffer.from(await response.arrayBuffer())));
+                const batch = this.parseCsv(this.unzipFile(Buffer.from(await response.arrayBuffer()), ".csv").toString("utf8"));
                 rows.push(...(offset ? batch.slice(1) : batch));
             }
         } else {
@@ -473,19 +501,20 @@ export class IngestionService {
         return response;
     }
 
-    private unzipCsv(buffer: Buffer) {
-        for (let offset = 0; offset <= buffer.length - 46; offset++) {
+    private unzipFile(buffer: Buffer, suffix: string): Buffer {
+        const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+        for (let offset = buffer.readUInt32LE(end + 16); offset <= buffer.length - 46; offset++) {
             if (buffer.readUInt32LE(offset) !== 0x02014b50) continue;
             const nameLength = buffer.readUInt16LE(offset + 28);
             const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength);
-            if (!name.endsWith(".csv")) continue;
+            if (!name.toLowerCase().endsWith(suffix.toLowerCase())) continue;
             const size = buffer.readUInt32LE(offset + 20);
             const local = buffer.readUInt32LE(offset + 42);
             const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
             const data = buffer.subarray(start, start + size);
-            return (buffer.readUInt16LE(offset + 10) === 0 ? data : inflateRawSync(data)).toString("utf8");
+            return buffer.readUInt16LE(offset + 10) === 0 ? data : inflateRawSync(data);
         }
-        throw new Error("ALFRED download contains no CSV file");
+        throw new Error(`Archive contains no ${suffix} file`);
     }
 
     private async fetchSeries(source: Required<Source>, from: string, to: string) {
@@ -562,7 +591,7 @@ export class IngestionService {
                 const chart = JSON.parse(json) as {
                     x?: { data?: { name: string; x: string[]; y: (number | null)[] }[] };
                 };
-                const series = chart.x?.data?.find(series => series.name === "€-coin");
+                const series = chart.x?.data?.find(series => series.name === "\u20ac-coin");
                 if (series) return series.x.map((date, index) => ({
                     date: this.observationDate(date.slice(0, 7)), value: series.y[index], status: "estimate"
                 })).filter(point => point.date >= from && point.date <= to);
@@ -606,7 +635,7 @@ export class IngestionService {
             const month = (Number(period.at(-1)) - 1) * 3 + 1;
             return `${period.slice(0, 4)}-${String(month).padStart(2, "0")}-01`;
         }
-        return period.length === 7 ? `${period}-01` : period;
+        return period.length === 4 ? `${period}-01-01` : period.length === 7 ? `${period}-01` : period;
     }
 
     private parseCsv(text: string) {

@@ -1,3 +1,4 @@
+import type { Region } from "../../types/region";
 import type { Sql } from "../../repository/sql";
 import { MacroRegime } from "../../types/macro-regime";
 
@@ -6,12 +7,15 @@ const INFLATION_BENCHMARK = 2;
 export class MacroRadar {
     constructor(private readonly database: Sql) {}
 
-    history() {
-        const inputs = ["us.gdp_nowcast", "us.potential_gdp", "us.pce_index", "us.pce_nowcast", "us.gdp_growth_monthly", "us.gdp_level"].map(id => {
-            // A download date is not a release date. Only published archives can reconstruct what was known.
-            const versions = this.database.getAll("vintages", { source_id: id }).filter(point => point.origin !== "snapshot");
-            versions.sort((a, b) => String(a.vintage_date).localeCompare(String(b.vintage_date)));
-            return { versions, index: 0, current: new Map<string, typeof versions[number]>() };
+    history(region: Region = "us") {
+        const ids = region === "eu"
+            ? ["eu.gdp_growth_monthly", "eu.potential_gdp", "eu.headline_cpi", "eu.gdp_growth"]
+            : ["us.gdp_nowcast", "us.potential_gdp", "us.pce_index", "us.pce_nowcast", "us.gdp_growth_monthly", "us.gdp_level"];
+        const inputs = ids.map(id => {
+            const versions = this.database.getAll("vintages", { source_id: id });
+            versions.sort((a, b) => String(a.vintage_date).localeCompare(String(b.vintage_date))
+                || Number(a.origin !== "snapshot") - Number(b.origin !== "snapshot"));
+            return { id, versions, index: 0, current: new Map<string, typeof versions[number]>() };
         });
         const points = [];
         const today = new Date().toISOString().slice(0, 10);
@@ -20,37 +24,44 @@ export class MacroRadar {
             const cutoff = end < today ? end : today;
             const quarter = new Date(Date.UTC(month.getUTCFullYear(), Math.floor(month.getUTCMonth() / 3) * 3, 1)).toISOString().slice(0, 10);
             // Each frame uses releases and revisions available at its cutoff, never today's revised history.
-            const [gdpNowcast, potential, pceIndex, pceNowcast, monthlyGdp, gdpIndex] = inputs.map(input => {
+            const readings = Object.fromEntries(inputs.map(input => {
                 while (input.index < input.versions.length && String(input.versions[input.index].vintage_date) <= cutoff) {
                     const point = input.versions[input.index++];
                     input.current.set(String(point.date), point);
                 }
-                return new Map([...input.current].filter(([date, point]) => date <= cutoff && point.value !== null
+                return [input.id, new Map([...input.current].filter(([date, point]) => date <= cutoff && point.value !== null
                     && point.status !== "deleted"
-                    && (!point.vintage_end || String(point.vintage_end) >= cutoff)));
-            });
+                    && (!point.vintage_end || String(point.vintage_end) >= cutoff)))];
+            }));
+            const [gdpNowcast, potential, pceIndex, pceNowcast, monthlyGdp, gdpIndex] = ids.map(id => readings[id]);
             // Published nowcasts pool many economic inputs.
             // Prefer them to another arbitrary weighted basket.
             // BBK monthly GDP, then released quarterly GDP, cover dates without a current-quarter Atlanta estimate.
-            const growthReading = [
+            const growthReading = (region === "eu" ? [
+                { source: "eu.gdp_growth_monthly", point: this.latest(readings["eu.gdp_growth_monthly"], cutoff, 3) },
+                { source: "eu.gdp_growth", point: this.latest(readings["eu.gdp_growth"], cutoff, 9) }
+            ] : [
                 { source: "us.gdp_nowcast", point: gdpNowcast.get(quarter) },
                 { source: "us.gdp_growth_monthly", point: this.latest(monthlyGdp, cutoff, 3) },
                 { source: "us.gdp_level", point: this.latest(gdpIndex, cutoff, 6) }
-            ].find(reading => reading.point);
+            ]).find(reading => reading.point);
             const growthPoint = growthReading?.point;
-            const inflationPoint = pceNowcast.get(quarter) ?? this.latest(pceIndex, cutoff, 3);
+            const inflationPoint = region === "eu" ? this.latest(readings["eu.headline_cpi"], cutoff, 3)
+                : pceNowcast.get(quarter) ?? this.latest(pceIndex, cutoff, 3);
             if (!growthPoint || !inflationPoint) continue;
             const growthDate = String(growthPoint.date);
             const inflationDate = String(inflationPoint.date);
             const growthSource = growthReading!.source;
-            const inflationSource = pceNowcast.has(quarter) ? "us.pce_nowcast" : "us.pce_index";
-            const growth = growthSource === "us.gdp_level" ? this.change(gdpIndex, growthDate, 3, 4) : Number(growthPoint.value);
+            const inflationSource = region === "eu" ? "eu.headline_cpi" : pceNowcast.has(quarter) ? "us.pce_nowcast" : "us.pce_index";
+            const growth = growthSource === "eu.gdp_growth" ? this.change(readings["eu.gdp_growth"], growthDate, 3, 4)
+                : growthSource === "eu.gdp_growth_monthly" ? ((1 + Number(growthPoint.value) / 100) ** 4 - 1) * 100
+                : growthSource === "us.gdp_level" ? this.change(gdpIndex, growthDate, 3, 4) : Number(growthPoint.value);
             // Seasonally adjusted three-month PCE growth has the same annualised units as the quarterly nowcast.
             const inflation = inflationSource === "us.pce_index" ? this.change(pceIndex, inflationDate, 3, 4) : Number(inflationPoint.value);
             // Strong/weak growth means above/below CBO potential growth.
             // Inflation is compared with a fixed 2% PCE anchor.
             // These are level comparisons, not claims that growth or inflation must be speeding up.
-            const growthBenchmark = this.change(potential, quarter, 12, 1);
+            const growthBenchmark = this.change(potential, region === "eu" ? `${cutoff.slice(0, 4)}-01-01` : quarter, 12, 1);
             if (growth === undefined || inflation === undefined || growthBenchmark === undefined) continue;
             const regime = growth >= growthBenchmark
                 ? inflation >= INFLATION_BENCHMARK ? MacroRegime.Reflation : MacroRegime.Goldilocks

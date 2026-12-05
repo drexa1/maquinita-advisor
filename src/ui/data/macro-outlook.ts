@@ -1,3 +1,4 @@
+import type { Region } from "../../types/region";
 import {MacroRegime} from "../../types/macro-regime.js";
 import {MacroRadar} from "./macro-radar";
 import {Model} from "../../models/macro-outlook/model";
@@ -20,7 +21,7 @@ export class MacroOutlook {
     cache?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
     pending?: Promise<NonNullable<typeof this.cache>>;
 
-    constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()]) {}
+    constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()], private readonly region: Region = "us") {}
 
     read(model?: string, lookAhead = 3) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });
@@ -31,16 +32,21 @@ export class MacroOutlook {
         });
     }
 
-    private async update() {
-        const history = new MacroRadar(this.database).history();
+    private async update(): Promise<NonNullable<typeof this.cache>> {
+        const history = new MacroRadar(this.database).history(this.region);
         const signature = createHash("sha256").update(JSON.stringify(history)).digest("hex");
         if (signature === this.signature && this.cache) return this.cache;
-        const saved = new Map(this.database.getAll("forecasts").filter(row => this.strategies.some(strategy => strategy.id === row.model)).map(row => [String(row.id), row]));
+        const saved = new Map(this.database.getAll("forecasts")
+            .filter(row => (this.region === "eu") === String(row.id).startsWith("eu:")
+                && this.strategies.some(strategy => strategy.id === row.model))
+            .map(row => [String(row.id), row]));
         const today = new Date().toISOString().slice(0, 10);
         for (let index = WARMUP; index < history.length; index++) for (const strategy of this.strategies) {
             const origin = history[index];
             const backtest = origin.date !== today;
-            const id = `${strategy.id}:${backtest ? "backtest" : "issued"}:${origin.date}${backtest ? "" : `:${signature.slice(0, 16)}`}`;
+            const id = `${this.region === "eu" ? "eu:" : ""}${strategy.id}:`
+                + `${backtest ? "backtest" : "issued"}:${origin.date}`
+                + `${backtest ? "" : `:${signature.slice(0, 16)}`}`;
             if (saved.has(id)) continue;
             const forecast = this.predict(history.slice(0, index + 1), id, backtest, strategy);
             if (!forecast) continue;

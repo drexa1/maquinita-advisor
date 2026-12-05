@@ -1,3 +1,4 @@
+import type { Region } from "./region";
 import type { MacroRegime } from "./macro-regime";
 export type { Window };
 export type WindowAction = "lock" | "minimize" | "maximize" | "close";
@@ -52,7 +53,7 @@ declare global {
                 vintage_date?: string;
             }[]>;
             onChange(listener: (series: string[]) => void): () => void;
-            macroRadar(): Promise<{
+            macroRadar(region?: Region): Promise<{
                 date: string;
                 period: string;
                 growth: number;
@@ -69,7 +70,7 @@ declare global {
                 y: number;
                 regime: MacroRegime;
             }[]>;
-            macroOutlook(model?: string, lookAhead?: number): Promise<{
+            macroOutlook(model?: string, lookAhead?: number, region?: Region): Promise<{
                 model?: string;
                 models: {
                     id: string; name: string; description: string;

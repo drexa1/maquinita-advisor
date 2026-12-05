@@ -13,7 +13,6 @@ export interface Source {
     category: string;
     name: string;
     frequency: string;
-    units: string;
     provider?: string;
     url?: string;
     vintage_url?: string;
@@ -22,5 +21,4 @@ export interface Source {
     available_from?: string;
     inputs?: string[];
     calculation?: string;
-    description: string;
 }

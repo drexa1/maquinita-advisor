@@ -13,8 +13,12 @@
 .macro-heading {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 8px;
     padding-bottom: 4px;
+}
+.macro-heading h2 {
+    margin-right: auto;
 }
 .macro-current {
     flex-shrink: 0;

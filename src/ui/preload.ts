@@ -1,3 +1,4 @@
+import type { Region } from "../types/region";
 import { contextBridge, ipcRenderer } from "electron";
 import type { IpcRendererEvent } from "electron";
 import type { WidgetAPI, WidgetState } from "../types/global";
@@ -38,6 +39,6 @@ contextBridge.exposeInMainWorld("metrics", {
         ipcRenderer.on("metrics:changed", handler);
         return () => ipcRenderer.removeListener("metrics:changed", handler);
     },
-    macroRadar: () => ipcRenderer.invoke("metrics:macro-radar"),
-    macroOutlook: (model?: string, lookAhead?: number) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead)
+    macroRadar: (region?: Region) => ipcRenderer.invoke("metrics:macro-radar", region),
+    macroOutlook: (model?: string, lookAhead?: number, region?: Region) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead, region)
 });
