@@ -77,7 +77,7 @@ The recent trail fades with age. The dotted path projects the probable trajector
 
 ### Macro regime outlook
 
-The model selector switches both widgets between independently saved forecasts:
+The model selector automatically picks the most accurate model across shared completed backtests for the selected look-ahead:
 - **Random forest:** nonlinear forecasting from growth, inflation and their recent changes. Bootstrap trees and historical leaf outcomes provide paths.
 - **Markov chain:** smoothed 4 phase transition probabilities with historical observations sampled within each phase. The transition matrix is available under the explanation.
 - **Reinforcement learning:** contextual-bandit policy trained with sampled phase predictions, correct/incorrect rewards and entropy bonus.

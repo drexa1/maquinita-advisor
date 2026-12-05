@@ -17,6 +17,7 @@ class MacroOutlookWidget {
     private selected?: string;
     private lookAhead = 3;
     private model?: string;
+    private automatic = true;
     private request = 0;
 
     constructor(private readonly container: HTMLElement) {
@@ -28,11 +29,16 @@ class MacroOutlookWidget {
             const forecast = this.data?.forecasts.find(item => item.id === this.selected) ?? this.data?.forecasts.at(-1);
             if (forecast)
                 window.dispatchEvent(new CustomEvent("macro-forecast-selected", { detail: { id: forecast.id, lookAhead: this.lookAhead, latest: !this.selected } }));
+            if (this.automatic) {
+                this.selected = undefined;
+                void this.load(true);
+            }
         });
         container.querySelector("[data-outlook-model]")!.addEventListener("change", event => {
+            this.automatic = false;
             this.model = (event.target as HTMLSelectElement).value;
             this.selected = undefined;
-            void this.load().then(() => window.dispatchEvent(new CustomEvent("forecast-model-selected", { detail: { model: this.model } })));
+            void this.load(true);
         });
         container.addEventListener("click", event => {
             const button = (event.target as Element).closest<HTMLElement>("[data-forecast], [data-outlook-latest]");
@@ -58,15 +64,16 @@ class MacroOutlookWidget {
         void this.load();
     }
 
-    private async load() {
+    private async load(chooseModel = false) {
         try {
             const request = ++this.request;
             const url = new URL("./api/metrics/macro-outlook", document.baseURI);
             url.searchParams.set("lookAhead", String(this.lookAhead));
-            if (this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.macroOutlook(this.model, this.lookAhead)
+            if (!this.automatic && this.model) url.searchParams.set("model", this.model);
+            const response = window.metrics ? await window.metrics.macroOutlook(this.automatic ? undefined : this.model, this.lookAhead)
                 : await (await fetch(url)).json() as NonNullable<typeof this.data>;
             if (request !== this.request) return;
+            const previousModel = this.data?.model;
             this.data = response;
             this.container.querySelector<HTMLInputElement>("[data-outlook-look-ahead]")!.disabled = response.forecasts.length === 0;
             this.model = response.model;
@@ -81,6 +88,8 @@ class MacroOutlookWidget {
             this.container.querySelector<HTMLButtonElement>("[data-outlook-latest]")!.disabled = response.forecasts.length === 0;
             this.draw();
             this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "false");
+            if (chooseModel || previousModel !== this.model)
+                window.dispatchEvent(new CustomEvent("forecast-model-selected", { detail: { model: this.model, lookAhead: this.lookAhead } }));
         } catch (error) {
             console.error("Macro outlook:", error);
             this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "false");

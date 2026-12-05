@@ -25,13 +25,9 @@ export class MacroOutlook {
     read(model?: string, lookAhead = 3) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });
         return this.pending.then(data => {
-            const candidates = data.models.map(strategy => {
-                const latest = data.forecasts.filter(forecast => forecast.model === strategy.id).at(-1);
-                return { strategy, confidence: latest ? Math.max(...latest.points[lookAhead - 1].probabilities) : 0 };
-            });
-            const strongest = candidates.reduce((best, candidate) => candidate.confidence > best.confidence ? candidate : best);
-            const selected = data.models.find(strategy => strategy.id === model) ?? strongest.strategy;
-            return { ...data, model: selected?.id, forecasts: data.forecasts.filter(forecast => forecast.model === selected?.id) };
+            const models = this.rank(data.forecasts, lookAhead);
+            const selected = models.find(strategy => strategy.id === model) ?? models[0];
+            return { ...data, models, model: selected?.id, forecasts: data.forecasts.filter(forecast => forecast.model === selected?.id) };
         });
     }
 
@@ -150,24 +146,31 @@ export class MacroOutlook {
         };
     }
 
-    private rank(forecasts: NonNullable<typeof this.cache>["forecasts"]) {
+    private rank(forecasts: NonNullable<typeof this.cache>["forecasts"], lookAhead = 3) {
         const sets = this.strategies.map(strategy => new Set(forecasts.filter(forecast => forecast.backtest && forecast.model === strategy.id
-            && forecast.observed.some(observed => observed.date === forecast.points[2].date)).map(forecast => forecast.issued)));
+            && forecast.observed.some(observed => observed.date === forecast.points[lookAhead - 1].date)).map(forecast => forecast.issued)));
         const common = [...sets[0]].filter(date => sets.every(set => set.has(date))).sort();
         const split = Math.floor(common.length * .7);
-        return this.strategies.map(strategy => ({
-            id: strategy.id, name: strategy.name, description: strategy.description,
-            validation: this.score(forecasts.filter(forecast => forecast.model === strategy.id && forecast.backtest), common.slice(0, split)),
-            test: this.score(forecasts.filter(forecast => forecast.model === strategy.id && forecast.backtest), common.slice(split))
-        })).sort((a, b) => (a.validation.brier ?? Infinity) - (b.validation.brier ?? Infinity));
+        return this.strategies.map(strategy => {
+            const records = forecasts.filter(forecast => forecast.model === strategy.id && forecast.backtest);
+            return {
+                model: {
+                    id: strategy.id, name: strategy.name, description: strategy.description,
+                    validation: this.score(records, common.slice(0, split), lookAhead),
+                    test: this.score(records, common.slice(split), lookAhead)
+                },
+                score: this.score(records, common, lookAhead)
+            };
+        }).sort((a, b) => (b.score.accuracy ?? -1) - (a.score.accuracy ?? -1)
+            || (a.score.brier ?? Infinity) - (b.score.brier ?? Infinity)).map(candidate => candidate.model);
     }
 
-    private score(forecasts: NonNullable<typeof this.cache>["forecasts"], dates: string[]) {
+    private score(forecasts: NonNullable<typeof this.cache>["forecasts"], dates: string[], lookAhead: number) {
         let brier = 0;
         let hits = 0;
         for (const date of dates) {
             const forecast = forecasts.find(forecast => forecast.issued === date)!;
-            const point = forecast.points[2];
+            const point = forecast.points[lookAhead - 1];
             const actual = forecast.observed.find(observed => observed.date === point.date)!;
             hits += Number(point.regime === actual.regime);
             brier += point.probabilities.reduce((sum, probability, index) => sum + (probability - Number(REGIMES[index] === actual.regime)) ** 2, 0);

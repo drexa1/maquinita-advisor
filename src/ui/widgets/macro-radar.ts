@@ -63,8 +63,11 @@ class MacroRadarWidget {
         this.slider.addEventListener("input", () => this.seek());
         this.play.addEventListener("click", () => this.toggle());
         window.addEventListener("forecast-model-selected", event => {
-            this.model = (event as CustomEvent<{ model: string }>).detail.model;
+            const { model, lookAhead } = (event as CustomEvent<{ model: string; lookAhead: number }>).detail;
+            this.model = model;
+            this.lookAhead = lookAhead;
             this.forecastId = undefined;
+            this.cursor = this.points.length - 1;
             void this.load();
         });
         window.addEventListener("macro-forecast-selected", event => {
