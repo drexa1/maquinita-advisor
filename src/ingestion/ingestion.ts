@@ -1,10 +1,10 @@
-import type { Region } from "../types/region";
 import { Sql } from "../repository/sql";
 import path from "node:path";
 import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
+import {Region} from "../types/macro-regime";
 import { MacroRadar } from "../ui/data/macro-radar";
 import { MacroOutlook } from "../ui/data/macro-outlook";
 
