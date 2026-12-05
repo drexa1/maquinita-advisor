@@ -80,7 +80,7 @@ class MacroRadarWidget {
             const date = target.date < this.points.at(-1)!.date ? target.date : this.points.at(-1)!.date;
             this.cursor = Math.max(0, this.points.findIndex(point => point.date.slice(0, 7) === date.slice(0, 7)));
             this.pause();
-            this.draw();
+            this.resize();
         });
         const mask = container.querySelector("[data-macro-mask]")!;
         mask.id = `macro-mask-${crypto.randomUUID()}`;
@@ -131,7 +131,7 @@ class MacroRadarWidget {
                 label.style.left = `${index / (points.length - 1) * 100}%`;
                 years.append(label);
             }
-            this.draw();
+            this.resize();
         } catch (error) {
             console.error("Macro regime:", error);
             this.container.querySelector("[data-macro-regime]")!.textContent = "Macro history unavailable";
@@ -227,7 +227,8 @@ class MacroRadarWidget {
         const height = chart.clientHeight;
         const left = 32;
         const right = width - 8;
-        const top = 8;
+        const outlook = this.container.parentElement?.querySelector(".outlook-probabilities");
+        const top = outlook ? Math.max(8, outlook.getBoundingClientRect().top - chart.getBoundingClientRect().top) : 8;
         const bottom = height - 23;
         const x = (left + right) / 2;
         const y = (top + bottom) / 2;
