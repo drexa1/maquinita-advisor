@@ -100,9 +100,13 @@ class WidgetCarousel {
     private keyDown(event: KeyboardEvent) {
         if (event.target !== this.row || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
+        let left = this.row.scrollLeft + (event.key === "ArrowRight" ? this.row.clientWidth : -this.row.clientWidth);
+        if (event.key === "Home")
+            left = 0;
+        else if (event.key === "End")
+            left = this.row.scrollWidth;
         this.row.scrollTo({
-            left: event.key === "Home" ? 0 : event.key === "End" ? this.row.scrollWidth
-                : this.row.scrollLeft + (event.key === "ArrowRight" ? this.row.clientWidth : -this.row.clientWidth),
+            left,
             behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
         });
     }

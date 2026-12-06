@@ -57,10 +57,20 @@ export class MacroRadar {
             const growthDate = String(growthPoint.date);
             const inflationDate = String(inflationPoint.date);
             const growthSource = growthReading!.source;
-            const inflationSource = region === "eu" ? "eu.headline_cpi" : pceNowcast.has(quarter) ? "us.pce_nowcast" : "us.pce_index";
-            const growth = growthSource === "eu.gdp_growth" ? this.change(readings["eu.gdp_growth"], growthDate, 3, 4)
-                : growthSource === "eu.gdp_growth_monthly" ? ((1 + Number(growthPoint.value) / 100) ** 4 - 1) * 100
-                : growthSource === "us.gdp_level" ? this.change(gdpIndex, growthDate, 3, 4) : Number(growthPoint.value);
+            let inflationSource = "us.pce_index";
+            if (region === "eu")
+                inflationSource = "eu.headline_cpi";
+            else if (pceNowcast.has(quarter))
+                inflationSource = "us.pce_nowcast";
+            let growth: number | undefined;
+            if (growthSource === "eu.gdp_growth")
+                growth = this.change(readings["eu.gdp_growth"], growthDate, 3, 4);
+            else if (growthSource === "eu.gdp_growth_monthly")
+                growth = ((1 + Number(growthPoint.value) / 100) ** 4 - 1) * 100;
+            else if (growthSource === "us.gdp_level")
+                growth = this.change(gdpIndex, growthDate, 3, 4);
+            else
+                growth = Number(growthPoint.value);
             // Seasonally adjusted three-month PCE growth has the same annualised units as the quarterly nowcast.
             const inflation = inflationSource === "us.pce_index" ? this.change(pceIndex, inflationDate, 3, 4) : Number(inflationPoint.value);
             // Strong/weak growth means above/below CBO potential growth.
@@ -68,9 +78,11 @@ export class MacroRadar {
             // These are level comparisons, not claims that growth or inflation must be speeding up.
             const growthBenchmark = this.change(potential, region === "eu" ? `${cutoff.slice(0, 4)}-01-01` : quarter, 12, 1);
             if (growth === undefined || inflation === undefined || growthBenchmark === undefined) continue;
-            const regime = growth >= growthBenchmark
-                ? inflation >= INFLATION_BENCHMARK ? MacroRegime.Reflation : MacroRegime.Goldilocks
-                : inflation >= INFLATION_BENCHMARK ? MacroRegime.Stagflation : MacroRegime.Slowdown;
+            let regime: MacroRegime;
+            if (growth >= growthBenchmark)
+                regime = inflation >= INFLATION_BENCHMARK ? MacroRegime.Reflation : MacroRegime.Goldilocks;
+            else
+                regime = inflation >= INFLATION_BENCHMARK ? MacroRegime.Stagflation : MacroRegime.Slowdown;
             // Two percentage points set the drawing scale only. They do not change quadrant membership.
             const x = Math.tanh((growth - growthBenchmark) / 2);
             const y = Math.tanh((inflation - INFLATION_BENCHMARK) / 2);

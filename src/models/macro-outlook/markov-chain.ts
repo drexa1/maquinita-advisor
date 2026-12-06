@@ -50,6 +50,8 @@ export class MarkovChain extends Model {
     protected phase(state: number[]) {
         const growth = state[0] * this.scale[0] + this.mean[0];
         const inflation = state[1] * this.scale[1] + this.mean[1];
-        return growth >= 0 ? inflation >= 0 ? 1 : 0 : inflation >= 0 ? 2 : 3;
+        if (growth >= 0)
+            return inflation >= 0 ? 1 : 0;
+        return inflation >= 0 ? 2 : 3;
     }
 }

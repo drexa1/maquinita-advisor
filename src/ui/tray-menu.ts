@@ -61,12 +61,15 @@ function openTrayMenu(tray: Tray) {
     )));
     const dark = systemDarkMode();
     const acrylic = Number(os.release().split(".")[2]) >= 22621 && !nativeTheme.prefersReducedTransparency && !nativeTheme.shouldUseHighContrastColors;
+    let backgroundColor = dark ? "#2c2c2c" : "#f9f9f9";
+    if (acrylic)
+        backgroundColor = "#00000000";
     const window = new BrowserWindow({
         x, y, width, height,
         title: "Maquinita Advisor menu",
         frame: false,
         transparent: false,
-        backgroundColor: acrylic ? "#00000000" : dark ? "#2c2c2c" : "#f9f9f9",
+        backgroundColor,
         backgroundMaterial: acrylic ? "acrylic" : undefined,
         accentColor: false,
         roundedCorners: true,

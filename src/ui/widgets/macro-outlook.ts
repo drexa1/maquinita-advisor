@@ -81,7 +81,8 @@ class MacroOutlookWidget {
             url.searchParams.set("lookAhead", String(this.lookAhead));
             url.searchParams.set("region", this.region);
             if (!this.automatic && this.model) url.searchParams.set("model", this.model);
-            const response = window.metrics ? await window.metrics.macroOutlook(this.automatic ? undefined : this.model, this.lookAhead, this.region)
+            const model = this.automatic ? undefined : this.model;
+            const response = window.metrics ? await window.metrics.macroOutlook(model, this.lookAhead, this.region)
                 : await (await fetch(url)).json() as NonNullable<typeof this.data>;
             if (request !== this.request) return;
             const previousModel = this.data?.model;

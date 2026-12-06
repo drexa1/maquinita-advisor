@@ -25,6 +25,8 @@ document.addEventListener("keydown", event => {
 
 function moveFocus(direction: number) {
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = current < 0 ? direction > 0 ? 0 : items.length - 1 : (current + direction + items.length) % items.length;
+    let next = (current + direction + items.length) % items.length;
+    if (current < 0)
+        next = direction > 0 ? 0 : items.length - 1;
     items[next].focus();
 }

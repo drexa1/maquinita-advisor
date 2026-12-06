@@ -47,7 +47,12 @@ function renderState(state: WidgetState) {
     lock.setAttribute("aria-label", lock.dataset.tooltip);
     maximize.dataset.tooltip = state.maximized ? "Restore" : "Maximize";
     maximize.setAttribute("aria-label", maximize.dataset.tooltip);
-    handle.dataset.tooltip = state.locked ? "Position locked" : state.maximized && !state.nativeSnap ? "Restore to move" : "Drag to move";
+    if (state.locked)
+        handle.dataset.tooltip = "Position locked";
+    else if (state.maximized && !state.nativeSnap)
+        handle.dataset.tooltip = "Restore to move";
+    else
+        handle.dataset.tooltip = "Drag to move";
     handle.setAttribute("aria-label", handle.dataset.tooltip);
 }
 
