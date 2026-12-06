@@ -133,7 +133,7 @@ class ProjectionsWidget {
         const step = 10 ** Math.floor(Math.log10(span / 6));
         const tick = Math.ceil(span / 6 / step) * step;
         const minimum = Math.floor((lower - span * .08) / tick) * tick;
-        const maximum = Math.ceil((upper + span * .2) / tick) * tick;
+        const maximum = Math.ceil(upper / tick) * tick;
         measurement.font = "400 9px Segoe UI";
         const left = Math.ceil(Math.max(...[minimum, maximum].map(value => measurement.measureText(this.money(value, this.currency!)).width))) + 12;
         const right = width - labelWidth - 15;
