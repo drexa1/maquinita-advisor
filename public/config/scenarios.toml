@@ -1,6 +1,6 @@
 [[scenario]]
 asset = "renta4-world"
-enabled = false
+enabled = true
 
 [[scenario]]
 asset = "xtb-europe"

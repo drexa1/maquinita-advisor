@@ -55,19 +55,21 @@ class ScenariosWidget {
 
     private row(asset: Asset, index: number) {
         const hypothesis = this.hypotheses[index];
+        const contribution = hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0;
         const row = (this.container.querySelector("template")! as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
         row.dataset.scenario = String(index);
         row.dataset.disabled = String(this.disabled.includes(asset.id));
         row.querySelector<HTMLElement>(".scenario-dot")!.dataset.type = asset.type;
         row.querySelector("[data-scenario-name]")!.textContent = asset.name;
-        row.querySelector("[data-scenario-currency]")!.textContent = `${asset.currency} / month`;
+        row.querySelector("[data-scenario-currency]")!.textContent = asset.currency;
         const input = row.querySelector<HTMLInputElement>("input")!;
-        input.value = String(hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0);
+        input.value = String(contribution);
+        input.placeholder = asset.currency;
         input.disabled = this.disabled.includes(asset.id);
         input.setAttribute("aria-label", `Monthly contribution for ${asset.name} in ${asset.currency}`);
         const toggle = row.querySelector<HTMLButtonElement>("button")!;
         toggle.disabled = input.disabled;
-        toggle.setAttribute("aria-checked", String(hypothesis.enabled ?? false));
+        toggle.setAttribute("aria-checked", String(hypothesis.enabled ?? contribution > 0));
         toggle.setAttribute("aria-label", `Apply contribution scenario for ${asset.name}`);
         return row;
     }
@@ -87,7 +89,7 @@ class ScenariosWidget {
         const toggle = (event.target as Element).closest<HTMLButtonElement>(".scenario-toggle");
         if (!toggle) return;
         const hypothesis = this.hypotheses[Number(toggle.closest<HTMLElement>("[data-scenario]")!.dataset.scenario)];
-        hypothesis.enabled = !hypothesis.enabled;
+        hypothesis.enabled = toggle.getAttribute("aria-checked") !== "true";
         toggle.setAttribute("aria-checked", String(hypothesis.enabled));
         this.publish();
     }
@@ -96,10 +98,10 @@ class ScenariosWidget {
         if (!this.assets) return;
         const contributions: Record<string, number> = {};
         for (const hypothesis of this.hypotheses) {
-            if (!hypothesis.enabled) continue;
             const asset = this.assets.assets.find(asset => asset.id === hypothesis.asset);
             if (!asset) continue;
-            contributions[asset.id] = hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0;
+            const contribution = hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0;
+            contributions[asset.id] = (hypothesis.enabled ?? contribution > 0) ? contribution : 0;
         }
         window.dispatchEvent(new CustomEvent("scenarios-updated", { detail: contributions }));
     }
