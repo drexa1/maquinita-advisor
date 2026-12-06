@@ -190,6 +190,8 @@ class MacroRadarWidget {
         const date = monthFormat.format(new Date(point.date));
         this.container.querySelector("[data-macro-date]")!.textContent = date;
         this.container.querySelector("[data-macro-regime]")!.textContent = point.regime;
+        this.container.querySelector("[data-macro-growth]")!.textContent = `${point.growth.toFixed(2)}%`;
+        this.container.querySelector("[data-macro-inflation]")!.textContent = `${point.inflation.toFixed(2)}%`;
         const info = this.container.querySelector<HTMLButtonElement>("[data-macro-info]")!;
         info.hidden = false;
         info.setAttribute("aria-label", `About ${point.regime}`);
@@ -282,6 +284,9 @@ class MacroRadarWidget {
         labels[0].setAttribute("x", String(x));
         labels[0].setAttribute("y", String(height - 8));
         labels[1].setAttribute("transform", `translate(12 ${y}) rotate(-90)`);
+        chart.querySelector("[data-macro-growth]")!.setAttribute("x", String(left));
+        chart.querySelector("[data-macro-growth]")!.setAttribute("y", String(height - 8));
+        chart.querySelector("[data-macro-inflation]")!.setAttribute("y", String(bottom - 8));
         if (this.points.length) this.draw();
     }
 

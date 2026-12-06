@@ -9,3 +9,56 @@ enabled = false
 [[scenario]]
 asset = "xtb-dividend"
 enabled = false
+
+[[scenario]]
+id = "crypto-collapse"
+name = "Crypto collapse"
+description = "Crypto falls to zero over 12 months."
+color = "#e7bc7c"
+enabled = false
+shock_months = 12
+shocks = { CRYPTO = -1.0 }
+
+[[scenario]]
+id = "global-recession"
+name = "Global recession"
+description = "Equities −25%, crypto −50% shock; slower growth for 3 years."
+color = "#e7a1a1"
+enabled = false
+shock_months = 12
+shocks = { ACC = -0.25, DIST = -0.25, STOCK = -0.25, CRYPTO = -0.5 }
+duration_months = 36
+return_shifts = { ACC = -0.04, DIST = -0.04, STOCK = -0.04, CRYPTO = -0.03 }
+inflation_shift = -0.005
+
+[[scenario]]
+id = "rate-cuts"
+name = "Rate cuts"
+description = "Higher investment returns, lower savings interest; inflation +0.5 pp for 3 years."
+color = "#7fb0f0"
+group = "rates"
+enabled = false
+duration_months = 36
+return_shifts = { CASH = -0.01, ACC = 0.02, DIST = 0.01, STOCK = 0.02, BONDS = 0.01, PENS = 0.01, CRYPTO = 0.01 }
+inflation_shift = 0.005
+
+[[scenario]]
+id = "rate-hikes"
+name = "Rate hikes"
+description = "Lower investment returns, savings interest +2 pp; inflation −0.5 pp for 3 years."
+color = "#dccb6e"
+group = "rates"
+enabled = false
+duration_months = 36
+return_shifts = { CASH = 0.02, ACC = -0.02, DIST = -0.01, STOCK = -0.02, BONDS = -0.01, PENS = -0.01, CRYPTO = -0.01 }
+inflation_shift = -0.005
+
+[[scenario]]
+id = "technology-boom"
+name = "Technology boom"
+description = "Fund yields +2 pp, Amundi +4 pp, for 5 years."
+color = "#83dcb4"
+enabled = false
+duration_months = 60
+return_shifts = { ACC = 0.02, DIST = 0.02, STOCK = 0.04, PENS = 0.01 }
+asset_return_shifts = { "renta4-world" = 0.02 }

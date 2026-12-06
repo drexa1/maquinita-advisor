@@ -1,9 +1,9 @@
 <div class="scenarios-widget">
     <header class="widget-heading">
-        <h2 data-tooltip="Try different monthly contributions from today. Changes update the Projected forecast with monthly compounding.">Scenarios</h2>
+        <h2 data-tooltip="Monthly contributions and configurable stress assumptions update the Projected forecast from today.">Scenarios</h2>
     </header>
     <div class="scenarios-list" data-scenarios-list></div>
-    <template>
+    <template data-scenario-contribution>
         <div class="scenario-row">
             <i class="scenario-dot projection-color"></i>
             <span class="scenario-name" data-scenario-name></span>
@@ -18,6 +18,16 @@
                         <svg viewBox="0 0 12 8"><path d="m2 2 4 4 4-4"/></svg>
                     </button>
                 </span>
+            </div>
+            <button class="scenario-toggle" type="button" role="switch" aria-checked="false"></button>
+        </div>
+    </template>
+    <template data-scenario-market>
+        <div class="scenario-row scenario-market">
+            <i class="scenario-dot"></i>
+            <div class="scenario-name">
+                <span data-scenario-name></span>
+                <small class="scenario-description" data-scenario-description></small>
             </div>
             <button class="scenario-toggle" type="button" role="switch" aria-checked="false"></button>
         </div>

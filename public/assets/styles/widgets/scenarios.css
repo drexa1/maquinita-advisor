@@ -23,6 +23,9 @@
 .scenario-row[data-disabled="true"] {
     opacity: .4;
 }
+.scenario-market {
+    padding: 9px 0;
+}
 .scenario-dot {
     flex-shrink: 0;
     width: 7px;
@@ -35,6 +38,14 @@
     min-width: 0;
     font-size: 12px;
     font-weight: 600;
+}
+.scenario-description {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.4;
 }
 .scenario-toggle {
     display: flex;

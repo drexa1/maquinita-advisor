@@ -1,5 +1,7 @@
 import { assetTypes, type Asset, type AssetsConfig } from "../../types/assets.js";
 
+import type { ScenarioHypothesis } from "../../types/scenarios.js";
+
 const returns: Record<Asset["type"], number> = {
     CASH: 0,
     ACC: 0.06,
@@ -27,13 +29,18 @@ class ProjectionsWidget {
     request = 0;
     inflation: number[] = [];
     contributions: Record<string, number> = {};
+    hypotheses: ScenarioHypothesis[] = [];
     chart: SVGSVGElement;
 
     constructor(private readonly container: HTMLElement) {
         this.chart = container.querySelector("[data-projections-chart]")!;
         window.addEventListener("assets-updated", this.update.bind(this));
         window.addEventListener("scenarios-updated", event => {
-            this.contributions = (event as CustomEvent<Record<string, number>>).detail;
+            const { contributions, hypotheses } = (event as CustomEvent<{
+                contributions: Record<string, number>; hypotheses: ScenarioHypothesis[];
+            }>).detail;
+            this.contributions = contributions;
+            this.hypotheses = hypotheses;
             this.resize();
         });
         window.addEventListener("macro-inflation-updated", event => {
@@ -103,15 +110,15 @@ class ProjectionsWidget {
         const rates = assets.map(asset => this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency!]);
         const history = assets.map(asset => historicalBalances(asset, this.prices.get(asset.price_source!) ?? []));
         const projected = assets.map(asset => ({ ...asset, monthly_contribution: this.contributions[asset.id] ?? asset.monthly_contribution }));
-        const factors = inflationFactors(this.inflation);
-        const forecasts = projected.map(asset => Array.from({ length: 181 }, (_, month) => balance(asset, month) / factors[month]));
+        const factors = inflationFactors(this.inflation, this.hypotheses);
+        const forecasts = projected.map(asset => forecastBalances(asset, this.hypotheses).map((value, month) => value / factors[month]));
         const forecasted = forecasts.reduce((sum, values, index) => sum + values[180] * rates[index], 0);
         this.container.querySelector("[data-projections-total]")!.textContent = `≈ ${this.money(forecasted, this.currency!)}`;
         const current = assets.reduce((sum, asset, index) => sum + asset.value * rates[index], 0);
         this.container.querySelector("[data-projections-current]")!.textContent = this.money(current, this.currency!);
         const series = forecasts.map((values, index) => [...Array<null>(60).fill(null), ...values.map(value => current + (value - assets[index].value) * rates[index])]);
         const ranges = projected.map((asset, index) => [-.01, .01].map(spread => [...Array<null>(60).fill(null),
-            ...Array.from({ length: 181 }, (_, month) => current + (balance(asset, month, returns[asset.type] + spread) / factors[month] - asset.value) * rates[index])
+            ...forecastBalances(asset, this.hypotheses, spread).map((value, month) => current + (value / factors[month] - asset.value) * rates[index])
         ]));
         const past = Array.from({ length: 60 }, (_, month) => history.some(values => values[month] === null)
             ? null
@@ -217,14 +224,31 @@ class ProjectionsWidget {
     }
 }
 
-function balance(asset: Asset, months: number, annualYield = returns[asset.type]) {
-    const growth = (1 + annualYield) ** (1 / 12);
-    const factor = growth ** months;
-    const contribution = asset.monthly_contribution ?? 0;
-    return Math.max(0, asset.value * factor + contribution * (growth === 1 ? months : (factor - 1) / (growth - 1)));
+function forecastBalances(asset: Asset, hypotheses: ScenarioHypothesis[], spread = 0) {
+    const values = [asset.value];
+    for (let month = 1; month <= 180; month++) {
+        let annualYield = returns[asset.type] + spread;
+        let shock = 1;
+        let destroyed = false;
+        for (const hypothesis of hypotheses) {
+            if (month <= (hypothesis.duration_months ?? 36))
+                annualYield += (hypothesis.return_shifts?.[asset.type] ?? 0) + (hypothesis.asset_return_shifts?.[asset.id] ?? 0);
+            const loss = hypothesis.shocks?.[asset.type] ?? 0;
+            const duration = hypothesis.shock_months ?? 12;
+            if (loss === -1 && month >= duration) {
+                destroyed = true;
+                continue;
+            }
+            if (month <= duration)
+                shock *= (1 + loss * month / duration) / (1 + loss * (month - 1) / duration);
+        }
+        if (asset.type === "CASH") annualYield = Math.max(0, annualYield);
+        values.push(destroyed ? 0 : Math.max(0, values.at(-1)! * (1 + annualYield) ** (1 / 12) * shock + (asset.monthly_contribution ?? 0)));
+    }
+    return values;
 }
 
-function inflationFactors(rates: number[]) {
+function inflationFactors(rates: number[], hypotheses: ScenarioHypothesis[] = []) {
     const factors = [1];
     for (let month = 1; month <= 180; month++) {
         let rate = rates[month - 1];
@@ -232,6 +256,8 @@ function inflationFactors(rates: number[]) {
             const weight = Math.max(0, 1 - (month - rates.length) / 24);
             rate = .02 + ((rates.at(-1) ?? .02) - .02) * weight;
         }
+        for (const hypothesis of hypotheses)
+            if (month <= (hypothesis.duration_months ?? 36)) rate += hypothesis.inflation_shift ?? 0;
         factors.push(factors.at(-1)! * (1 + rate) ** (1 / 12));
     }
     return factors;

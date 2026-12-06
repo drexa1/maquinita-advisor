@@ -48,30 +48,43 @@ class ScenariosWidget {
 
     private paint() {
         if (!this.assets) return;
-        this.container.querySelector("[data-scenarios-list]")!.replaceChildren(...this.hypotheses.flatMap((hypothesis, index) => {
+        const rows: HTMLElement[] = [];
+        this.hypotheses.forEach((hypothesis, index) => {
             const asset = this.assets!.assets.find(asset => asset.id === hypothesis.asset);
-            return asset ? [this.row(asset, index)] : [];
-        }));
+            if (hypothesis.asset && !asset) return;
+            rows.push(this.row(asset, index));
+        });
+        this.container.querySelector("[data-scenarios-list]")!.replaceChildren(...rows);
         this.publish();
     }
 
-    private row(asset: Asset, index: number) {
+    private row(asset: Asset | undefined, index: number) {
         const hypothesis = this.hypotheses[index];
-        const contribution = hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0;
-        const row = (this.container.querySelector("template")! as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
+        const contribution = hypothesis.monthly_contribution ?? asset?.monthly_contribution ?? 0;
+        const template = asset ? "[data-scenario-contribution]" : "[data-scenario-market]";
+        const row = this.container.querySelector<HTMLTemplateElement>(template)!.content.firstElementChild!.cloneNode(true) as HTMLElement;
         row.dataset.scenario = String(index);
-        row.dataset.disabled = String(this.disabled.includes(asset.id));
-        row.querySelector<HTMLElement>(".scenario-dot")!.dataset.type = asset.type;
-        row.querySelector("[data-scenario-name]")!.textContent = asset.name;
-        row.querySelector("[data-scenario-currency]")!.textContent = asset.currency;
-        const input = row.querySelector<HTMLInputElement>("input")!;
-        input.value = String(contribution);
-        input.disabled = this.disabled.includes(asset.id);
-        input.setAttribute("aria-label", `Monthly contribution for ${asset.name} in ${asset.currency}`);
-        row.querySelectorAll<HTMLButtonElement>("button").forEach(button => button.disabled = input.disabled);
+        if (hypothesis.id) row.dataset.scenarioId = hypothesis.id;
+        const name = asset?.name ?? hypothesis.name!;
+        row.querySelector("[data-scenario-name]")!.textContent = name;
+        if (asset) {
+            row.dataset.disabled = String(this.disabled.includes(asset.id));
+            row.querySelector<HTMLElement>(".scenario-dot")!.dataset.type = asset.type;
+            row.querySelector("[data-scenario-currency]")!.textContent = asset.currency;
+            const input = row.querySelector<HTMLInputElement>("input")!;
+            input.value = String(contribution);
+            input.disabled = this.disabled.includes(asset.id);
+            input.setAttribute("aria-label", `Monthly contribution for ${asset.name} in ${asset.currency}`);
+            row.querySelectorAll<HTMLButtonElement>("button").forEach(button => button.disabled = input.disabled);
+        } else {
+            row.querySelector<HTMLElement>(".scenario-dot")!.style.color = hypothesis.color ?? "var(--muted)";
+            const description = row.querySelector<HTMLElement>("[data-scenario-description]")!;
+            description.textContent = hypothesis.description ?? hypothesis.name!;
+            description.hidden = !hypothesis.description;
+        }
         const toggle = row.querySelector<HTMLButtonElement>(".scenario-toggle")!;
         toggle.setAttribute("aria-checked", String(hypothesis.enabled ?? contribution > 0));
-        toggle.setAttribute("aria-label", `Apply contribution scenario for ${asset.name}`);
+        toggle.setAttribute("aria-label", `Apply ${name} scenario`);
         return row;
     }
 
@@ -110,6 +123,12 @@ class ScenariosWidget {
         const hypothesis = this.hypotheses[Number(toggle.closest<HTMLElement>("[data-scenario]")!.dataset.scenario)];
         hypothesis.enabled = toggle.getAttribute("aria-checked") !== "true";
         toggle.setAttribute("aria-checked", String(hypothesis.enabled));
+        if (hypothesis.enabled && hypothesis.group) {
+            for (const other of this.hypotheses)
+                if (other !== hypothesis && other.group === hypothesis.group) other.enabled = false;
+            this.paint();
+            return;
+        }
         this.publish();
     }
 
@@ -122,6 +141,7 @@ class ScenariosWidget {
             const contribution = hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0;
             contributions[asset.id] = (hypothesis.enabled ?? contribution > 0) ? contribution : 0;
         }
-        window.dispatchEvent(new CustomEvent("scenarios-updated", { detail: contributions }));
+        const hypotheses = this.hypotheses.filter(hypothesis => !hypothesis.asset && hypothesis.enabled);
+        window.dispatchEvent(new CustomEvent("scenarios-updated", { detail: { contributions, hypotheses } }));
     }
 }
