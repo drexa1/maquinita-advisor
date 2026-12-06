@@ -7,11 +7,18 @@
     font-variant-numeric: tabular-nums;
 }
 .projections-heading {
+    padding: 5px 0 24px;
+}
+.projections-periods, .projections-totals {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 5px 0 24px;
+}
+.projections-periods {
+    color: light-dark(#687a89, #b4c5cf);
+    font-size: 10px;
+    font-weight: 500;
 }
 .projections-total {
     font-size: 14px;
@@ -22,6 +29,7 @@
     display: block;
     flex: 1;
     min-height: 100px;
+    margin-bottom: 16px;
     width: 100%;
     overflow: visible;
 }
@@ -42,6 +50,12 @@
     stroke-width: 1.6;
     stroke-linejoin: round;
     stroke-linecap: round;
+}
+.projection-band {
+    fill: currentColor;
+    fill-opacity: .14;
+    stroke: none;
+    pointer-events: none;
 }
 .projection-total {
     color: light-dark(#263c4d, #e1e9ed);

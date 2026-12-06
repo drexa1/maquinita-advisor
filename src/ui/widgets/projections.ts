@@ -11,7 +11,6 @@ const returns: Record<Asset["type"], number> = {
     PENS: 0.04,
     OTHER: 0
 };
-const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" });
 const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 
 // noinspection JSUnusedGlobalSymbols
@@ -89,6 +88,7 @@ class ProjectionsWidget {
     private draw() {
         const assets = this.config.assets.filter(asset => !this.disabled.includes(asset.id));
         if (!assets.length) {
+            this.container.querySelector("[data-projections-current]")!.textContent = this.money(0, this.currency!);
             this.container.querySelector("[data-projections-total]")!.textContent = this.money(0, this.currency!);
             this.chart.replaceChildren();
             this.container.querySelector("[data-projections-legend]")!.replaceChildren();
@@ -101,73 +101,85 @@ class ProjectionsWidget {
         const forecasted = forecasts.reduce((sum, values, index) => sum + values[180] * rates[index], 0);
         this.container.querySelector("[data-projections-total]")!.textContent = `≈ ${this.money(forecasted, this.currency!)}`;
         const current = assets.reduce((sum, asset, index) => sum + asset.value * rates[index], 0);
-        const series = forecasts.map((values, index) => [...Array<null>(60).fill(null), ...values.map(value => value / assets[index].value - 1)]);
+        this.container.querySelector("[data-projections-current]")!.textContent = this.money(current, this.currency!);
+        const series = forecasts.map((values, index) => [...Array<null>(60).fill(null), ...values.map(value => current + (value - assets[index].value) * rates[index])]);
+        const ranges = assets.map((asset, index) => [-.01, .01].map(spread => [...Array<null>(60).fill(null),
+            ...Array.from({ length: 181 }, (_, month) => current + (balance(asset, month, returns[asset.type] + spread) / factors[month] - asset.value) * rates[index])
+        ]));
         const past = Array.from({ length: 60 }, (_, month) => history.some(values => values[month] === null)
             ? null
-            : history.reduce((sum, values, index) => sum + values[month]! * rates[index], 0) / current - 1);
-        const total = [...past, 0, ...Array<null>(180).fill(null)];
+            : history.reduce((sum, values, index) => sum + values[month]! * rates[index], 0));
+        const total = [...past, current, ...Array<null>(180).fill(null)];
         const width = Math.max(300, this.chart.clientWidth);
         const height = Math.max(140, this.chart.clientHeight);
         const labels = assets.map((asset, index) => ({ name: asset.name, type: asset.type,
-            value: forecasts[index][180], currency: asset.currency, growth: series[index][240]! }));
+            value: forecasts[index][180], currency: asset.currency, level: series[index][240]! }));
         const measurement = document.createElement("canvas").getContext("2d")!;
         measurement.font = "600 10px Segoe UI";
         const labelWidth = Math.ceil(Math.max(...labels.map(label => measurement.measureText(`≈ ${this.money(label.value, label.currency)}`).width))) + 12;
-        const left = 48;
-        const right = width - labelWidth - 15;
         const top = 20;
         const bottom = height - 23;
-        const values = [...total, ...series.flat()].filter((value): value is number => value !== null);
-        const lower = Math.min(0, ...values);
-        const upper = Math.max(.01, ...values);
+        const values = [...total, ...series.flat(), ...ranges.flat(2)].filter((value): value is number => value !== null);
+        const lower = Math.min(...values);
+        const upper = Math.max(...values);
         const span = upper - lower;
-        const minimum = lower - span * .03;
         const maximum = upper + span * .2;
-        const step = 10 ** Math.floor(Math.log10(span / 4));
-        const tick = Math.ceil(span / 4 / step) * step;
+        const step = 10 ** Math.floor(Math.log10(span / 6));
+        const tick = Math.ceil(span / 6 / step) * step;
+        const minimum = Math.floor((lower - span * .08) / tick) * tick;
+        measurement.font = "400 9px Segoe UI";
+        const left = Math.ceil(Math.max(...[minimum, maximum].map(value => measurement.measureText(this.money(value, this.currency!)).width))) + 12;
+        const right = width - labelWidth - 15;
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
         for (let value = Math.ceil(minimum / tick) * tick; value <= maximum; value += tick) {
             const y = position(value, top, bottom, minimum, maximum);
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
-                svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, percent.format(value)));
+                svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, this.money(value, this.currency!)));
         }
         const year = new Date().getFullYear();
         for (let offset = -5; offset <= 15; offset += 5) {
             const x = left + (offset + 5) / 20 * (right - left);
             this.chart.append(svg("text", { x, y: height - 5, "text-anchor": offset === 15 ? "end" : "middle" }, String(year + offset)));
         }
-        this.chart.append(svg("text", { x: now - 10, y: 10, "text-anchor": "end" }, "Actual"),
-            svg("text", { x: width - 8, y: 10, "text-anchor": "end" }, "Forecasted"),
-            svg("line", { x1: now, x2: now, y1: top - 7, y2: bottom, class: "projection-now" }));
+        this.chart.append(svg("line", { x1: now, x2: now, y1: position(upper, top, bottom, minimum, maximum), y2: bottom, class: "projection-now" }));
+        const bands = new Set<string>();
+        assets.forEach((asset, index) => {
+            const upper = path(ranges[index][1], left, right, top, bottom, minimum, maximum, true).trim();
+            const lower = path([...ranges[index][0]].reverse(), right, left, top, bottom, minimum, maximum, true).trim().replace(/^M/, "L");
+            const area = `${upper} ${lower} Z`;
+            if (bands.has(area)) return;
+            bands.add(area);
+            this.chart.append(svg("path", { d: area, class: "projection-band projection-color", "data-type": asset.type }));
+        });
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type, "data-tooltip": asset.name });
-            group.append(svg("path", { d: path(series[index], left, right, top, bottom, minimum, maximum), class: "projection-line" }));
+            group.append(svg("path", { d: path(series[index], left, right, top, bottom, minimum, maximum, true), class: "projection-line" }));
             this.chart.append(group);
         });
         const totalTooltip = this.container.dataset.valuesHidden === "true" ? "Total wealth" : `Total wealth: ${this.money(current, this.currency!)}`;
         this.chart.append(svg("path", { d: path(total, left, right, top, bottom, minimum, maximum), class: "projection-line projection-total", "data-tooltip": totalTooltip }),
-            svg("circle", { cx: now, cy: position(0, top, bottom, minimum, maximum), r: 3, class: "projection-total", "data-tooltip": totalTooltip }));
-        const groups = new Map<number, typeof labels>();
-        for (const label of labels.sort((a, b) => b.growth - a.growth)) {
-            const key = Math.round(label.growth * 1e8);
-            if (!groups.has(key)) groups.set(key, []);
-            groups.get(key)!.push(label);
+            svg("circle", { cx: now, cy: position(current, top, bottom, minimum, maximum), r: 3, class: "projection-total", "data-tooltip": totalTooltip }));
+        labels.sort((a, b) => b.level - a.level);
+        const labelYs: number[] = [];
+        for (const label of labels) {
+            labelYs.push(Math.max(position(label.level, top, bottom, minimum, maximum), (labelYs.at(-1) ?? top - 13) + 22));
         }
-        for (const items of groups.values()) {
-            const y = position(items[0].growth, top, bottom, minimum, maximum);
-            items.forEach((item, index) => {
-                const labelY = y + (index - (items.length - 1) / 2) * 22;
-                const group = svg("g", { class: "projection-color", "data-type": item.type, "data-tooltip": item.name });
-                group.append(svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
-                    svg("rect", { x: right + 7, y: labelY - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
-                    svg("text", { x: right + 13, y: labelY + 3, class: "projection-value assets-private", "data-tooltip": item.name },
-                        `≈ ${this.money(item.value, item.currency)}`));
-                this.chart.append(group);
-            });
+        for (let index = labelYs.length - 1; index >= 0; index--) {
+            labelYs[index] = Math.min(labelYs[index], (labelYs[index + 1] ?? bottom + 13) - 22);
         }
-        this.container.querySelector<HTMLElement>("h2")!.dataset.tooltip = "Linear change from today. Forecast amounts show today's purchasing power.\nAssumed annual yields: cash 0%, funds/stocks 6%, crypto 3%, bonds/pensions 4%, commodities 2%. Monthly contributions are added at month end.\nInflation follows the latest selected-region Outlook, then eases to a 2% long-run assumption over two years. Without Outlook data, 2% is assumed.";
+        labels.forEach((item, index) => {
+            const y = position(item.level, top, bottom, minimum, maximum);
+            const labelY = labelYs[index];
+            const group = svg("g", { class: "projection-color", "data-type": item.type, "data-tooltip": item.name });
+            group.append(svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
+                svg("rect", { x: right + 7, y: labelY - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
+                svg("text", { x: right + 13, y: labelY + 3, class: "projection-value assets-private", "data-tooltip": item.name },
+                    `≈ ${this.money(item.value, item.currency)}`));
+            this.chart.append(group);
+        });
+        this.container.querySelector<HTMLElement>("h2")!.dataset.tooltip = "Each branch shows current total wealth plus that asset's projected change. The axis and totals use the selected currency; asset badges use their original currencies. Forecast amounts show today's purchasing power.\nAssumed annual yields: cash 0%, funds/stocks 6%, crypto 3%, bonds/pensions 4%, commodities 2%. Monthly contributions are added at month end. Shading varies these yields by ±1 percentage point; it is an illustrative range.\nInflation follows the latest selected-region Outlook, then eases to a 2% long-run assumption over two years. Without Outlook data, 2% is assumed.";
         const legend = this.container.querySelector("[data-projections-legend]")!;
         legend.replaceChildren();
         for (const type of assetTypes) {
@@ -198,8 +210,8 @@ class ProjectionsWidget {
     }
 }
 
-function balance(asset: Asset, months: number) {
-    const growth = (1 + returns[asset.type]) ** (1 / 12);
+function balance(asset: Asset, months: number, annualYield = returns[asset.type]) {
+    const growth = (1 + annualYield) ** (1 / 12);
     const factor = growth ** months;
     const contribution = asset.monthly_contribution ?? 0;
     return Math.max(0, asset.value * factor + contribution * (growth === 1 ? months : (factor - 1) / (growth - 1)));
@@ -248,12 +260,25 @@ function position(value: number, top: number, bottom: number, minimum: number, m
     return bottom - (value - minimum) / (maximum - minimum) * (bottom - top);
 }
 
-function path(values: (number | null)[], left: number, right: number, top: number, bottom: number, minimum: number, maximum: number) {
+function path(values: (number | null)[], left: number, right: number, top: number, bottom: number, minimum: number, maximum: number, smooth = false) {
     return values.map((value, index) => {
         if (value === null)
             return "";
-        const command = index && values[index - 1] !== null ? "L" : "M";
-        return `${command}${(left + index / (values.length - 1) * (right - left)).toFixed(2)},${position(value, top, bottom, minimum, maximum).toFixed(2)}`;
+        const x = left + index / (values.length - 1) * (right - left);
+        const point = `${x.toFixed(2)},${position(value, top, bottom, minimum, maximum).toFixed(2)}`;
+        if (!index || values[index - 1] === null) return `M${point}`;
+        if (!smooth)
+            return `L${point}`;
+        const start = values[index - 1]!;
+        const before = values[index - 2] ?? start;
+        const after = values[index + 1] ?? value;
+        const low = Math.min(start, value);
+        const high = Math.max(start, value);
+        const first = Math.max(low, Math.min(high, start + (value - before) / 6));
+        const last = Math.max(low, Math.min(high, value - (after - start) / 6));
+        const width = (right - left) / (values.length - 1);
+        return `C${(x - width * 2 / 3).toFixed(2)},${position(first, top, bottom, minimum, maximum).toFixed(2)} `
+            + `${(x - width / 3).toFixed(2)},${position(last, top, bottom, minimum, maximum).toFixed(2)} ${point}`;
     }).join(" ");
 }
 

@@ -1,8 +1,15 @@
 <div class="projections-widget">
     <header class="widget-heading projections-heading">
         <h2>Projected</h2>
-        <strong class="projections-total assets-private" data-projections-total data-tooltip="Total forecast in 15 years, in today's purchasing power">&mdash;</strong>
     </header>
-    <svg class="projections-chart" data-projections-chart role="img" aria-label="Linear percentage change from today: five years of combined portfolio history, then fifteen years of asset forecasts in today's purchasing power. Asset amounts use their original currencies."></svg>
+    <div class="projections-periods">
+        <span>Actual</span>
+        <span>Forecasted</span>
+    </div>
+    <div class="projections-totals">
+        <strong class="projections-total assets-private" data-projections-current data-tooltip="Current total wealth">&mdash;</strong>
+        <strong class="projections-total assets-private" data-projections-total data-tooltip="Total forecast in 15 years, in today's purchasing power">&mdash;</strong>
+    </div>
+    <svg class="projections-chart" data-projections-chart role="img" aria-label="Five years of total wealth history, then fifteen years of asset forecasts branching from current wealth. Each branch adds that asset's projected change to current wealth. The axis and totals use the selected currency; asset amounts use their original currencies."></svg>
     <div class="projections-legend" data-projections-legend></div>
 </div>
