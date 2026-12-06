@@ -48,12 +48,12 @@ path.projection-total {
     stroke-width: 1;
 }
 .projection-badge {
-    fill: color-mix(in srgb, currentColor 16%, light-dark(white, #10202b));
+    fill: color-mix(in srgb, currentColor 25%, light-dark(white, #10202b));
     stroke: currentColor;
     stroke-width: .8;
 }
 .projections-chart .projection-value {
-    fill: currentColor;
+    fill: light-dark(#263c4d, #f1f7fa);
     font-size: 10px;
     font-weight: 600;
 }

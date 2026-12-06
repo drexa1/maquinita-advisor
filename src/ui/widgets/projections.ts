@@ -96,15 +96,16 @@ class ProjectionsWidget {
         const ceiling = Math.max(1, ...total.map(value => value ?? 0)) * 1.04;
         const step = 10 ** Math.floor(Math.log10(ceiling / 4));
         const maximum = Math.ceil(ceiling / step) * step;
-        const tick = maximum / 4;
+        const threshold = Math.min(maximum, ...labels.filter(label => label.value > 0).map(label => label.value)) / 2;
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
-        this.chart.append(svg("title", {}, "Historical market prices applied to reconstructed holdings, and fifteen years of projected wealth"));
+        this.chart.append(svg("title", {}, "Symlog value scale. Historical market prices applied to reconstructed holdings, and fifteen years of projected wealth"));
         for (let index = 0; index <= 4; index++) {
             const y = bottom - (bottom - top) * index / 4;
+            const value = threshold * Math.expm1(Math.log1p(maximum / threshold) * index / 4);
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
-                svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, compact.format(tick * index)));
+                svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, compact.format(value)));
         }
         const year = new Date().getFullYear();
         for (let offset = -5; offset <= 15; offset += 5) {
@@ -117,20 +118,21 @@ class ProjectionsWidget {
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type });
             group.append(svg("title", {}, asset.name),
-                svg("path", { d: path(series[index], left, top, right, bottom, maximum), class: "projection-line" }));
+                svg("path", { d: path(series[index], left, top, right, bottom, maximum, threshold), class: "projection-line" }));
             this.chart.append(group);
         });
-        this.chart.append(svg("path", { d: path(total, left, top, right, bottom, maximum), class: "projection-line projection-total" }),
-            svg("circle", { cx: now, cy: bottom - total[60]! / maximum * (bottom - top), r: 3, class: "projection-total" }));
+        this.chart.append(svg("path", { d: path(total, left, top, right, bottom, maximum, threshold), class: "projection-line projection-total" }),
+            svg("circle", { cx: now, cy: position(total[60]!, top, bottom, maximum, threshold), r: 3, class: "projection-total" }));
         labels.sort((a, b) => b.value - a.value);
-        const positions = labels.map(label => bottom - label.value / maximum * (bottom - top));
+        const positions = labels.map(label => position(label.value, top, bottom, maximum, threshold));
+        positions[0] = Math.max(positions[0], top + 9);
         for (let index = 1; index < positions.length; index++)
             positions[index] = Math.max(positions[index], positions[index - 1] + 22);
         positions[positions.length - 1] = Math.min(positions.at(-1)!, bottom - 9);
         for (let index = positions.length - 2; index >= 0; index--)
             positions[index] = Math.min(positions[index], positions[index + 1] - 22);
         labels.forEach((label, index) => {
-            const y = bottom - label.value / maximum * (bottom - top);
+            const y = position(label.value, top, bottom, maximum, threshold);
             const group = svg("g", { class: "projection-color" });
             if (label.type) group.setAttribute("data-type", label.type);
             else group.classList.add("projection-total");
@@ -211,12 +213,16 @@ async function readPrices(id: string): Promise<Awaited<ReturnType<Window["metric
     return response.json();
 }
 
-function path(values: (number | null)[], left: number, top: number, right: number, bottom: number, maximum: number) {
+function position(value: number, top: number, bottom: number, maximum: number, threshold: number) {
+    return bottom - Math.log1p(value / threshold) / Math.log1p(maximum / threshold) * (bottom - top);
+}
+
+function path(values: (number | null)[], left: number, top: number, right: number, bottom: number, maximum: number, threshold: number) {
     return values.map((value, index) => {
         if (value === null)
             return "";
         const command = index && values[index - 1] !== null ? "L" : "M";
-        return `${command}${(left + index / (values.length - 1) * (right - left)).toFixed(2)},${(bottom - value / maximum * (bottom - top)).toFixed(2)}`;
+        return `${command}${(left + index / (values.length - 1) * (right - left)).toFixed(2)},${position(value, top, bottom, maximum, threshold).toFixed(2)}`;
     }).join(" ");
 }
 
