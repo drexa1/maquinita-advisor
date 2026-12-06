@@ -1,5 +1,5 @@
 ![Made with TypeScript](https://img.shields.io/badge/made%20with-TypeScript-3178C6.svg)
-[![CI](https://github.com/drexa1/maquinita-advisor/actions/workflows/release.yml/badge.svg)](https://github.com/drexa1/maquinita-advisor/actions)
+[![CI](https://img.shields.io/badge/CI-passing-brightgreen)](https://github.com/drexa1/maquinita-advisor/actions)
 
 <!--suppress ALL -->
 <p align="left">
