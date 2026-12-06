@@ -1,4 +1,4 @@
-import type { Asset, AssetsConfig } from "../../types/assets.js";
+import { assetTypes, type Asset, type AssetsConfig } from "../../types/assets.js";
 
 const returns: Record<Asset["type"], number> = {
     CASH: 0.02,
@@ -91,12 +91,12 @@ class ProjectionsWidget {
         const labelWidth = Math.ceil(Math.max(...labels.map(label => measurement.measureText(`≈ ${this.money(label.value)}`).width))) + 12;
         const left = 48;
         const right = width - labelWidth - 20;
-        const top = 27;
+        const top = 20;
         const bottom = height - 23;
-        const ceiling = Math.max(1, ...total.map(value => value ?? 0)) * 1.12;
+        const ceiling = Math.max(1, ...total.map(value => value ?? 0)) * 1.04;
         const step = 10 ** Math.floor(Math.log10(ceiling / 4));
-        const tick = Math.ceil(ceiling / 4 / step) * step;
-        const maximum = tick * 4;
+        const maximum = Math.ceil(ceiling / step) * step;
+        const tick = maximum / 4;
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
@@ -111,8 +111,8 @@ class ProjectionsWidget {
             const x = left + (offset + 5) / 20 * (right - left);
             this.chart.append(svg("text", { x, y: height - 5, "text-anchor": offset === 15 ? "end" : "middle" }, String(year + offset)));
         }
-        this.chart.append(svg("text", { x: left, y: 13 }, "Actual"),
-            svg("text", { x: now + 9, y: 13 }, "Forecasted"),
+        this.chart.append(svg("text", { x: now - 10, y: 10, "text-anchor": "end" }, "Actual"),
+            svg("text", { x: width - 8, y: 10, "text-anchor": "end" }, "Forecasted"),
             svg("line", { x1: now, x2: now, y1: top - 7, y2: bottom, class: "projection-now" }));
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type });
@@ -141,7 +141,17 @@ class ProjectionsWidget {
                 svg("text", { x: right + 18, y: positions[index] + 3, class: "projection-value assets-private" }, `≈ ${this.money(label.value)}`));
             this.chart.append(group);
         });
-        this.container.querySelector("[data-projections-legend]")!.replaceChildren(...assets.map(this.legend.bind(this)));
+        const legend = this.container.querySelector("[data-projections-legend]")!;
+        legend.replaceChildren();
+        for (const type of assetTypes) {
+            if (type === "DIST") continue;
+            const group = assets.filter(asset => asset.type === type || type === "ACC" && asset.type === "DIST");
+            if (!group.length) continue;
+            const row = document.createElement("div");
+            row.className = "projection-legend-row";
+            row.append(...group.map(this.legend.bind(this)));
+            legend.append(row);
+        }
     }
 
     private trajectory(asset: Asset) {

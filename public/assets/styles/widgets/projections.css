@@ -2,12 +2,12 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 4px;
     padding: 2px 4px;
     font-variant-numeric: tabular-nums;
 }
 .projections-heading {
-    padding: 5px 0 2px;
+    padding: 5px 0 0;
 }
 .projections-chart {
     display: block;
@@ -59,11 +59,15 @@ path.projection-total {
 }
 .projections-legend {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    max-height: 60px;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 80px;
     overflow: auto;
     font-size: 9px;
+}
+.projection-legend-row {
+    display: flex;
+    gap: 12px;
 }
 .projection-legend-item {
     display: inline-flex;
