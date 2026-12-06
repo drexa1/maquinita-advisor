@@ -78,10 +78,12 @@ export function getWindowBounds(
         "width" | "height" | "alignment" | "margin_x" | "margin_y">,
     position?: Point
 ): Rectangle {
-    const marginX = Math.min(Math.max(0, Math.round(settings.margin_x)), Math.floor((area.width - 1) / 2));
-    const marginY = Math.min(Math.max(0, Math.round(settings.margin_y)), Math.floor((area.height - 1) / 2));
-    const width = Math.max(1, Math.min(Math.round(settings.width), area.width - marginX * 2));
-    const height = Math.max(1, Math.min(Math.round(settings.height), area.height - marginY * 2));
+    const [requestedMarginX, requestedMarginY] = [settings.margin_x, settings.margin_y].map(Math.round);
+    const [requestedWidth, requestedHeight] = [settings.width, settings.height].map(Math.round);
+    const marginX = Math.min(Math.max(0, requestedMarginX), Math.floor((area.width - 1) / 2));
+    const marginY = Math.min(Math.max(0, requestedMarginY), Math.floor((area.height - 1) / 2));
+    const width = Math.max(1, Math.min(requestedWidth, area.width - marginX * 2));
+    const height = Math.max(1, Math.min(requestedHeight, area.height - marginY * 2));
     const left = area.x + marginX;
     const top = area.y + marginY;
     const spaceX = area.width - marginX * 2 - width;
@@ -95,8 +97,16 @@ export function getWindowBounds(
         };
     }
     const parts = settings.alignment.replaceAll("center", "middle").split("-");
-    const horizontal = parts.includes("left") ? 0 : parts.includes("right") ? 1 : 0.5;
-    const vertical = parts.includes("top") ? 0 : parts.includes("bottom") ? 1 : 0.5;
+    let horizontal = 0.5;
+    if (parts.includes("left"))
+        horizontal = 0;
+    else if (parts.includes("right"))
+        horizontal = 1;
+    let vertical = 0.5;
+    if (parts.includes("top"))
+        vertical = 0;
+    else if (parts.includes("bottom"))
+        vertical = 1;
     return {
         x: left + Math.round(spaceX * horizontal),
         y: top + Math.round(spaceY * vertical),

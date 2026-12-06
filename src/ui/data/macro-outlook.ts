@@ -32,6 +32,7 @@ export class MacroOutlook {
         this.region = region;
     }
 
+    // noinspection JSUnusedGlobalSymbols
     read(model?: string, lookAhead = 3) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });
         return this.pending.then(data => {
@@ -144,7 +145,14 @@ export class MacroOutlook {
                 return error.reduce((sum, value, i) => sum + value * error.reduce((inner, item, j) => inner + inverse[i][j] * item, 0), 0);
             }).sort((a, b) => a - b);
             const probabilities = [0, 0, 0, 0];
-            for (const raw of samples[step]) probabilities[raw[0] >= 0 ? raw[1] >= 0 ? 1 : 0 : raw[1] >= 0 ? 2 : 3]++;
+            for (const raw of samples[step]) {
+                let phase: number;
+                if (raw[0] >= 0)
+                    phase = raw[1] >= 0 ? 1 : 0;
+                else
+                    phase = raw[1] >= 0 ? 2 : 3;
+                probabilities[phase]++;
+            }
             const phase = probabilities.indexOf(Math.max(...probabilities));
             return {
                 date, growthGap: center[0], inflationGap: center[1], x: Math.tanh(center[0] / 2), y: Math.tanh(center[1] / 2),
