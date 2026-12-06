@@ -439,9 +439,10 @@ region = "GLOBAL"
 category = "asset-price"
 name = "Amundi Index MSCI World AE-C EUR — LU0996182563"
 frequency = "daily"
-provider = "yahoo"
-format = "yahoo"
-url = "https://query1.finance.yahoo.com/v8/finance/chart/0P00012PP6.F?interval=1d"
+provider = "amundi"
+format = "amundi"
+headers = { Content-Type = "application/json" }
+url = "https://www.amundi.es/product-services/fdr/share/v3/full/LU0996182563"
 from = "2021-12-01"
 
 [[signal]]
