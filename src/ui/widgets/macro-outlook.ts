@@ -66,6 +66,9 @@ class MacroOutlookWidget {
             this.container.querySelector(".outlook-widget")!.setAttribute("aria-busy", "true");
             void this.load(true);
         });
+        window.addEventListener("macro-outlook-requested", () => {
+            if (this.data) this.draw();
+        });
         if (window.metrics) window.metrics.onChange(() => { void this.load(); });
         else {
             const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
@@ -116,6 +119,10 @@ class MacroOutlookWidget {
             this.container.querySelector("[data-outlook-phase]")!.textContent = "Waiting for ten years of macro history";
             return;
         }
+        const latest = data.forecasts.at(-1)!;
+        window.dispatchEvent(new CustomEvent("macro-inflation-updated", { detail:
+            latest.points.map(point => (latest.origin.inflationBenchmark + point.inflationGap) / 100)
+        }));
         const point = forecast.points[this.lookAhead - 1];
         const phase = names.indexOf(point.regime);
         this.container.querySelector<HTMLElement>(".outlook-widget")!.style.setProperty("--outlook-color", colors[phase]);
