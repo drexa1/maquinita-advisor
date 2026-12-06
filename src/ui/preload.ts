@@ -1,8 +1,9 @@
-import type { Region } from "../types/region";
 import { contextBridge, ipcRenderer } from "electron";
+
 import type { IpcRendererEvent } from "electron";
 import type { WidgetAPI, WidgetState } from "../types/global";
 import type { AssetsAPI } from "../types/assets";
+import type { Region } from "../types/macro-regime";
 
 const widget: WidgetAPI = {
     layout: () => ipcRenderer.invoke("layout:load"),

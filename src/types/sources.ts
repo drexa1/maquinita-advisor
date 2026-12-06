@@ -14,8 +14,13 @@ export interface Source {
     name: string;
     frequency: string;
     provider?: string;
+    format?: string;
+    headers?: Record<string, string>;
+    range?: string[];
     url?: string;
     vintage_url?: string;
+    vintage_pattern?: string;
+    vintage_from?: string;
     vintage_calculation?: string;
     from?: string;
     available_from?: string;

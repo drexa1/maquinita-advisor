@@ -1,5 +1,5 @@
-import type { Region } from "../../types/region.js";
 import type { Window } from "../../types/global.js";
+import type { Region } from "../../types/macro-regime.js";
 
 const regimes: Record<string, string> = {
     Goldilocks: "var(--macro-goldilocks)",

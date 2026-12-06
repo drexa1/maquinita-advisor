@@ -1,4 +1,3 @@
-import type { Region } from "../../types/region";
 import {MacroRegime} from "../../types/macro-regime.js";
 import {MacroRadar} from "./macro-radar";
 import {Model} from "../../models/macro-outlook/model";
@@ -10,6 +9,7 @@ import {createHash} from "node:crypto";
 
 import type {Sql} from "../../repository/sql";
 import type {Window} from "../../types/global";
+import type { Region } from "../../types/macro-regime";
 
 const SAMPLES = 1200;
 const LOOK_AHEAD = 6;
@@ -20,8 +20,17 @@ export class MacroOutlook {
     signature?: string;
     cache?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
     pending?: Promise<NonNullable<typeof this.cache>>;
+    private readonly database: Sql;
+    private readonly strategies: Model[];
+    private readonly region: Region;
 
-    constructor(private readonly database: Sql, private readonly strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()], private readonly region: Region = "us") {}
+    constructor(database: Sql,
+                strategies: Model[] = [new RandomForest(), new MarkovChain(), new ReinforcementLearning()],
+                region: Region = "us") {
+        this.database = database;
+        this.strategies = strategies;
+        this.region = region;
+    }
 
     read(model?: string, lookAhead = 3) {
         this.pending ??= this.update().finally(() => { this.pending = undefined; });

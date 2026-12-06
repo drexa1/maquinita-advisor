@@ -1,8 +1,8 @@
-import type { Region } from "./region";
-import type { MacroRegime } from "./macro-regime";
 export type { Window };
 export type WindowAction = "lock" | "minimize" | "maximize" | "close";
 export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
+import type { Region } from "./macro-regime";
+import type { MacroRegime } from "./macro-regime";
 
 export interface TrayMenuAPI {
     choose(action: TrayMenuAction): void;

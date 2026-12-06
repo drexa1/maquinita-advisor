@@ -1,7 +1,7 @@
-import type { Region } from "../../types/region.js";
 import { MacroRegime } from "../../types/macro-regime.js";
 
 import type { Window } from "../../types/global.js";
+import type { Region } from "../../types/macro-regime.js";
 
 const names = Object.values(MacroRegime);
 const colors = names.map(name => `var(--outlook-${name.toLowerCase()})`);

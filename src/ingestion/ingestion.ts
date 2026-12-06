@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
-import {Region} from "../types/macro-regime";
 import { MacroRadar } from "../ui/data/macro-radar";
 import { MacroOutlook } from "../ui/data/macro-outlook";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Source, SourcesConfig } from "../types/sources";
+import type { Region } from "../types/macro-regime";
 
 const ALFRED_BATCH_SIZE = 450;
 
@@ -18,8 +18,13 @@ const config: SourcesConfig = { ...settings, signals: signal } as unknown as Sou
 const catalogue: Required<Source>[] = config.signals.map(series => ({
     ...series,
     provider: series.provider ?? "derived",
+    format: series.format ?? "csv",
+    headers: series.headers ?? {},
+    range: series.range ?? [],
     url: series.url ?? "",
     vintage_url: series.vintage_url ?? "",
+    vintage_pattern: series.vintage_pattern ?? "",
+    vintage_from: series.vintage_from ?? series.from ?? config.history[series.region],
     vintage_calculation: series.vintage_calculation ?? "",
     from: series.from ?? config.history[series.region],
     available_from: series.available_from ?? "",
@@ -337,27 +342,26 @@ export class IngestionService {
 
     private async fetchVintages(source: Required<Source>) {
         const url = new URL(source.vintage_url);
-        if (source.provider === "eurocoin") {
+        if (source.vintage_pattern) {
             const points = new Map(this.observations(source.id).map(point => [String(point.date), point]));
-            const saved = new Set(this.database.getAll("vintages", { source_id: source.id, origin: "eurocoin" }).map(point => String(point.date)));
+            const saved = new Set(this.database.getAll("vintages", { source_id: source.id, origin: source.provider })
+                .map(point => String(point.date)));
             for (let page = 1, pages = 1; page <= pages; page++) {
                 url.searchParams.set("page", String(page));
                 this.progress?.(`  ${source.id}: release calendar ${page}/${pages}`);
                 const html = await (await this.archiveRequest(url)).text();
                 pages = Math.max(pages, ...[...html.matchAll(/page=(\d+)/g)].map(match => Number(match[1])));
                 const rows = [["TIME_PERIOD", "OBS_VALUE", "VALID_FROM", "OBS_STATUS"]];
-                for (const [, item] of html.matchAll(/<li>\s*<div class="bdi-result-date">([\s\S]*?)<\/li>/g)) {
-                    const published = item.match(/<\/div>\s*(\d{1,2} \w+ \d{4})/);
-                    const period = item.match(/Eurocoin indicator:\s*(\w+ \d{4})/);
-                    if (!published || !period) continue;
-                    const date = new Date(`1 ${period[1]} UTC`).toISOString().slice(0, 10);
+                for (const match of html.matchAll(new RegExp(source.vintage_pattern, "g"))) {
+                    const { vintage, period } = match.groups!;
+                    const date = new Date(`${period} UTC`).toISOString().slice(0, 10);
                     const point = points.get(date);
-                    if (!point || point.value === null || date < "2021-01-01" || saved.has(date)) continue;
-                    rows.push([date, String(point.value), new Date(`${published[1]} UTC`).toISOString().slice(0, 10), "estimate"]);
+                    if (!point || point.value === null || date < source.vintage_from || saved.has(date)) continue;
+                    rows.push([date, String(point.value), new Date(`${vintage} UTC`).toISOString().slice(0, 10), String(point.status)]);
                 }
-                this.saveVintages(source.id, rows, "eurocoin");
+                this.saveVintages(source.id, rows, source.provider);
             }
-            if (!this.database.get("vintages", { source_id: source.id, origin: "eurocoin" }))
+            if (!this.database.get("vintages", { source_id: source.id, origin: source.provider }))
                 throw new Error(`${source.id}: archive contains no dated releases`);
             return;
         }
@@ -426,9 +430,7 @@ export class IngestionService {
                 this.progress?.(`  ${source.id}: ${phase}`);
                 if (updatedAfter) url.searchParams.set("updatedAfter", updatedAfter);
                 else url.searchParams.delete("updatedAfter");
-                const range = [from, to].map(date => source.frequency === "daily" ? date
-                    : source.frequency === "quarterly" ? `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`
-                    : date.slice(0, 7));
+                const range = [from, to].map(date => this.period(date, source.frequency));
                 url.searchParams.set("startPeriod", range[0]);
                 url.searchParams.set("endPeriod", range[1]);
                 const response = await this.archiveRequest(url);
@@ -519,29 +521,21 @@ export class IngestionService {
 
     private async fetchSeries(source: Required<Source>, from: string, to: string) {
         const url = new URL(source.url);
-        const parameters: Record<string, string[]> = {
-            fred: ["cosd", "coed"], ecb: ["startPeriod", "endPeriod"], eurostat: ["sinceTimePeriod", "untilTimePeriod"]
-        };
-        const range = source.provider === "fred" || source.frequency === "daily"
-            ? [from, to]
-            : source.frequency === "quarterly"
-                ? [from, to].map(date => `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`)
-                : [from.slice(0, 7), to.slice(0, 7)];
-        if (parameters[source.provider]) {
-            url.searchParams.set(parameters[source.provider][0], range[0]);
-            url.searchParams.set(parameters[source.provider][1], range[1]);
+        const range = [from, to].map(date => this.period(date, source.range[2] ?? source.frequency));
+        if (source.range.length) {
+            url.searchParams.set(source.range[0], range[0]);
+            url.searchParams.set(source.range[1], range[1]);
         }
         const request = {
-            headers: source.provider === "ecb" ? { Accept: "text/csv" } : undefined,
+            headers: source.headers,
             signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
             this.progress?.(`  ${source.id} HTTP 503: retry ${retry + 1}/2`);
             await response.arrayBuffer();
-            if (source.provider === "ecb") {
-                url.searchParams.delete("startPeriod");
-                url.searchParams.delete("endPeriod");
+            if (source.format === "csv") {
+                for (const parameter of source.range.slice(0, 2)) url.searchParams.delete(parameter);
                 if (retry === 1) url.searchParams.delete("format");
             }
             await delay((retry + 1) * 2000, undefined, { signal: request.signal });
@@ -549,7 +543,7 @@ export class IngestionService {
         }
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
-        if (source.provider === "cleveland") {
+        if (source.format === "fusioncharts") {
             const charts = await response.json() as {
                 chart: { subcaption: string };
                 categories: { category: { label: string; vline?: string }[] }[];
@@ -577,7 +571,7 @@ export class IngestionService {
                         if (!Number.isFinite(value)) throw new Error(`${source.id}: invalid forecast at ${vintage}`);
                         this.database.save("vintages", {
                             source_id: source.id, date: period, vintage_date: vintage, vintage_end: null,
-                            value, status: "nowcast", origin: "cleveland", fetched_at: now
+                            value, status: "nowcast", origin: source.provider, fetched_at: now
                         }, ["source_id", "date", "vintage_date", "origin"], ["value", "status"]);
                         latest.set(period, { date: period, value, status: "nowcast" });
                     }
@@ -585,20 +579,20 @@ export class IngestionService {
             });
             return [...latest.values()];
         }
-        if (source.provider === "eurocoin") {
+        if (source.format === "plotly") {
             const html = await response.text();
             for (const [, json] of html.matchAll(/<script\b[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
                 const chart = JSON.parse(json) as {
                     x?: { data?: { name: string; x: string[]; y: (number | null)[] }[] };
                 };
-                const series = chart.x?.data?.find(series => series.name === "\u20ac-coin");
+                const series = chart.x?.data?.find(series => series.name === decodeURIComponent(url.hash.slice(1)));
                 if (series) return series.x.map((date, index) => ({
-                    date: this.observationDate(date.slice(0, 7)), value: series.y[index], status: "estimate"
+                    date: this.observationDate(date), value: series.y[index], status: "estimate"
                 })).filter(point => point.date >= from && point.date <= to);
             }
-            throw new Error(`${source.id}: Eurostat publication contains no Eurocoin series`);
+            throw new Error(`${source.id}: chart contains no matching series`);
         }
-        if (source.provider === "eurostat") {
+        if (source.format === "json-stat") {
             const data = await response.json() as {
                 id: string[];
                 size: number[];
@@ -618,16 +612,23 @@ export class IngestionService {
         }
         const rows = this.parseCsv(await response.text());
         const header = rows.shift()!;
-        const dateColumn = source.provider === "fred" ? 0 : header.indexOf("TIME_PERIOD");
-        const valueColumn = source.provider === "fred" ? 1 : header.indexOf("OBS_VALUE");
+        const dateColumn = Math.max(header.indexOf("TIME_PERIOD"), header.indexOf("observation_date"));
+        const valueColumn = header.includes("OBS_VALUE") ? header.indexOf("OBS_VALUE") : 1;
         const statusColumn = header.indexOf("OBS_STATUS");
-        if (dateColumn < 0 || valueColumn < 0 || (source.provider === "fred" && header[0] !== "observation_date"))
+        if (dateColumn < 0 || valueColumn < 0)
             throw new Error(`${source.id}: unexpected CSV columns`);
         return rows.filter(row => row[dateColumn]).map(row => ({
             date: this.observationDate(row[dateColumn]),
             value: row[valueColumn] === "" || row[valueColumn] === "." ? null : Number(row[valueColumn]),
             status: statusColumn < 0 ? "" : row[statusColumn]
         })).filter(point => point.date >= from && point.date <= to);
+    }
+
+    private period(date: string, frequency: string) {
+        return frequency === "daily" ? date
+            : frequency === "annual" ? date.slice(0, 4)
+            : frequency === "quarterly" ? `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`
+            : date.slice(0, 7);
     }
 
     private observationDate(period: string) {

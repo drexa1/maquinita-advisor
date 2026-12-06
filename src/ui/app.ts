@@ -1,5 +1,3 @@
-import type { Region } from "../types/region";
-import type { Point, Rectangle } from "electron";
 import { BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, screen, shell, powerMonitor } from "electron";
 import fs from "node:fs";
 import os from "node:os";
@@ -12,7 +10,9 @@ import { loadAssets, reorderAssets } from "./data/assets";
 import { watchConfig } from "./config";
 import { IngestionService } from "../ingestion/ingestion";
 
+import type { Point, Rectangle } from "electron";
 import type { WidgetConfig, WindowAction } from "../types/global";
+import type { Region } from "../types/macro-regime";
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;

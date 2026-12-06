@@ -1,11 +1,16 @@
-import type { Region } from "../../types/region";
-import type { Sql } from "../../repository/sql";
 import { MacroRegime } from "../../types/macro-regime";
+
+import type { Sql } from "../../repository/sql";
+import type { Region } from "../../types/region";
 
 const INFLATION_BENCHMARK = 2;
 
 export class MacroRadar {
-    constructor(private readonly database: Sql) {}
+    readonly database: Sql;
+
+    constructor(database: Sql) {
+        this.database = database;
+    }
 
     history(region: Region = "us") {
         const ids = region === "eu"
