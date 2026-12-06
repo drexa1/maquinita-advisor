@@ -13,7 +13,6 @@ const returns: Record<Asset["type"], number> = {
 };
 const compact = new Intl.NumberFormat("en-GB", { notation: "compact", maximumFractionDigits: 1 });
 const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
-const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 0 });
 
 // noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
@@ -27,7 +26,6 @@ class ProjectionsWidget {
     prices = new Map<string, Awaited<ReturnType<Window["metrics"]["series"]>>>();
     sources?: string;
     request = 0;
-    loading = false;
     readonly chart: SVGSVGElement;
 
     constructor(private readonly container: HTMLElement) {
@@ -62,8 +60,7 @@ class ProjectionsWidget {
     private async loadHistory() {
         if (!this.config) return;
         const request = ++this.request;
-        this.loading = true;
-        this.draw();
+        this.chart.setAttribute("aria-busy", "true");
         const sources = [...new Set(this.config.assets.flatMap(asset => asset.price_source ? [asset.price_source] : []))];
         const results = await Promise.allSettled(sources.map(readPrices));
         if (request !== this.request) return;
@@ -71,7 +68,7 @@ class ProjectionsWidget {
             if (result.status === "fulfilled") this.prices.set(sources[index], result.value);
             else console.error(`Prices ${sources[index]}:`, result.reason);
         });
-        this.loading = false;
+        this.chart.setAttribute("aria-busy", "false");
         this.draw();
     }
 
@@ -87,8 +84,13 @@ class ProjectionsWidget {
             : series.reduce((sum, values) => sum + values[month]!, 0));
         const width = Math.max(300, this.chart.clientWidth);
         const height = Math.max(140, this.chart.clientHeight);
+        const labels = [...assets.map((asset, index) => ({ name: asset.name, type: asset.type, value: series[index][240]! })),
+            { name: "Total wealth", type: undefined, value: total[240]! }];
+        const measurement = document.createElement("canvas").getContext("2d")!;
+        measurement.font = "600 10px Segoe UI";
+        const labelWidth = Math.ceil(Math.max(...labels.map(label => measurement.measureText(`≈ ${this.money(label.value)}`).width))) + 12;
         const left = 48;
-        const right = width - 12;
+        const right = width - labelWidth - 20;
         const top = 27;
         const bottom = height - 23;
         const ceiling = Math.max(1, ...total.map(value => value ?? 0)) * 1.12;
@@ -109,29 +111,37 @@ class ProjectionsWidget {
             const x = left + (offset + 5) / 20 * (right - left);
             this.chart.append(svg("text", { x, y: height - 5, "text-anchor": offset === 15 ? "end" : "middle" }, String(year + offset)));
         }
-        this.chart.append(svg("text", { x: left, y: 13 }, "Price history"),
+        this.chart.append(svg("text", { x: left, y: 13 }, "Actual"),
             svg("text", { x: now + 9, y: 13 }, "Forecasted"),
-            svg("line", { x1: now, x2: now, y1: top - 7, y2: bottom, class: "projection-now" }),
-            svg("text", { x: now - 7, y: top + 12, "text-anchor": "end", class: "projection-actual" }, "Actual"));
+            svg("line", { x1: now, x2: now, y1: top - 7, y2: bottom, class: "projection-now" }));
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type });
-            group.append(svg("title", {}, `${asset.name}: ${this.money(series[index][60]!)} today → ${this.money(series[index][240]!)} in 15 years`),
+            group.append(svg("title", {}, asset.name),
                 svg("path", { d: path(series[index], left, top, right, bottom, maximum), class: "projection-line" }));
             this.chart.append(group);
         });
         this.chart.append(svg("path", { d: path(total, left, top, right, bottom, maximum), class: "projection-line projection-total" }),
             svg("circle", { cx: now, cy: bottom - total[60]! / maximum * (bottom - top), r: 3, class: "projection-total" }));
-        this.container.querySelector("[data-projections-current]")!.textContent = this.money(total[60]!);
-        this.container.querySelector("[data-projections-future]")!.textContent = this.money(total[240]!);
-        const monthly = assets.reduce((sum, asset) => sum + (asset.monthly_contribution ?? 0)
-            * this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency!], 0);
-        this.container.querySelector("[data-projections-monthly]")!.textContent = `+${this.money(monthly)} / month`;
+        labels.sort((a, b) => b.value - a.value);
+        const positions = labels.map(label => bottom - label.value / maximum * (bottom - top));
+        for (let index = 1; index < positions.length; index++)
+            positions[index] = Math.max(positions[index], positions[index - 1] + 22);
+        positions[positions.length - 1] = Math.min(positions.at(-1)!, bottom - 9);
+        for (let index = positions.length - 2; index >= 0; index--)
+            positions[index] = Math.min(positions[index], positions[index + 1] - 22);
+        labels.forEach((label, index) => {
+            const y = bottom - label.value / maximum * (bottom - top);
+            const group = svg("g", { class: "projection-color" });
+            if (label.type) group.setAttribute("data-type", label.type);
+            else group.classList.add("projection-total");
+            group.append(svg("title", {}, label.name),
+                svg("path", { d: `M${right} ${y}L${right + 7} ${positions[index]}H${right + 12}`, class: "projection-connector" }),
+                svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
+                svg("rect", { x: right + 12, y: positions[index] - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
+                svg("text", { x: right + 18, y: positions[index] + 3, class: "projection-value assets-private" }, `≈ ${this.money(label.value)}`));
+            this.chart.append(group);
+        });
         this.container.querySelector("[data-projections-legend]")!.replaceChildren(...assets.map(this.legend.bind(this)));
-        const status = this.container.querySelector("[data-projections-status]")!;
-        if (!assets.length)
-            status.textContent = "Include assets to see their projection";
-        else if (this.loading) status.textContent = "Loading historical prices";
-        else status.textContent = "5-year price history · 15-year forecast";
     }
 
     private trajectory(asset: Asset) {
@@ -150,14 +160,6 @@ class ProjectionsWidget {
         const label = document.createElement("span");
         label.textContent = asset.name;
         item.append(swatch, label);
-        item.dataset.tooltip = `${asset.name} · ${percent.format(returns[asset.type])} assumed annual growth\nMonthly contribution: ${number.format(asset.monthly_contribution ?? 0)} ${asset.currency}, added at month end`;
-        const prices = asset.price_source ? this.prices.get(asset.price_source) : undefined;
-        if (asset.type === "CASH") item.dataset.tooltip += "\nHistory: cash balance held constant, less assumed contributions.";
-        else if (prices?.length) {
-            const source = prices[0].status === "nav" ? "Amundi daily NAVs" : "Yahoo Finance daily closes";
-            item.dataset.tooltip += `\n${source}: ${prices[0].date} to ${prices.at(-1)!.date}.\nHistorical holdings reconstructed from today's balance and assumed monthly contributions.`;
-        }
-        item.tabIndex = 0;
         return item;
     }
 
