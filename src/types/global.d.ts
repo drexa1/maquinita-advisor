@@ -47,8 +47,8 @@ declare global {
             }>;
             series(id: string, from?: string, to?: string, asOf?: string): Promise<{
                 date: string;
-                value: number | null;
-                status: string;
+                value?: number;
+                status?: string;
                 fetched_at?: string;
                 vintage_date?: string;
             }[]>;

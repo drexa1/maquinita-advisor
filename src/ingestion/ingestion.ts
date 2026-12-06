@@ -90,6 +90,14 @@ export class IngestionService {
             .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     }
 
+    series(id: string, from?: string, to?: string, asOf?: string) {
+        return this.observations(id, from, to, asOf).map(point => ({
+            ...point,
+            value: point.value == null ? undefined : Number(point.value),
+            status: point.status == null ? undefined : String(point.status)
+        }));
+    }
+
     status() {
         return {
             busy: this.busy,
@@ -147,7 +155,7 @@ export class IngestionService {
                     (url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us"
                 );
             else if (url.pathname.startsWith("/series/"))
-                result = this.observations(
+                result = this.series(
                     decodeURIComponent(url.pathname.slice(8)),
                     url.searchParams.get("from") ?? undefined,
                     url.searchParams.get("to") ?? undefined,

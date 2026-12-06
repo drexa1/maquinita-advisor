@@ -102,7 +102,7 @@ class ProjectionsWidget {
         for (let index = 0; index <= 4; index++) {
             const y = bottom - (bottom - top) * index / 4;
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
-                svg("text", { x: left - 7, y: y + 3, "text-anchor": "end" }, compact.format(tick * index)));
+                svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, compact.format(tick * index)));
         }
         const year = new Date().getFullYear();
         for (let offset = -5; offset <= 15; offset += 5) {
@@ -180,7 +180,7 @@ function historicalBalances(asset: Asset, prices: Awaited<ReturnType<Window["met
     const today = new Date();
     for (let month = 59; month >= 0; month--) {
         const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + month - 59, 0)).toISOString().slice(0, 10);
-        const price = prices.filter(point => point.date <= date && point.value !== null).at(-1)?.value;
+        const price = prices.filter(point => point.date <= date && point.value !== undefined).at(-1)?.value;
         if (asset.type !== "CASH" && (price == null || next == null)) break;
         value = Math.max(0, value - (asset.monthly_contribution ?? 0));
         if (asset.type !== "CASH") value *= price! / next!;
