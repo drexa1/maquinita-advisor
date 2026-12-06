@@ -167,6 +167,9 @@
     background: #baa3eb12;
     color: light-dark(#8060bd, #baa3eb);
 }
+.projection-color {
+    color: light-dark(#8060bd, #baa3eb);
+}
 .asset-symbol svg {
     width: 19px;
     height: 19px;
@@ -200,13 +203,13 @@
 .assets-table tr[data-disabled="true"] td:not(:first-child), .assets-table tr[data-disabled="true"] .asset-identity > div {
     opacity: .4;
 }
-.asset-symbol[data-type="CASH"] { color: light-dark(#268965, #83dcb4); background: #83dcb412; border-color: #83dcb426; }
-.asset-symbol[data-type="BONDS"] { color: light-dark(#a8565c, #e7a1a1); background: #e7a1a112; border-color: #e7a1a126; }
-.asset-symbol[data-type="CRYPTO"] { color: light-dark(#b27525, #e7b46b); background: #e7b46b12; border-color: #e7b46b26; }
-.asset-symbol[data-type="STOCK"] { color: light-dark(#3b73ba, #7fb0f0); background: #7fb0f012; border-color: #7fb0f026; }
-.asset-symbol[data-type="COMM"] { color: light-dark(#927b13, #dccb6e); background: #dccb6e12; border-color: #dccb6e26; }
-.asset-symbol[data-type="PENS"] { color: light-dark(#288691, #6fcfd8); background: #6fcfd812; border-color: #6fcfd826; }
-.asset-symbol[data-type="OTHER"] { color: light-dark(#677181, #a4a9b5); background: #a4a9b512; border-color: #a4a9b526; }
+:is(.asset-symbol, .projection-color)[data-type="CASH"] { color: light-dark(#268965, #83dcb4); background: #83dcb412; border-color: #83dcb426; }
+:is(.asset-symbol, .projection-color)[data-type="BONDS"] { color: light-dark(#a8565c, #e7a1a1); background: #e7a1a112; border-color: #e7a1a126; }
+:is(.asset-symbol, .projection-color)[data-type="CRYPTO"] { color: light-dark(#b27525, #e7b46b); background: #e7b46b12; border-color: #e7b46b26; }
+:is(.asset-symbol, .projection-color)[data-type="STOCK"] { color: light-dark(#3b73ba, #7fb0f0); background: #7fb0f012; border-color: #7fb0f026; }
+:is(.asset-symbol, .projection-color)[data-type="COMM"] { color: light-dark(#927b13, #dccb6e); background: #dccb6e12; border-color: #dccb6e26; }
+:is(.asset-symbol, .projection-color)[data-type="PENS"] { color: light-dark(#288691, #6fcfd8); background: #6fcfd812; border-color: #6fcfd826; }
+:is(.asset-symbol, .projection-color)[data-type="OTHER"] { color: light-dark(#677181, #a4a9b5); background: #a4a9b512; border-color: #a4a9b526; }
 .asset-name, .asset-account {
     display: block;
     overflow: hidden;

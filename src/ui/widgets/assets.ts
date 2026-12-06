@@ -74,6 +74,7 @@ class AssetsWidget {
         window.addEventListener("focus", this.load.bind(this));
         window.setInterval(this.load.bind(this), 24 * 60 * 60 * 1000);
         this.api.onChange(this.load.bind(this));
+        window.addEventListener("assets-requested", this.publish.bind(this));
         void this.load();
     }
 
@@ -117,6 +118,17 @@ class AssetsWidget {
             .map(currency => `${rateNumber.format(rates[this.currency] / rates[currency])} ${currency}`);
         this.container.querySelector("[data-assets-exchange-rate]")!.textContent = comparisons.length
             ? `1 ${this.currency} = ${comparisons.join(" · ")}` : "";
+        this.publish();
+    }
+
+    private publish() {
+        if (!this.config) return;
+        window.dispatchEvent(new CustomEvent("assets-updated", { detail: {
+            config: this.config,
+            currency: this.currency,
+            disabled: [...this.disabled],
+            hidden: this.container.dataset.valuesHidden === "true"
+        } }));
     }
 
     private fitNames() {
@@ -185,6 +197,7 @@ class AssetsWidget {
         button.setAttribute("aria-pressed", String(hidden));
         button.dataset.tooltip = hidden ? "Show asset values" : "Hide asset values";
         button.setAttribute("aria-label", button.dataset.tooltip);
+        this.publish();
     }
 
     private async click(event: MouseEvent) {
