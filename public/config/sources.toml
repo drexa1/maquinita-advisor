@@ -410,3 +410,58 @@ vintage_url = "https://www.bancaditalia.it/media/comunicati/ricerca/ricerca.html
 vintage_pattern = '<li>\s*<div class="bdi-result-date">[\s\S]*?</div>\s*(?<vintage>\d{1,2} \w+ \d{4})[\s\S]*?Eurocoin indicator:\s*(?<period>\w+ \d{4})[\s\S]*?</li>'
 vintage_from = "2021-01-01"
 available_from = "2000-01-01"
+
+[[signal]]
+id = "price.eunk"
+region = "GLOBAL"
+category = "asset-price"
+name = "iShares Core MSCI Europe EUR (Acc) — IE00B4K48X80"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/EUNK.DE?interval=1d"
+from = "2021-12-01"
+
+[[signal]]
+id = "price.vgwd"
+region = "GLOBAL"
+category = "asset-price"
+name = "Vanguard FTSE All-World High Dividend Yield EUR — IE00B8GKDB10"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/VGWD.DE?interval=1d"
+from = "2021-12-01"
+
+[[signal]]
+id = "price.amundi-world"
+region = "GLOBAL"
+category = "asset-price"
+name = "Amundi Index MSCI World AE-C EUR — LU0996182563"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/0P00012PP6.F?interval=1d"
+from = "2021-12-01"
+
+[[signal]]
+id = "price.btc"
+region = "GLOBAL"
+category = "asset-price"
+name = "Bitcoin EUR"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/BTC-EUR?interval=1d"
+from = "2021-12-01"
+
+[[signal]]
+id = "price.eth"
+region = "GLOBAL"
+category = "asset-price"
+name = "Ethereum EUR"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/ETH-EUR?interval=1d"
+from = "2021-12-01"

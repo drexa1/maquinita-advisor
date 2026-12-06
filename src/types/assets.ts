@@ -5,6 +5,7 @@ export interface Asset {
     id: string;
     name: string;
     symbol?: string;
+    price_source?: string;
     type: AssetType;
     currency: string;
     account: string;

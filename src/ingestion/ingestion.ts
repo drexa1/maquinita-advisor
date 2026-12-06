@@ -255,8 +255,10 @@ export class IngestionService {
                 updated.push(series.id);
             }
             if (updated.length) {
-                this.progress?.("Updating regime forecasts");
-                await this.outlook.get("us")!.read();
+                if (updated.some(id => catalogue.find(series => series.id === id)!.category !== "asset-price")) {
+                    this.progress?.("Updating regime forecasts");
+                    await this.outlook.get("us")!.read();
+                }
                 for (const listener of this.listeners) listener(updated);
             }
             return { busy: false, updated, failed, unavailable };
@@ -533,6 +535,10 @@ export class IngestionService {
             url.searchParams.set(source.range[0], range[0]);
             url.searchParams.set(source.range[1], range[1]);
         }
+        if (source.format === "yahoo") {
+            url.searchParams.set("period1", String(Date.parse(from) / 1000));
+            url.searchParams.set("period2", String(Date.parse(to) / 1000 + 86400));
+        }
         const request = {
             headers: source.headers,
             signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
@@ -550,6 +556,23 @@ export class IngestionService {
         }
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
+        if (source.format === "yahoo") {
+            const data = await response.json() as {
+                chart: {
+                    error: { description: string } | null;
+                    result: { timestamp: number[]; indicators: { quote: { close: (number | null)[] }[] } }[] | null;
+                };
+            };
+            const series = data.chart.result?.[0];
+            if (data.chart.error || !series?.timestamp.length)
+                throw new Error(`${source.id}: ${data.chart.error?.description ?? "No daily prices returned"}`);
+            const today = new Date().toISOString().slice(0, 10);
+            return series.timestamp.map((timestamp, index) => ({
+                date: new Date(timestamp * 1000).toISOString().slice(0, 10),
+                value: series.indicators.quote[0].close[index],
+                status: "close"
+            })).filter(point => point.value !== null && point.date >= from && point.date <= to && point.date < today);
+        }
         if (source.format === "fusioncharts") {
             const charts = await response.json() as {
                 chart: { subcaption: string };
