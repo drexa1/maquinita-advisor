@@ -6,17 +6,12 @@
     <template>
         <div class="scenario-row">
             <i class="scenario-dot projection-color"></i>
-            <div class="scenario-content">
-                <div class="scenario-heading">
-                    <span data-scenario-name></span>
-                    <button class="scenario-toggle" type="button" role="switch" aria-checked="false"></button>
-                </div>
-                <label class="scenario-contribution">
-                    <span data-scenario-current></span>
-                    <input type="number" min="0" step="any" inputmode="decimal" data-monthly-contribution>
-                    <span data-scenario-currency></span>
-                </label>
-            </div>
+            <span class="scenario-name" data-scenario-name></span>
+            <label class="scenario-contribution">
+                <input type="number" min="0" step="any" inputmode="decimal" data-monthly-contribution>
+                <span data-scenario-currency></span>
+            </label>
+            <button class="scenario-toggle" type="button" role="switch" aria-checked="false"></button>
         </div>
     </template>
 </div>

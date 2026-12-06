@@ -2,8 +2,6 @@ import { parse } from "smol-toml";
 import type { Asset, AssetsConfig } from "../../types/assets.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
 
-const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
 // noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
     new ScenariosWidget(container);
@@ -57,20 +55,16 @@ class ScenariosWidget {
 
     private row(asset: Asset, index: number) {
         const hypothesis = this.hypotheses[index];
-        const currency = hypothesis.currency ?? asset.currency;
-        const rates = this.assets!.exchangeRate.rates;
-        const current = (asset.monthly_contribution ?? 0) * rates[asset.currency] / rates[currency];
         const row = (this.container.querySelector("template")! as HTMLTemplateElement).content.firstElementChild!.cloneNode(true) as HTMLElement;
         row.dataset.scenario = String(index);
         row.dataset.disabled = String(this.disabled.includes(asset.id));
         row.querySelector<HTMLElement>(".scenario-dot")!.dataset.type = asset.type;
         row.querySelector("[data-scenario-name]")!.textContent = asset.name;
-        row.querySelector("[data-scenario-current]")!.textContent = `${number.format(current)} →`;
-        row.querySelector("[data-scenario-currency]")!.textContent = `${currency} / month`;
+        row.querySelector("[data-scenario-currency]")!.textContent = `${asset.currency} / month`;
         const input = row.querySelector<HTMLInputElement>("input")!;
-        input.value = String(hypothesis.monthly_contribution);
+        input.value = String(hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0);
         input.disabled = this.disabled.includes(asset.id);
-        input.setAttribute("aria-label", `Monthly contribution for ${asset.name} in ${currency}`);
+        input.setAttribute("aria-label", `Monthly contribution for ${asset.name} in ${asset.currency}`);
         const toggle = row.querySelector<HTMLButtonElement>("button")!;
         toggle.disabled = input.disabled;
         toggle.setAttribute("aria-checked", String(hypothesis.enabled ?? false));
@@ -105,8 +99,7 @@ class ScenariosWidget {
             if (!hypothesis.enabled) continue;
             const asset = this.assets.assets.find(asset => asset.id === hypothesis.asset);
             if (!asset) continue;
-            const rates = this.assets.exchangeRate.rates;
-            contributions[asset.id] = hypothesis.monthly_contribution * rates[hypothesis.currency ?? asset.currency] / rates[asset.currency];
+            contributions[asset.id] = hypothesis.monthly_contribution ?? asset.monthly_contribution ?? 0;
         }
         window.dispatchEvent(new CustomEvent("scenarios-updated", { detail: contributions }));
     }

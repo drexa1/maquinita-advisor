@@ -81,8 +81,6 @@ Set supported display currencies with a top-level list: `currencies = ["EUR", "P
 ```toml
 [[scenario]]
 asset = "renta4-world"
-currency = "EUR"
-monthly_contribution = 200
 enabled = false
 ```
 

@@ -15,6 +15,7 @@
 }
 .scenario-row {
     display: flex;
+    align-items: center;
     gap: 9px;
     padding: 12px 0;
     border-top: 1px solid light-dark(#14283b14, #ffffff18);
@@ -26,19 +27,12 @@
     flex-shrink: 0;
     width: 7px;
     height: 7px;
-    margin-top: 7px;
     border-radius: 50%;
     background: currentColor;
 }
-.scenario-content {
+.scenario-name {
     flex: 1;
     min-width: 0;
-}
-.scenario-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
     font-size: 12px;
     font-weight: 600;
 }
@@ -68,14 +62,13 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 6px;
     color: var(--muted);
     font-size: 10px;
     white-space: nowrap;
 }
 .scenario-contribution input {
     min-width: 0;
-    width: 76px;
+    width: 64px;
     padding: 5px 6px;
     border: 1px solid light-dark(#14283b25, #ffffff25);
     border-radius: 4px;
