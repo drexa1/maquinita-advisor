@@ -29,6 +29,8 @@ export interface WidgetState {
 
 export interface WidgetAPI {
     layout(): Promise<string>;
+    scenarios(): Promise<string>;
+    onScenariosChange(listener: () => void): () => void;
     state(): Promise<WidgetState>;
     control(action: WindowAction): Promise<WidgetState>;
     onStateChange(listener: (state: WidgetState) => void): () => void;

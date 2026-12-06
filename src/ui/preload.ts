@@ -7,8 +7,16 @@ import type { Region } from "../types/macro-regime";
 
 const widget: WidgetAPI = {
     layout: () => ipcRenderer.invoke("layout:load"),
+    scenarios: () => ipcRenderer.invoke("scenarios:load"),
     state: () => ipcRenderer.invoke("widget:state"),
     control: action => ipcRenderer.invoke("widget:control", action),
+    // noinspection JSUnusedGlobalSymbols
+    onScenariosChange: listener => {
+        const handler = () => listener();
+        ipcRenderer.on("scenarios:changed", handler);
+        return () => ipcRenderer.removeListener("scenarios:changed", handler);
+    },
+    // noinspection JSUnusedGlobalSymbols
     onStateChange: listener => {
         const handler = (_event: IpcRendererEvent, state: WidgetState) => listener(state);
         ipcRenderer.on("widget:state", handler);

@@ -76,7 +76,15 @@ Set supported display currencies with a top-level list: `currencies = ["EUR", "P
 
 
 ### Scenarios
+`public/config/scenarios.toml` defines monthly contribution hypotheses by asset ID:
 
+```toml
+[[scenario]]
+asset = "renta4-world"
+currency = "EUR"
+monthly_contribution = 200
+enabled = false
+```
 
 ### Macro radar
 Plots US growth against inflation through time.  

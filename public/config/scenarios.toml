@@ -1,0 +1,17 @@
+[[scenario]]
+asset = "renta4-world"
+currency = "EUR"
+monthly_contribution = 200
+enabled = false
+
+[[scenario]]
+asset = "xtb-europe"
+currency = "EUR"
+monthly_contribution = 100
+enabled = false
+
+[[scenario]]
+asset = "xtb-dividend"
+currency = "EUR"
+monthly_contribution = 100
+enabled = false

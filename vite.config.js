@@ -17,7 +17,7 @@ module.exports = {
             server.middlewares.use("/api/metrics", backend.serve.bind(backend));
             server.httpServer.once("close", () => void backend.close());
             server.middlewares.use("/api/assets", serveAssets.bind(null, resolve("public/config/assets.toml")));
-            for (const name of ["layout", "ui"])
+            for (const name of ["ui", "layout", "scenarios"])
                 server.middlewares.use(`/api/${name}`, serveConfig.bind(null, resolve(`public/config/${name}.toml`)));
         }
     }],

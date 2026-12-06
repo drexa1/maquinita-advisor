@@ -1,0 +1,93 @@
+.scenarios-widget {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 2px 4px;
+    font-variant-numeric: tabular-nums;
+}
+.scenarios-widget .widget-heading {
+    padding-left: 0;
+    padding-right: 0;
+}
+.scenarios-list {
+    min-height: 0;
+    overflow: auto;
+}
+.scenario-row {
+    display: flex;
+    gap: 9px;
+    padding: 12px 0;
+    border-top: 1px solid light-dark(#14283b14, #ffffff18);
+}
+.scenario-row[data-disabled="true"] {
+    opacity: .4;
+}
+.scenario-dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-top: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.scenario-content {
+    flex: 1;
+    min-width: 0;
+}
+.scenario-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.scenario-toggle {
+    display: flex;
+    flex-shrink: 0;
+    width: 33px;
+    height: 19px;
+    padding: 2px;
+    border: 1px solid light-dark(#14283b25, #ffffff25);
+    border-radius: 12px;
+    background: light-dark(#14283b18, #ffffff18);
+}
+.scenario-toggle::after {
+    content: "";
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: light-dark(white, #e1e9ed);
+}
+.scenario-toggle[aria-checked="true"] {
+    justify-content: flex-end;
+    border-color: #5895e5;
+    background: #347fe0;
+}
+.scenario-contribution {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 10px;
+    white-space: nowrap;
+}
+.scenario-contribution input {
+    min-width: 0;
+    width: 76px;
+    padding: 5px 6px;
+    border: 1px solid light-dark(#14283b25, #ffffff25);
+    border-radius: 4px;
+    background: light-dark(#ffffff80, #ffffff08);
+    color: light-dark(#263c4d, #e1e9ed);
+    font: inherit;
+    font-size: 11px;
+}
+.scenario-contribution input:focus-visible {
+    outline: 2px solid #5895e5;
+    outline-offset: 1px;
+}
+.scenario-toggle:disabled {
+    cursor: default;
+}

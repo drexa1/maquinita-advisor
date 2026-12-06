@@ -28,6 +28,8 @@ const assetsTemplate = path.join(app.getAppPath(), "public", "config", "assets.t
 const assetsPath = app.isPackaged ? path.join(app.getPath("userData"), "assets.toml") : assetsTemplate;
 const layoutTemplate = path.join(app.getAppPath(), "public", "config", "layout.toml");
 const layoutPath = app.isPackaged ? path.join(app.getPath("userData"), "layout.toml") : layoutTemplate;
+const scenariosTemplate = path.join(app.getAppPath(), "public", "config", "scenarios.toml");
+const scenariosPath = app.isPackaged ? path.join(app.getPath("userData"), "scenarios.toml") : scenariosTemplate;
 const nativeMaximize = process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 const supportsAcrylic = process.platform === "win32" && Number(os.release().split(".")[2]) >= 22621;
 
@@ -65,11 +67,15 @@ if (!app.requestSingleInstanceLock()) {
             fs.copyFileSync(assetsTemplate, assetsPath);
         if (!fs.existsSync(layoutPath))
             fs.copyFileSync(layoutTemplate, layoutPath);
+        if (!fs.existsSync(scenariosPath))
+            fs.copyFileSync(scenariosTemplate, scenariosPath);
         const stopWatchingAssets = watchConfig(assetsPath, () => win?.webContents.send("assets:changed"));
         app.once("will-quit", stopWatchingAssets);
         app.once("will-quit", watchConfig(layoutPath, () => win?.webContents.reload()));
+        app.once("will-quit", watchConfig(scenariosPath, () => win?.webContents.send("scenarios:changed")));
         app.once("will-quit", watchConfig(configPath, reloadConfig));
         ipcMain.handle("layout:load", () => fs.readFileSync(layoutPath, "utf8"));
+        ipcMain.handle("scenarios:load", () => fs.readFileSync(scenariosPath, "utf8"));
         ipcMain.handle("assets:load", () => loadAssets(assetsPath));
         ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
         ipcMain.handle("assets:manage", async () => {

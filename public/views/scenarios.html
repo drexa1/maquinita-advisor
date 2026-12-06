@@ -1,3 +1,22 @@
-<header class="widget-heading">
-    <h2 data-message></h2>
-</header>
+<div class="scenarios-widget">
+    <header class="widget-heading">
+        <h2 data-tooltip="Try different monthly contributions from today. Changes update the Projected forecast with monthly compounding.">Scenarios</h2>
+    </header>
+    <div class="scenarios-list" data-scenarios-list></div>
+    <template>
+        <div class="scenario-row">
+            <i class="scenario-dot projection-color"></i>
+            <div class="scenario-content">
+                <div class="scenario-heading">
+                    <span data-scenario-name></span>
+                    <button class="scenario-toggle" type="button" role="switch" aria-checked="false"></button>
+                </div>
+                <label class="scenario-contribution">
+                    <span data-scenario-current></span>
+                    <input type="number" min="0" step="any" inputmode="decimal" data-monthly-contribution>
+                    <span data-scenario-currency></span>
+                </label>
+            </div>
+        </div>
+    </template>
+</div>

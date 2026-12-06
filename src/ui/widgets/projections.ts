@@ -26,11 +26,16 @@ class ProjectionsWidget {
     sources?: string;
     request = 0;
     inflation: number[] = [];
-    readonly chart: SVGSVGElement;
+    contributions: Record<string, number> = {};
+    chart: SVGSVGElement;
 
     constructor(private readonly container: HTMLElement) {
         this.chart = container.querySelector("[data-projections-chart]")!;
         window.addEventListener("assets-updated", this.update.bind(this));
+        window.addEventListener("scenarios-updated", event => {
+            this.contributions = (event as CustomEvent<Record<string, number>>).detail;
+            this.resize();
+        });
         window.addEventListener("macro-inflation-updated", event => {
             this.inflation = (event as CustomEvent<number[]>).detail;
             this.resize();
@@ -48,6 +53,7 @@ class ProjectionsWidget {
         new ResizeObserver(this.resize.bind(this)).observe(this.chart);
         window.dispatchEvent(new Event("assets-requested"));
         window.dispatchEvent(new Event("macro-outlook-requested"));
+        window.dispatchEvent(new Event("scenarios-requested"));
     }
 
     private update(event: Event) {
@@ -96,14 +102,15 @@ class ProjectionsWidget {
         }
         const rates = assets.map(asset => this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency!]);
         const history = assets.map(asset => historicalBalances(asset, this.prices.get(asset.price_source!) ?? []));
+        const projected = assets.map(asset => ({ ...asset, monthly_contribution: this.contributions[asset.id] ?? asset.monthly_contribution }));
         const factors = inflationFactors(this.inflation);
-        const forecasts = assets.map(asset => Array.from({ length: 181 }, (_, month) => balance(asset, month) / factors[month]));
+        const forecasts = projected.map(asset => Array.from({ length: 181 }, (_, month) => balance(asset, month) / factors[month]));
         const forecasted = forecasts.reduce((sum, values, index) => sum + values[180] * rates[index], 0);
         this.container.querySelector("[data-projections-total]")!.textContent = `≈ ${this.money(forecasted, this.currency!)}`;
         const current = assets.reduce((sum, asset, index) => sum + asset.value * rates[index], 0);
         this.container.querySelector("[data-projections-current]")!.textContent = this.money(current, this.currency!);
         const series = forecasts.map((values, index) => [...Array<null>(60).fill(null), ...values.map(value => current + (value - assets[index].value) * rates[index])]);
-        const ranges = assets.map((asset, index) => [-.01, .01].map(spread => [...Array<null>(60).fill(null),
+        const ranges = projected.map((asset, index) => [-.01, .01].map(spread => [...Array<null>(60).fill(null),
             ...Array.from({ length: 181 }, (_, month) => current + (balance(asset, month, returns[asset.type] + spread) / factors[month] - asset.value) * rates[index])
         ]));
         const past = Array.from({ length: 60 }, (_, month) => history.some(values => values[month] === null)
@@ -182,7 +189,7 @@ class ProjectionsWidget {
         this.container.querySelector<HTMLElement>("h2")!.dataset.tooltip = "Each branch shows current total wealth plus that asset's projected change. The axis and totals use the selected currency; asset badges use their original currencies. Forecast amounts show today's purchasing power.\nAssumed annual yields: cash 0%, funds/stocks 6%, crypto 3%, bonds/pensions 4%, commodities 2%. Monthly contributions are added at month end. Shading varies these yields by ±1 percentage point; it is an illustrative range.\nInflation follows the latest selected-region Outlook, then eases to a 2% long-run assumption over two years. Without Outlook data, 2% is assumed.";
         const legend = this.container.querySelector("[data-projections-legend]")!;
         legend.replaceChildren();
-        for (const type of assetTypes) {
+        for (const type of [...assetTypes].sort((a, b) => returns[b] - returns[a])) {
             if (type === "DIST") continue;
             const group = assets.filter(asset => asset.type === type || type === "ACC" && asset.type === "DIST");
             if (!group.length) continue;
