@@ -7,10 +7,18 @@
         <div class="scenario-row">
             <i class="scenario-dot projection-color"></i>
             <span class="scenario-name" data-scenario-name></span>
-            <label class="scenario-contribution">
-                <input type="number" min="0" step="any" inputmode="decimal" data-monthly-contribution>
-                <span data-scenario-currency></span>
-            </label>
+            <div class="scenario-contribution">
+                <input type="number" min="0" step="any" inputmode="decimal" aria-label="Monthly contribution" data-monthly-contribution>
+                <span class="scenario-currency" data-scenario-currency aria-hidden="true"></span>
+                <span class="scenario-stepper">
+                    <button type="button" data-step="50" aria-label="Increase monthly contribution by 50">
+                        <svg viewBox="0 0 12 8"><path d="m2 6 4-4 4 4"/></svg>
+                    </button>
+                    <button type="button" data-step="-50" aria-label="Decrease monthly contribution by 50">
+                        <svg viewBox="0 0 12 8"><path d="m2 2 4 4 4-4"/></svg>
+                    </button>
+                </span>
+            </div>
             <button class="scenario-toggle" type="button" role="switch" aria-checked="false"></button>
         </div>
     </template>

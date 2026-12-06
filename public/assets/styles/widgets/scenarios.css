@@ -67,8 +67,8 @@
 }
 .scenario-contribution input {
     min-width: 0;
-    width: 88px;
-    padding: 5px 34px 5px 6px;
+    width: 108px;
+    padding: 5px 50px 5px 6px;
     appearance: textfield;
     border: 1px solid light-dark(#14283b25, #ffffff25);
     border-radius: 4px;
@@ -82,18 +82,31 @@
     appearance: none;
     margin: 0;
 }
-.scenario-contribution input::placeholder {
-    color: var(--muted);
-}
-.scenario-contribution > span {
+.scenario-currency {
     position: absolute;
-    right: 7px;
+    right: 24px;
     top: 50%;
     transform: translateY(-50%);
     pointer-events: none;
 }
-.scenario-contribution input:placeholder-shown + span {
-    display: none;
+.scenario-stepper {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    bottom: 2px;
+    display: flex;
+    flex-direction: column;
+}
+.scenario-stepper button {
+    flex: 1;
+    width: 16px;
+    height: auto;
+    padding: 0;
+    border-radius: 2px;
+}
+.scenario-stepper svg {
+    width: 10px;
+    height: 6px;
 }
 .scenario-contribution input:focus-visible {
     outline: 2px solid #5895e5;

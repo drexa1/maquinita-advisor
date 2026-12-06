@@ -150,7 +150,7 @@ class ProjectionsWidget {
             const x = left + (offset + 5) / 20 * (right - left);
             this.chart.append(svg("text", { x, y: height - 5, "text-anchor": offset === 15 ? "end" : "middle" }, String(year + offset)));
         }
-        this.chart.append(svg("line", { x1: now, x2: now, y1: position(upper, top, bottom, minimum, maximum), y2: bottom, class: "projection-now" }));
+        this.chart.append(svg("line", { x1: now, x2: now, y1: 0, y2: bottom, class: "projection-now" }));
         const bands = new Set<string>();
         assets.forEach((asset, index) => {
             const upper = path(ranges[index][1], left, right, top, bottom, minimum, maximum, true).trim();

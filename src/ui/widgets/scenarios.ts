@@ -21,6 +21,8 @@ class ScenariosWidget {
         });
         window.addEventListener("scenarios-requested", this.publish.bind(this));
         container.addEventListener("input", this.input.bind(this));
+        container.addEventListener("click", this.step.bind(this));
+        container.addEventListener("keydown", this.step.bind(this));
         container.addEventListener("click", this.toggle.bind(this));
         if (window.widget)
             window.widget.onScenariosChange(this.load.bind(this));
@@ -64,11 +66,10 @@ class ScenariosWidget {
         row.querySelector("[data-scenario-currency]")!.textContent = asset.currency;
         const input = row.querySelector<HTMLInputElement>("input")!;
         input.value = String(contribution);
-        input.placeholder = asset.currency;
         input.disabled = this.disabled.includes(asset.id);
         input.setAttribute("aria-label", `Monthly contribution for ${asset.name} in ${asset.currency}`);
-        const toggle = row.querySelector<HTMLButtonElement>("button")!;
-        toggle.disabled = input.disabled;
+        row.querySelectorAll<HTMLButtonElement>("button").forEach(button => button.disabled = input.disabled);
+        const toggle = row.querySelector<HTMLButtonElement>(".scenario-toggle")!;
         toggle.setAttribute("aria-checked", String(hypothesis.enabled ?? contribution > 0));
         toggle.setAttribute("aria-label", `Apply contribution scenario for ${asset.name}`);
         return row;
@@ -81,8 +82,26 @@ class ScenariosWidget {
         const hypothesis = this.hypotheses[Number(row.dataset.scenario)];
         hypothesis.monthly_contribution = input.valueAsNumber;
         hypothesis.enabled = true;
-        row.querySelector("button")!.setAttribute("aria-checked", "true");
+        row.querySelector(".scenario-toggle")!.setAttribute("aria-checked", "true");
         this.publish();
+    }
+
+    private step(event: Event) {
+        let input: HTMLInputElement;
+        let amount: number;
+        if (event instanceof KeyboardEvent) {
+            input = event.target as HTMLInputElement;
+            if (!input.matches("[data-monthly-contribution]") || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+            event.preventDefault();
+            amount = event.key === "ArrowUp" ? 50 : -50;
+        } else {
+            const button = (event.target as Element).closest<HTMLButtonElement>("[data-step]");
+            if (!button) return;
+            input = button.closest(".scenario-contribution")!.querySelector("input")!;
+            amount = Number(button.dataset.step);
+        }
+        input.value = String(Math.max(0, (input.valueAsNumber || 0) + amount));
+        input.dispatchEvent(new Event("input", { bubbles: true }));
     }
 
     private toggle(event: Event) {
