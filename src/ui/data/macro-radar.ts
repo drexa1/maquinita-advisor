@@ -1,7 +1,7 @@
 import { MacroRegime } from "../../types/macro-regime";
 
 import type { Sql } from "../../repository/sql";
-import type { Region } from "../../types/region";
+import type { Region } from "../../types/macro-regime";
 
 const INFLATION_BENCHMARK = 2;
 

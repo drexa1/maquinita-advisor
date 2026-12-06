@@ -147,11 +147,18 @@ export class IngestionService {
             else if (url.pathname === "/macro-radar")
                 result = this.macroRadar((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname === "/macro-outlook")
-                result = await this.macroOutlook(url.searchParams.get("model") ?? undefined,
-                    Number(url.searchParams.get("lookAhead") ?? 3), (url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
+                result = await this.macroOutlook(
+                    url.searchParams.get("model") ?? undefined,
+                    Number(url.searchParams.get("lookAhead") ?? 3),
+                    (url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us"
+                );
             else if (url.pathname.startsWith("/series/"))
-                result = this.observations(decodeURIComponent(url.pathname.slice(8)), url.searchParams.get("from") ?? undefined,
-                    url.searchParams.get("to") ?? undefined, url.searchParams.get("asOf") ?? undefined);
+                result = this.observations(
+                    decodeURIComponent(url.pathname.slice(8)),
+                    url.searchParams.get("from") ?? undefined,
+                    url.searchParams.get("to") ?? undefined,
+                    url.searchParams.get("asOf") ?? undefined
+                );
             else {
                 response.writeHead(404).end();
                 return;
