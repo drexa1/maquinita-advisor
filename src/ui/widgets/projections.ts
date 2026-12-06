@@ -21,14 +21,24 @@ export default function render(container: HTMLElement) {
 }
 
 class ProjectionsWidget {
-    private config!: AssetsConfig;
-    private currency = "";
-    private disabled: string[] = [];
-    private readonly chart: SVGSVGElement;
+    config!: AssetsConfig;
+    currency?: string;
+    disabled: string[] = [];
+    prices = new Map<string, Awaited<ReturnType<Window["metrics"]["series"]>>>();
+    sources?: string;
+    request = 0;
+    loading = false;
+    readonly chart: SVGSVGElement;
 
     constructor(private readonly container: HTMLElement) {
         this.chart = container.querySelector("[data-projections-chart]")!;
         window.addEventListener("assets-updated", this.update.bind(this));
+        if (window.metrics)
+            window.metrics.onChange(this.loadHistory.bind(this));
+        else {
+            const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
+            events.onmessage = this.loadHistory.bind(this);
+        }
         new ResizeObserver(this.resize.bind(this)).observe(this.chart);
         window.dispatchEvent(new Event("assets-requested"));
     }
@@ -42,6 +52,27 @@ class ProjectionsWidget {
         this.disabled = disabled;
         this.container.dataset.valuesHidden = String(hidden);
         this.draw();
+        const sources = config.assets.map(asset => asset.price_source).join(",");
+        if (sources !== this.sources) {
+            this.sources = sources;
+            void this.loadHistory();
+        }
+    }
+
+    private async loadHistory() {
+        if (!this.config) return;
+        const request = ++this.request;
+        this.loading = true;
+        this.draw();
+        const sources = [...new Set(this.config.assets.flatMap(asset => asset.price_source ? [asset.price_source] : []))];
+        const results = await Promise.allSettled(sources.map(readPrices));
+        if (request !== this.request) return;
+        results.forEach((result, index) => {
+            if (result.status === "fulfilled") this.prices.set(sources[index], result.value);
+            else console.error(`Prices ${sources[index]}:`, result.reason);
+        });
+        this.loading = false;
+        this.draw();
     }
 
     private resize() {
@@ -50,54 +81,64 @@ class ProjectionsWidget {
 
     private draw() {
         const assets = this.config.assets.filter(asset => !this.disabled.includes(asset.id));
-        const series = assets.map(asset => Array.from({ length: 181 }, (_, month) =>
-            balance(asset, month - 60) * this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency]));
-        const total = Array.from({ length: 181 }, (_, month) => series.reduce((sum, values) => sum + values[month], 0));
+        const series = assets.map(this.trajectory.bind(this));
+        const total = Array.from({ length: 241 }, (_, month) => series.some(values => values[month] === null)
+            ? null
+            : series.reduce((sum, values) => sum + values[month]!, 0));
         const width = Math.max(300, this.chart.clientWidth);
         const height = Math.max(140, this.chart.clientHeight);
         const left = 48;
         const right = width - 12;
         const top = 27;
         const bottom = height - 23;
-        const ceiling = Math.max(1, ...total) * 1.12;
+        const ceiling = Math.max(1, ...total.map(value => value ?? 0)) * 1.12;
         const step = 10 ** Math.floor(Math.log10(ceiling / 4));
         const tick = Math.ceil(ceiling / 4 / step) * step;
         const maximum = tick * 4;
-        const now = left + (right - left) / 3;
+        const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
-        this.chart.append(svg("title", {}, "Five years of estimated history and ten years of projected wealth"));
+        this.chart.append(svg("title", {}, "Historical market prices applied to reconstructed holdings, and fifteen years of projected wealth"));
         for (let index = 0; index <= 4; index++) {
             const y = bottom - (bottom - top) * index / 4;
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
                 svg("text", { x: left - 7, y: y + 3, "text-anchor": "end" }, compact.format(tick * index)));
         }
         const year = new Date().getFullYear();
-        for (let offset = -5; offset <= 10; offset++) {
-            if (width < 480 && offset % 5 !== 0 || width >= 480 && offset % 2 !== 0 && offset !== -5) continue;
-            const x = left + (offset + 5) / 15 * (right - left);
-            this.chart.append(svg("text", { x, y: height - 5, "text-anchor": offset === 10 ? "end" : "middle" }, String(year + offset)));
+        for (let offset = -5; offset <= 15; offset += 5) {
+            const x = left + (offset + 5) / 20 * (right - left);
+            this.chart.append(svg("text", { x, y: height - 5, "text-anchor": offset === 15 ? "end" : "middle" }, String(year + offset)));
         }
-        this.chart.append(svg("text", { x: left, y: 13 }, "Estimated history"),
+        this.chart.append(svg("text", { x: left, y: 13 }, "Price history"),
             svg("text", { x: now + 9, y: 13 }, "Forecasted"),
             svg("line", { x1: now, x2: now, y1: top - 7, y2: bottom, class: "projection-now" }),
-            svg("text", { x: now, y: bottom + 13, "text-anchor": "middle", class: "projection-actual" }, "Actual"));
+            svg("text", { x: now - 7, y: top + 12, "text-anchor": "end", class: "projection-actual" }, "Actual"));
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type });
-            group.append(svg("title", {}, `${asset.name}: ${this.money(series[index][60])} today → ${this.money(series[index][180])} in 10 years`),
+            group.append(svg("title", {}, `${asset.name}: ${this.money(series[index][60]!)} today → ${this.money(series[index][240]!)} in 15 years`),
                 svg("path", { d: path(series[index], left, top, right, bottom, maximum), class: "projection-line" }));
             this.chart.append(group);
         });
         this.chart.append(svg("path", { d: path(total, left, top, right, bottom, maximum), class: "projection-line projection-total" }),
-            svg("circle", { cx: now, cy: bottom - total[60] / maximum * (bottom - top), r: 3, class: "projection-total" }));
-        this.container.querySelector("[data-projections-current]")!.textContent = this.money(total[60]);
-        this.container.querySelector("[data-projections-future]")!.textContent = this.money(total[180]);
+            svg("circle", { cx: now, cy: bottom - total[60]! / maximum * (bottom - top), r: 3, class: "projection-total" }));
+        this.container.querySelector("[data-projections-current]")!.textContent = this.money(total[60]!);
+        this.container.querySelector("[data-projections-future]")!.textContent = this.money(total[240]!);
         const monthly = assets.reduce((sum, asset) => sum + (asset.monthly_contribution ?? 0)
-            * this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency], 0);
+            * this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency!], 0);
         this.container.querySelector("[data-projections-monthly]")!.textContent = `+${this.money(monthly)} / month`;
         this.container.querySelector("[data-projections-legend]")!.replaceChildren(...assets.map(this.legend.bind(this)));
-        this.container.querySelector("[data-projections-status]")!.textContent = assets.length
-            ? "5-year estimate · 10-year forecast" : "Include assets to see their projection";
+        const status = this.container.querySelector("[data-projections-status]")!;
+        if (!assets.length)
+            status.textContent = "Include assets to see their projection";
+        else if (this.loading) status.textContent = "Loading historical prices";
+        else status.textContent = "5-year price history · 15-year forecast";
+    }
+
+    private trajectory(asset: Asset) {
+        const prices = asset.price_source ? this.prices.get(asset.price_source) : undefined;
+        const history = historicalBalances(asset, prices ?? []);
+        return [...history, ...Array.from({ length: 181 }, (_, month) => balance(asset, month))]
+            .map(value => value === null ? null : value * this.config.exchangeRate.rates[asset.currency] / this.config.exchangeRate.rates[this.currency!]);
     }
 
     private legend(asset: Asset) {
@@ -110,6 +151,12 @@ class ProjectionsWidget {
         label.textContent = asset.name;
         item.append(swatch, label);
         item.dataset.tooltip = `${asset.name} · ${percent.format(returns[asset.type])} assumed annual growth\nMonthly contribution: ${number.format(asset.monthly_contribution ?? 0)} ${asset.currency}, added at month end`;
+        const prices = asset.price_source ? this.prices.get(asset.price_source) : undefined;
+        if (asset.type === "CASH") item.dataset.tooltip += "\nHistory: cash balance held constant, less assumed contributions.";
+        else if (prices?.length) {
+            const source = prices[0].status === "nav" ? "Amundi daily NAVs" : "Yahoo Finance daily closes";
+            item.dataset.tooltip += `\n${source}: ${prices[0].date} to ${prices.at(-1)!.date}.\nHistorical holdings reconstructed from today's balance and assumed monthly contributions.`;
+        }
         item.tabIndex = 0;
         return item;
     }
@@ -126,8 +173,39 @@ function balance(asset: Asset, months: number) {
     return Math.max(0, asset.value * factor + contribution * (growth === 1 ? months : (factor - 1) / (growth - 1)));
 }
 
-function path(values: number[], left: number, top: number, right: number, bottom: number, maximum: number) {
-    return values.map((value, index) => `${index ? "L" : "M"}${(left + index / 180 * (right - left)).toFixed(2)},${(bottom - value / maximum * (bottom - top)).toFixed(2)}`).join(" ");
+function historicalBalances(asset: Asset, prices: Awaited<ReturnType<Window["metrics"]["series"]>>) {
+    const values: (number | null)[] = Array(60).fill(null);
+    let value = asset.value;
+    let next = prices.at(-1)?.value;
+    const today = new Date();
+    for (let month = 59; month >= 0; month--) {
+        const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + month - 59, 0)).toISOString().slice(0, 10);
+        const price = prices.filter(point => point.date <= date && point.value !== null).at(-1)?.value;
+        if (asset.type !== "CASH" && (price == null || next == null)) break;
+        value = Math.max(0, value - (asset.monthly_contribution ?? 0));
+        if (asset.type !== "CASH") value *= price! / next!;
+        values[month] = value;
+        next = price;
+    }
+    return values;
+}
+
+async function readPrices(id: string): Promise<Awaited<ReturnType<Window["metrics"]["series"]>>> {
+    if (window.metrics)
+        return window.metrics.series(id);
+    const response = await fetch(new URL(`./api/metrics/series/${encodeURIComponent(id)}`, document.baseURI));
+    if (!response.ok)
+        throw new Error(`HTTP ${response.status}`);
+    return response.json();
+}
+
+function path(values: (number | null)[], left: number, top: number, right: number, bottom: number, maximum: number) {
+    return values.map((value, index) => {
+        if (value === null)
+            return "";
+        const command = index && values[index - 1] !== null ? "L" : "M";
+        return `${command}${(left + index / (values.length - 1) * (right - left)).toFixed(2)},${(bottom - value / maximum * (bottom - top)).toFixed(2)}`;
+    }).join(" ");
 }
 
 function svg(tag: string, attributes: Record<string, string | number>, text?: string) {

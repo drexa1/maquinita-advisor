@@ -18,7 +18,7 @@ let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let quitting = false;
 let config: WidgetConfig;
-let configText = "";
+let configText: string | undefined;
 let position: Point | undefined;
 let restoreBounds: Rectangle | null = null;
 let saveTimer: ReturnType<typeof setTimeout>;
@@ -187,7 +187,9 @@ function showWidget() {
 
 function createTray() {
     const directory = path.join(app.getAppPath(), "public", "assets", "favicon");
-    const filename = process.platform === "win32" ? "tray.ico" : process.platform === "darwin" ? "trayMac.png" : "tray.png";
+    let filename = "tray.png";
+    if (process.platform === "win32") filename = "tray.ico";
+    else if (process.platform === "darwin") filename = "trayMac.png";
     const icon = nativeImage.createFromPath(path.join(directory, filename));
     tray = new Tray(icon);
     tray.setToolTip("Maquinita Advisor");

@@ -124,7 +124,9 @@ export class MacroOutlook {
                 const state = path[step];
                 const raw = state.map((value, column) => mean[column] + value * scale[column]);
                 samples[step].push(raw);
-                const phase = raw[0] >= 0 ? raw[1] >= 0 ? 1 : 0 : raw[1] >= 0 ? 2 : 3;
+                let phase: number;
+                if (raw[0] >= 0) phase = raw[1] >= 0 ? 1 : 0;
+                else phase = raw[1] >= 0 ? 2 : 3;
                 if (!crossed && REGIMES[phase] !== origin.regime) {
                     crossings.push(step);
                     crossed = true;
@@ -190,6 +192,6 @@ export class MacroOutlook {
             hits += Number(point.regime === actual.regime);
             brier += point.probabilities.reduce((sum, probability, index) => sum + (probability - Number(REGIMES[index] === actual.regime)) ** 2, 0);
         }
-        return { n: dates.length, brier: dates.length ? brier / dates.length : null, accuracy: dates.length ? hits / dates.length : null, from: dates[0] ?? "", to: dates.at(-1) ?? "" };
+        return { n: dates.length, brier: dates.length ? brier / dates.length : null, accuracy: dates.length ? hits / dates.length : null, from: dates.at(0), to: dates.at(-1) };
     }
 }

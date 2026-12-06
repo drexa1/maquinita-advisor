@@ -36,12 +36,12 @@ export default function render(container: HTMLElement) {
 
 class AssetsWidget {
     private config!: AssetsConfig;
-    private selectedId = "";
-    private draggedId = "";
-    private sortColumn = "";
+    private selectedId?: string;
+    private draggedId?: string;
+    private sortColumn?: string;
     private sortDirection = 1;
     private total = 0;
-    private currency = window.localStorage.getItem("assets.currency") ?? "";
+    private currency = window.localStorage.getItem("assets.currency") ?? undefined;
     private disabled = new Set<string>(JSON.parse(window.localStorage.getItem("assets.disabled") ?? "[]"));
     private readonly api: AssetsAPI = window.assets ?? {
         load: () => assetAction("", undefined, "GET"),
@@ -90,7 +90,7 @@ class AssetsWidget {
     private paint() {
         this.total = this.config.assets.filter(asset => !this.disabled.has(asset.id))
             .reduce((sum, asset) => sum + asset.value * this.config.exchangeRate.rates[asset.currency], 0);
-        if (!this.config.currencies.includes(this.currency)) this.currency = this.config.currencies[0];
+        if (this.currency === undefined || !this.config.currencies.includes(this.currency)) this.currency = this.config.currencies[0];
         this.container.querySelector("[data-total-currencies]")!.replaceChildren(...this.config.currencies.map(currency => {
             const button = document.createElement("button");
             button.type = "button";
@@ -104,18 +104,20 @@ class AssetsWidget {
         this.rows.replaceChildren(...assets.map(this.row.bind(this, this.total)));
         this.fitNames();
         this.container.querySelectorAll<HTMLButtonElement>("[data-sort]").forEach(button => {
-            button.parentElement!.setAttribute("aria-sort", button.dataset.sort === this.sortColumn ? this.sortDirection === 1 ? "ascending" : "descending" : "none");
+            let order = "none";
+            if (button.dataset.sort === this.sortColumn) order = this.sortDirection === 1 ? "ascending" : "descending";
+            button.parentElement!.setAttribute("aria-sort", order);
         });
     }
 
     private paintTotal() {
         const rates = this.config.exchangeRate.rates;
-        this.container.querySelector("[data-total]")!.textContent = number.format(this.total / rates[this.currency]);
+        this.container.querySelector("[data-total]")!.textContent = number.format(this.total / rates[this.currency!]);
         this.container.querySelectorAll<HTMLButtonElement>("[data-total-currency]").forEach(button => {
             button.setAttribute("aria-pressed", String(button.dataset.totalCurrency === this.currency));
         });
         const comparisons = this.config.currencies.filter(currency => currency !== this.currency)
-            .map(currency => `${rateNumber.format(rates[this.currency] / rates[currency])} ${currency}`);
+            .map(currency => `${rateNumber.format(rates[this.currency!] / rates[currency])} ${currency}`);
         this.container.querySelector("[data-assets-exchange-rate]")!.textContent = comparisons.length
             ? `1 ${this.currency} = ${comparisons.join(" · ")}` : "";
         this.publish();
@@ -183,8 +185,8 @@ class AssetsWidget {
         symbol.querySelector("use")!.setAttribute("href", `#asset-icon-${symbol.dataset.icon}`);
         row.querySelector("[data-value]")!.textContent = number.format(asset.value);
         row.querySelector("[data-currency]")!.textContent = asset.currency;
-        row.querySelector("[data-weight]")!.textContent = disabled ? "—"
-            : weight(total ? asset.value * this.config.exchangeRate.rates[asset.currency] / total : 0);
+        const share = total ? asset.value * this.config.exchangeRate.rates[asset.currency] / total : 0;
+        row.querySelector("[data-weight]")!.textContent = disabled ? "—" : weight(share);
         const handle = row.querySelector<HTMLButtonElement>("[data-reorder]")!;
         handle.dataset.reorder = asset.id;
         handle.setAttribute("aria-label", `Reorder ${asset.name}`);
@@ -220,7 +222,7 @@ class AssetsWidget {
             } else if (this.sortDirection === 1) {
                 this.sortDirection = -1;
             } else {
-                this.sortColumn = "";
+                this.sortColumn = undefined;
             }
             this.menu.hidden = true;
             this.paint();
@@ -240,9 +242,9 @@ class AssetsWidget {
             this.menu.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
         } else if (button.hasAttribute("data-move")) {
             const ids = Array.from(this.rows.rows, row => row.dataset.assetId!);
-            const from = ids.indexOf(this.selectedId);
+            const from = ids.indexOf(this.selectedId!);
             ids.splice(from, 1);
-            ids.splice(from + Number(button.dataset.move), 0, this.selectedId);
+            ids.splice(from + Number(button.dataset.move), 0, this.selectedId!);
             this.menu.hidden = true;
             await this.saveOrder(ids);
         } else if (button.hasAttribute("data-assets-manage")) {
@@ -257,7 +259,7 @@ class AssetsWidget {
     private async saveOrder(ids: string[]) {
         try {
             this.config = await this.api.reorder(ids);
-            this.sortColumn = "";
+            this.sortColumn = undefined;
             this.paint();
         } catch (error) {
             console.error("Assets:", error);
@@ -297,13 +299,13 @@ class AssetsWidget {
         const target = ids.indexOf(row.dataset.assetId!);
         ids.splice(ids.indexOf(this.draggedId), 1);
         ids.splice(target, 0, this.draggedId);
-        this.draggedId = "";
+        this.draggedId = undefined;
         this.dragEnd();
         await this.saveOrder(ids);
     }
 
     private dragEnd(event?: DragEvent) {
-        if (event) this.draggedId = "";
+        if (event) this.draggedId = undefined;
         this.rows.querySelectorAll(".assets-drop-target").forEach(row => row.classList.remove("assets-drop-target"));
         if (!this.draggedId) this.rows.style.removeProperty("--drag-color");
     }

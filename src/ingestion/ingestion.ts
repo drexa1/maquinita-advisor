@@ -8,31 +8,25 @@ import { MacroRadar } from "../ui/data/macro-radar";
 import { MacroOutlook } from "../ui/data/macro-outlook";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Source, SourcesConfig } from "../types/sources";
+import type { SourcesConfig } from "../types/sources";
 import type { Region } from "../types/macro-regime";
 
 const ALFRED_BATCH_SIZE = 450;
 
 const { signal, ...settings } = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8"));
 const config: SourcesConfig = { ...settings, signals: signal } as unknown as SourcesConfig;
-const catalogue: Required<Source>[] = config.signals.map(series => ({
+const catalogue = config.signals.map(series => ({
     ...series,
     provider: series.provider ?? "derived",
     format: series.format ?? "csv",
     headers: series.headers ?? {},
     range: series.range ?? [],
-    url: series.url ?? "",
-    vintage_url: series.vintage_url ?? "",
-    vintage_pattern: series.vintage_pattern ?? "",
     vintage_from: series.vintage_from ?? series.from ?? config.history[series.region],
-    vintage_calculation: series.vintage_calculation ?? "",
     from: series.from ?? config.history[series.region],
-    available_from: series.available_from ?? "",
-    inputs: series.inputs ?? [],
-    calculation: series.calculation ?? ""
+    inputs: series.inputs ?? []
 }));
-const sources: Required<Source>[] = catalogue.filter(series => !series.calculation && series.provider !== "unavailable");
-const calculations: Required<Source>[] = catalogue.filter(series => series.calculation);
+const sources = catalogue.filter(series => !series.calculation && series.provider !== "unavailable");
+const calculations = catalogue.filter(series => series.calculation);
 
 export class IngestionService {
     database: Sql;
@@ -55,7 +49,7 @@ export class IngestionService {
                 const current = this.database.get("sources", { id: series.id });
                 this.database.save("sources", {
                     id: series.id, name: series.name, region: series.region, category: series.category,
-                    frequency: series.frequency, provider: series.provider, url: series.url,
+                    frequency: series.frequency, provider: series.provider, url: series.url ?? null,
                     history_start: current?.history_start ?? series.from
                 }, ["id"]);
             }
@@ -186,16 +180,16 @@ export class IngestionService {
                 step++;
                 if (this.abort.signal.aborted) break;
                 const state = this.database.get("sources", { id: source.id })!;
-                if (!options.force && !options.from && String(state.next_check ?? "") > new Date().toISOString())
+                if (!options.force && !options.from && state.next_check && String(state.next_check) > new Date().toISOString())
                     continue;
-                if (source.available_from > to)
+                if (source.available_from && source.available_from > to)
                     continue;
                 let from = options.from ?? String(state.history_start);
                 if (options.from) {
                     const growth = calculations.filter(series => selected.has(series.id) && series.inputs.includes(source.id));
-                    const months = growth.some(series => series.calculation === "yoy")
-                        ? 12
-                        : growth.some(series => series.calculation === "qoq") ? 3 : 0;
+                    let months = 0;
+                    if (growth.some(series => series.calculation === "yoy")) months = 12;
+                    else if (growth.some(series => series.calculation === "qoq")) months = 3;
                     const start = new Date(from);
                     start.setUTCMonth(start.getUTCMonth() - months);
                     from = start.toISOString().slice(0, 10);
@@ -239,7 +233,8 @@ export class IngestionService {
                 this.progress?.(`[${step}/${total}] ${series.id}: calculating`);
                 const waiting = series.inputs.some(id => {
                     const input = this.database.get("sources", { id })!;
-                    const future = catalogue.find(series => series.id === id)!.available_from > to;
+                    const availableFrom = catalogue.find(series => series.id === id)!.available_from;
+                    const future = availableFrom && availableFrom > to;
                     return !future && (!input.last_success || !updated.includes(id) && (failed[id] || input.last_error));
                 });
                 if (waiting) {
@@ -277,7 +272,7 @@ export class IngestionService {
         return selected;
     }
 
-    private calculate(series: Required<Source>, asOf?: string, inputs = series.inputs.map(id => this.observations(id, undefined, undefined, asOf).filter(point => point.value !== null))) {
+    private calculate(series: typeof catalogue[number], asOf?: string, inputs = series.inputs.map(id => this.observations(id, undefined, undefined, asOf).filter(point => point.value !== null))) {
         const points: { date: string; value: number | null; status: string }[] = [];
         if (series.calculation === "combine") {
             const combined = new Map<string, number>();
@@ -303,18 +298,20 @@ export class IngestionService {
             if (series.calculation === "qoq")
                 previous.setUTCMonth(previous.getUTCMonth() - 3);
             const other = comparison.get(previous.toISOString().slice(0, 10));
+            let value: number | null = null;
+            if (other !== undefined) {
+                if (series.calculation === "difference") value = Number(point.value) - other;
+                else value = (Number(point.value) / other - 1) * 100;
+            }
             points.push({
-                date,
-                value: other === undefined
-                    ? null : series.calculation === "difference"
-                    ? Number(point.value) - other : (Number(point.value) / other - 1) * 100,
+                date, value,
                 status: other === undefined ? "missing input" : "derived"
             });
         }
         return points;
     }
 
-    private replace(id: string, points: { date: string; value: number | null; status: string }[], from: string, to: string) {
+    private replace(id: string, points: { date: string; value: number | null; status: string | null }[], from: string, to: string) {
         const now = new Date().toISOString();
         const dates = new Set(points.map(point => point.date));
         const removed = this.observations(id, from, to).filter(point => !dates.has(String(point.date)));
@@ -349,8 +346,8 @@ export class IngestionService {
         });
     }
 
-    private async fetchVintages(source: Required<Source>) {
-        const url = new URL(source.vintage_url);
+    private async fetchVintages(source: typeof catalogue[number]) {
+        const url = new URL(source.vintage_url!);
         if (source.vintage_pattern) {
             const points = new Map(this.observations(source.id).map(point => [String(point.date), point]));
             const saved = new Set(this.database.getAll("vintages", { source_id: source.id, origin: source.provider })
@@ -419,14 +416,14 @@ export class IngestionService {
             const missing = this.observations(source.id).find(point => !archived.has(String(point.date)));
             const today = new Date().toISOString().slice(0, 10);
             const periods: string[][] = [];
-            if (source.available_from > start.toISOString().slice(0, 10)) start.setTime(new Date(source.available_from).getTime());
+            if (source.available_from && source.available_from > start.toISOString().slice(0, 10)) start.setTime(new Date(source.available_from).getTime());
             const historyStart = start.toISOString().slice(0, 10);
             if (!latest || missing) {
                 const first = latest && missing ? String(missing.date) : historyStart;
                 for (let year = Number(first.slice(0, 4)); year <= Number(today.slice(0, 4)); year++) {
                     const from = year === Number(first.slice(0, 4)) ? first : `${year}-01-01`;
                     const end = `${year}-12-31`;
-                    periods.push([from, end < today ? end : today, ""]);
+                    periods.push([from, end < today ? end : today]);
                 }
             }
             if (latest) {
@@ -470,7 +467,7 @@ export class IngestionService {
         this.database.transaction(() => {
             for (const row of rows) {
                 const deleted = actionColumn >= 0 && row[actionColumn] === "Delete";
-                const vintage = row[vintageColumn] || (deleted ? row[endColumn] : "");
+                const vintage = row[vintageColumn] || (deleted ? row[endColumn] : undefined);
                 const value = deleted || row[valueColumn] === "" || row[valueColumn] === "." ? null : Number(row[valueColumn]);
                 if (!vintage || (value !== null && !Number.isFinite(value)))
                     throw new Error(`${id}: invalid archived observation`);
@@ -480,12 +477,14 @@ export class IngestionService {
                     expires.setUTCDate(expires.getUTCDate() - 1);
                     end = expires.toISOString().slice(0, 10);
                 }
+                let status = statusColumn < 0 ? null : row[statusColumn];
+                if (deleted) status = "deleted";
                 this.database.save("vintages", {
                     source_id: id,
                     date: this.observationDate(row[dateColumn]),
                     vintage_date: vintage.slice(0, 10),
                     vintage_end: end,
-                    value, status: deleted ? "deleted" : statusColumn < 0 ? "" : row[statusColumn],
+                    value, status,
                     origin, fetched_at: now
                 }, ["source_id", "date", "vintage_date", "origin"], ["value", "status", "vintage_end"]);
             }
@@ -528,8 +527,8 @@ export class IngestionService {
         throw new Error(`Archive contains no ${suffix} file`);
     }
 
-    private async fetchSeries(source: Required<Source>, from: string, to: string) {
-        const url = new URL(source.url);
+    private async fetchSeries(source: typeof catalogue[number], from: string, to: string) {
+        const url = new URL(source.url!);
         const range = [from, to].map(date => this.period(date, source.range[2] ?? source.frequency));
         if (source.range.length) {
             url.searchParams.set(source.range[0], range[0]);
@@ -541,7 +540,9 @@ export class IngestionService {
         }
         const request = {
             headers: source.headers,
-            signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
+            signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)]),
+            method: source.format === "amundi" ? "POST" : "GET",
+            body: source.format === "amundi" ? JSON.stringify({ fields: ["navHistory"] }) : undefined
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
@@ -556,11 +557,19 @@ export class IngestionService {
         }
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
+        if (source.format === "amundi") {
+            const [fund] = await response.json() as { navHistory: { date: string, value: number }[] }[];
+            if (!fund.navHistory?.length)
+                throw new Error(`${source.id}: No daily NAVs returned`);
+            return fund.navHistory
+                .map(point => ({ date: point.date, value: point.value, status: "nav" }))
+                .filter(point => point.date >= from && point.date <= to);
+        }
         if (source.format === "yahoo") {
             const data = await response.json() as {
                 chart: {
                     error: { description: string } | null;
-                    result: { timestamp: number[]; indicators: { quote: { close: (number | null)[] }[] } }[] | null;
+                    result: { timestamp: number[], indicators: { quote: { close: (number | null)[] }[] } }[] | null;
                 };
             };
             const series = data.chart.result?.[0];
@@ -637,7 +646,7 @@ export class IngestionService {
             return dates.filter(([, index]) => Object.hasOwn(data.value, index)).map(([date, index]) => ({
                 date: this.observationDate(date),
                 value: data.value[index],
-                status: data.status?.[index] ?? ""
+                status: data.status?.[index] ?? null
             })).filter(point => point.date >= from && point.date <= to);
         }
         const rows = this.parseCsv(await response.text());
@@ -650,15 +659,17 @@ export class IngestionService {
         return rows.filter(row => row[dateColumn]).map(row => ({
             date: this.observationDate(row[dateColumn]),
             value: row[valueColumn] === "" || row[valueColumn] === "." ? null : Number(row[valueColumn]),
-            status: statusColumn < 0 ? "" : row[statusColumn]
+            status: statusColumn < 0 ? null : row[statusColumn]
         })).filter(point => point.date >= from && point.date <= to);
     }
 
     private period(date: string, frequency: string) {
-        return frequency === "daily" ? date
-            : frequency === "annual" ? date.slice(0, 4)
-            : frequency === "quarterly" ? `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`
-            : date.slice(0, 7);
+        switch (frequency) {
+            case "daily": return date;
+            case "annual": return date.slice(0, 4);
+            case "quarterly": return `${date.slice(0, 4)}-Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}`;
+            default: return date.slice(0, 7);
+        }
     }
 
     private observationDate(period: string) {
@@ -666,37 +677,39 @@ export class IngestionService {
             const month = (Number(period.at(-1)) - 1) * 3 + 1;
             return `${period.slice(0, 4)}-${String(month).padStart(2, "0")}-01`;
         }
-        return period.length === 4 ? `${period}-01-01` : period.length === 7 ? `${period}-01` : period;
+        if (period.length === 4) return `${period}-01-01`;
+        if (period.length === 7) return `${period}-01`;
+        return period;
     }
 
     private parseCsv(text: string) {
         const rows: string[][] = [];
         let row: string[] = [];
-        let cell = "";
+        let cell: string[] = [];
         let quoted = false;
         for (let index = 0; index < text.length; index++) {
             const character = text[index];
             if (character === '"' && quoted && text[index + 1] === '"') {
-                cell += '"';
+                cell.push('"');
                 index++;
             } else if (character === '"')
                 quoted = !quoted;
             else if (character === "," && !quoted) {
-                row.push(cell);
-                cell = "";
+                row.push(cell.join(""));
+                cell = [];
             } else if ((character === "\n" || character === "\r") && !quoted) {
                 if (character === "\r" && text[index + 1] === "\n")
                     index++;
-                row.push(cell);
+                row.push(cell.join(""));
                 if (row.some(value => value !== ""))
                     rows.push(row);
                 row = [];
-                cell = "";
+                cell = [];
             } else
-                cell += character;
+                cell.push(character);
         }
-        if (cell || row.length)
-            rows.push([...row, cell]);
+        if (cell.length || row.length)
+            rows.push([...row, cell.join("")]);
         return rows;
     }
 }

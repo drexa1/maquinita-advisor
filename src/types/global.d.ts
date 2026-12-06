@@ -73,9 +73,23 @@ declare global {
             macroOutlook(model?: string, lookAhead?: number, region?: Region): Promise<{
                 model?: string;
                 models: {
-                    id: string; name: string; description: string;
-                    validation: { n: number; brier: number | null; accuracy: number | null; from: string; to: string };
-                    test: { n: number; brier: number | null; accuracy: number | null; from: string; to: string };
+                    id: string;
+                    name: string;
+                    description: string;
+                    validation: {
+                        n: number;
+                        brier: number | null;
+                        accuracy: number | null;
+                        from?: string;
+                        to?: string
+                    };
+                    test: {
+                        n: number;
+                        brier: number | null;
+                        accuracy: number | null;
+                        from?: string;
+                        to?: string
+                    };
                 }[];
                 history: Awaited<ReturnType<Window["metrics"]["macroRadar"]>>;
                 forecasts: {

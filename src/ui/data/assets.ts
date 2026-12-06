@@ -35,7 +35,9 @@ export async function reorderAssets(file: string, ids: string[]): Promise<Assets
 }
 
 export function openAssets(file: string): Promise<void> {
-    const command = process.platform === "win32" ? "rundll32.exe" : process.platform === "darwin" ? "open" : "xdg-open";
+    let command = "xdg-open";
+    if (process.platform === "win32") command = "rundll32.exe";
+    else if (process.platform === "darwin") command = "open";
     const args = process.platform === "win32" ? ["url.dll,FileProtocolHandler", file] : [file];
     return new Promise((resolve, reject) => execFile(command, args, { windowsHide: true }, error => error ? reject(error) : resolve()));
 }
@@ -60,9 +62,9 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
                 return;
             }
             case "POST /order": {
-                let body = "";
-                for await (const chunk of request) body += chunk;
-                result = await reorderAssets(file, JSON.parse(body));
+                const body: string[] = [];
+                for await (const chunk of request) body.push(String(chunk));
+                result = await reorderAssets(file, JSON.parse(body.join("")));
                 break;
             }
             case "POST /open":
