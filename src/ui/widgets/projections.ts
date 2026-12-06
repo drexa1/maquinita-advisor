@@ -123,17 +123,17 @@ class ProjectionsWidget {
         const lower = Math.min(...values);
         const upper = Math.max(...values);
         const span = upper - lower;
-        const maximum = upper + span * .2;
         const step = 10 ** Math.floor(Math.log10(span / 6));
         const tick = Math.ceil(span / 6 / step) * step;
         const minimum = Math.floor((lower - span * .08) / tick) * tick;
+        const maximum = Math.ceil((upper + span * .2) / tick) * tick;
         measurement.font = "400 9px Segoe UI";
         const left = Math.ceil(Math.max(...[minimum, maximum].map(value => measurement.measureText(this.money(value, this.currency!)).width))) + 12;
         const right = width - labelWidth - 15;
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
-        for (let value = Math.ceil(minimum / tick) * tick; value <= maximum; value += tick) {
+        for (let value = minimum + tick; value <= maximum; value += tick) {
             const y = position(value, top, bottom, minimum, maximum);
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
                 svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, this.money(value, this.currency!)));
