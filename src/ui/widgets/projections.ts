@@ -112,7 +112,6 @@ class ProjectionsWidget {
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
-        this.chart.append(svg("title", {}, "Nonlinear value scale. Historical market prices applied to reconstructed holdings, and fifteen years of projected wealth"));
         for (const [index, value] of values.entries()) {
             const y = positions[index];
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
@@ -127,9 +126,8 @@ class ProjectionsWidget {
             svg("text", { x: width - 8, y: 10, "text-anchor": "end" }, "Forecasted"),
             svg("line", { x1: now, x2: now, y1: top - 7, y2: bottom, class: "projection-now" }));
         assets.forEach((asset, index) => {
-            const group = svg("g", { class: "projection-color", "data-type": asset.type });
-            group.append(svg("title", {}, asset.name),
-                svg("path", { d: path(series[index], left, right, levels, positions, threshold), class: "projection-line" }));
+            const group = svg("g", { class: "projection-color", "data-type": asset.type, "data-tooltip": asset.name });
+            group.append(svg("path", { d: path(series[index], left, right, levels, positions, threshold), class: "projection-line" }));
             this.chart.append(group);
         });
         this.chart.append(svg("path", { d: path(total, left, right, levels, positions, threshold), class: "projection-line projection-total" }),
@@ -137,11 +135,10 @@ class ProjectionsWidget {
         labels.sort((a, b) => b.value - a.value);
         labels.forEach(label => {
             const y = position(label.value, levels, positions, threshold);
-            const group = svg("g", { class: "projection-color" });
+            const group = svg("g", { class: "projection-color", "data-tooltip": label.name });
             if (label.type) group.setAttribute("data-type", label.type);
             else group.classList.add("projection-total");
-            group.append(svg("title", {}, label.name),
-                svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
+            group.append(svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
                 svg("rect", { x: right + 7, y: y - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
                 svg("text", { x: right + 13, y: y + 3, class: "projection-value assets-private" }, `≈ ${this.money(label.value)}`));
             this.chart.append(group);
