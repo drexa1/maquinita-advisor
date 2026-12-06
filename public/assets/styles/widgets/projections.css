@@ -9,34 +9,6 @@
 .projections-heading {
     padding: 5px 0 2px;
 }
-.projections-heading > span {
-    display: block;
-    margin-top: 5px;
-    color: var(--muted);
-    font-size: 11px;
-}
-.projections-summary {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding-top: 5px;
-}
-.projections-summary > div {
-    display: grid;
-    gap: 3px;
-}
-.projections-summary span, .projections-contribution {
-    font-size: 10px;
-    color: var(--muted);
-}
-.projections-summary strong {
-    font-size: clamp(13px, 1.5vw, 21px);
-    font-weight: 600;
-    white-space: nowrap;
-}
-.projections-contribution {
-    min-height: 14px;
-}
 .projections-chart {
     display: block;
     flex: 1;
@@ -55,10 +27,6 @@
     stroke: var(--muted);
     stroke-dasharray: 4 4;
 }
-.projections-chart .projection-actual {
-    font-size: 8px;
-    fill: light-dark(#263c4d, #e1e9ed);
-}
 .projection-line {
     fill: none;
     stroke: currentColor;
@@ -73,6 +41,21 @@
 path.projection-total {
     fill: none;
     stroke-width: 2.4;
+}
+.projection-connector {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+}
+.projection-badge {
+    fill: color-mix(in srgb, currentColor 16%, light-dark(white, #10202b));
+    stroke: currentColor;
+    stroke-width: .8;
+}
+.projections-chart .projection-value {
+    fill: currentColor;
+    font-size: 10px;
+    font-weight: 600;
 }
 .projections-legend {
     display: flex;
@@ -93,8 +76,7 @@ path.projection-total {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.projection-legend-item > i, .projection-total-key::before {
-    content: "";
+.projection-legend-item > i {
     display: inline-block;
     width: 13px;
     flex-shrink: 0;
@@ -102,21 +84,4 @@ path.projection-total {
 }
 .projections-legend .projection-color {
     border-color: currentColor;
-}
-.projections-note {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 4px;
-    border-top: 1px solid light-dark(#14283b14, #ffffff12);
-    color: var(--muted);
-    font-size: 9px;
-}
-.projection-total-key::before {
-    margin-right: 5px;
-    vertical-align: middle;
-    color: light-dark(#263c4d, #e1e9ed);
-}
-.projections-note [data-tooltip] {
-    cursor: help;
 }
