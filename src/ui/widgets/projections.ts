@@ -90,20 +90,31 @@ class ProjectionsWidget {
         measurement.font = "600 10px Segoe UI";
         const labelWidth = Math.ceil(Math.max(...labels.map(label => measurement.measureText(`≈ ${this.money(label.value)}`).width))) + 12;
         const left = 48;
-        const right = width - labelWidth - 20;
+        const right = width - labelWidth - 15;
         const top = 20;
         const bottom = height - 23;
         const ceiling = Math.max(1, ...total.map(value => value ?? 0)) * 1.04;
         const step = 10 ** Math.floor(Math.log10(ceiling / 4));
         const maximum = Math.ceil(ceiling / step) * step;
         const threshold = Math.min(maximum, ...labels.filter(label => label.value > 0).map(label => label.value)) / 2;
+        const values = [...new Set([0, ...labels.map(label => label.value), maximum])].sort((a, b) => a - b);
+        const levels = values.map(value => Math.log1p(value / threshold));
+        const gaps = values.slice(1, -1).map((value, index) => {
+            const gap = Math.sqrt(Math.log1p((value - values[index]) / threshold));
+            return Math.max(1, Math.min(2, gap)) * (value === total[240] ? 2 : 1);
+        });
+        const span = gaps.reduce((sum, gap) => sum + gap, 0);
+        let distance = 0;
+        const positions = [bottom - 10, ...gaps.map(gap => {
+            distance += gap;
+            return bottom - 10 - distance / span * (bottom - top - 26);
+        }), top];
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
-        this.chart.append(svg("title", {}, "Symlog value scale. Historical market prices applied to reconstructed holdings, and fifteen years of projected wealth"));
-        for (let index = 0; index <= 4; index++) {
-            const y = bottom - (bottom - top) * index / 4;
-            const value = threshold * Math.expm1(Math.log1p(maximum / threshold) * index / 4);
+        this.chart.append(svg("title", {}, "Nonlinear value scale. Historical market prices applied to reconstructed holdings, and fifteen years of projected wealth"));
+        for (const [index, value] of values.entries()) {
+            const y = positions[index];
             this.chart.append(svg("line", { x1: left, x2: right, y1: y, y2: y, class: "projection-grid" }),
                 svg("text", { x: left - 7, y: y + 3, "text-anchor": "end", class: "assets-private" }, compact.format(value)));
         }
@@ -118,29 +129,21 @@ class ProjectionsWidget {
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type });
             group.append(svg("title", {}, asset.name),
-                svg("path", { d: path(series[index], left, top, right, bottom, maximum, threshold), class: "projection-line" }));
+                svg("path", { d: path(series[index], left, right, levels, positions, threshold), class: "projection-line" }));
             this.chart.append(group);
         });
-        this.chart.append(svg("path", { d: path(total, left, top, right, bottom, maximum, threshold), class: "projection-line projection-total" }),
-            svg("circle", { cx: now, cy: position(total[60]!, top, bottom, maximum, threshold), r: 3, class: "projection-total" }));
+        this.chart.append(svg("path", { d: path(total, left, right, levels, positions, threshold), class: "projection-line projection-total" }),
+            svg("circle", { cx: now, cy: position(total[60]!, levels, positions, threshold), r: 3, class: "projection-total" }));
         labels.sort((a, b) => b.value - a.value);
-        const positions = labels.map(label => position(label.value, top, bottom, maximum, threshold));
-        positions[0] = Math.max(positions[0], top + 9);
-        for (let index = 1; index < positions.length; index++)
-            positions[index] = Math.max(positions[index], positions[index - 1] + 22);
-        positions[positions.length - 1] = Math.min(positions.at(-1)!, bottom - 9);
-        for (let index = positions.length - 2; index >= 0; index--)
-            positions[index] = Math.min(positions[index], positions[index + 1] - 22);
-        labels.forEach((label, index) => {
-            const y = position(label.value, top, bottom, maximum, threshold);
+        labels.forEach(label => {
+            const y = position(label.value, levels, positions, threshold);
             const group = svg("g", { class: "projection-color" });
             if (label.type) group.setAttribute("data-type", label.type);
             else group.classList.add("projection-total");
             group.append(svg("title", {}, label.name),
-                svg("path", { d: `M${right} ${y}L${right + 7} ${positions[index]}H${right + 12}`, class: "projection-connector" }),
                 svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
-                svg("rect", { x: right + 12, y: positions[index] - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
-                svg("text", { x: right + 18, y: positions[index] + 3, class: "projection-value assets-private" }, `≈ ${this.money(label.value)}`));
+                svg("rect", { x: right + 7, y: y - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
+                svg("text", { x: right + 13, y: y + 3, class: "projection-value assets-private" }, `≈ ${this.money(label.value)}`));
             this.chart.append(group);
         });
         const legend = this.container.querySelector("[data-projections-legend]")!;
@@ -213,16 +216,33 @@ async function readPrices(id: string): Promise<Awaited<ReturnType<Window["metric
     return response.json();
 }
 
-function position(value: number, top: number, bottom: number, maximum: number, threshold: number) {
-    return bottom - Math.log1p(value / threshold) / Math.log1p(maximum / threshold) * (bottom - top);
+function interpolate(value: number, domain: number[], range: number[]) {
+    const index = Math.max(1, domain.findIndex(level => level >= value));
+    const width = domain[index] - domain[index - 1];
+    const fraction = (value - domain[index - 1]) / width;
+    const slope = (range[index] - range[index - 1]) / width;
+    let before = slope;
+    let after = slope;
+    if (index > 1) before = (range[index - 1] - range[index - 2]) / (domain[index - 1] - domain[index - 2]);
+    if (index < domain.length - 1) after = (range[index + 1] - range[index]) / (domain[index + 1] - domain[index]);
+    const first = 2 * before * slope / (before + slope);
+    const last = 2 * slope * after / (slope + after);
+    return (2 * fraction ** 3 - 3 * fraction ** 2 + 1) * range[index - 1]
+        + (fraction ** 3 - 2 * fraction ** 2 + fraction) * width * first
+        + (-2 * fraction ** 3 + 3 * fraction ** 2) * range[index]
+        + (fraction ** 3 - fraction ** 2) * width * last;
 }
 
-function path(values: (number | null)[], left: number, top: number, right: number, bottom: number, maximum: number, threshold: number) {
+function position(value: number, levels: number[], positions: number[], threshold: number) {
+    return interpolate(Math.log1p(value / threshold), levels, positions);
+}
+
+function path(values: (number | null)[], left: number, right: number, levels: number[], positions: number[], threshold: number) {
     return values.map((value, index) => {
         if (value === null)
             return "";
         const command = index && values[index - 1] !== null ? "L" : "M";
-        return `${command}${(left + index / (values.length - 1) * (right - left)).toFixed(2)},${position(value, top, bottom, maximum, threshold).toFixed(2)}`;
+        return `${command}${(left + index / (values.length - 1) * (right - left)).toFixed(2)},${position(value, levels, positions, threshold).toFixed(2)}`;
     }).join(" ");
 }
 

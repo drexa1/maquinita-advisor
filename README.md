@@ -1,12 +1,24 @@
+![Made with TypeScript](https://img.shields.io/badge/made%20with-TypeScript-3178C6.svg)
+[![CI](https://github.com/drexa1/maquinita-advisor/actions/workflows/release.yaml/badge.svg)](https://github.com/drexa1/maquinita-advisor/actions)
+
+<!--suppress ALL -->
+<p align="left">
+  <span>🤗 If you find it useful, you can</span><br>
+  <a href="https://buymeacoffee.com/drexa1" target="_blank">
+    <img src="https://buymeacoffee.com/assets/img/custom_images/yellow_img.png" alt="Buy Me a Coffee" style="height:40px;">
+  </a><br>
+</p>
+
 ## Maquinita Advisor: an explainer on market weather
 
 ### Data sources
-
 The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
 Sources and scheduling are configured in `public/config/sources.toml`.
 
 `npm run ingestion:run` to refresh data and backfill available historical releases without starting the app.  
 `npm run db:dev:status` to check coverage.
+
+## Widgets
 
 ### Assets configuration
 Define your assets in `public/config/assets.toml` using the fields and values shown below. Each `[[asset]]` block defines one holding.
@@ -60,10 +72,13 @@ Blocks appear in file order unless a column sort is selected.
 
 Set supported display currencies with a top-level list: `currencies = ["EUR", "PLN"]`.
 
-## Widgets
+### Projections
+
+
+### Scenarios
+
 
 ### Macro radar
-
 Plots US growth against inflation through time.  
 Growth is compared with CBO potential growth, PCE inflation is compared with a 2% benchmark.  
 These are above/below-benchmark readings, rather than rising/falling momentum.
@@ -76,7 +91,6 @@ These are above/below-benchmark readings, rather than rising/falling momentum.
 The recent trail fades with age. The dotted path projects the probable trajectory.
 
 ### Macro regime outlook
-
 The model selector automatically picks the most accurate model across shared completed backtests for the selected look-ahead:
 - **Random forest:** nonlinear forecasting from growth, inflation and their recent changes. Bootstrap trees and historical leaf outcomes provide paths.
 - **Markov chain:** smoothed 4 phase transition probabilities with historical observations sampled within each phase. The transition matrix is available under the explanation.

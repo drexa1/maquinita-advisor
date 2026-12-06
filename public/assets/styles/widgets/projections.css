@@ -42,11 +42,6 @@ path.projection-total {
     fill: none;
     stroke-width: 2.4;
 }
-.projection-connector {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1;
-}
 .projection-badge {
     fill: color-mix(in srgb, currentColor 25%, light-dark(white, #10202b));
     stroke: currentColor;
