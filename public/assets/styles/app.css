@@ -134,9 +134,12 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     display: flex;
     gap: 1px;
 }
+body:not([data-platform="darwin"]) #lock {
+    margin-right: 15px;
+}
 body[data-platform="darwin"] .toolbar {
     justify-content: flex-start;
-    padding-left: 78px;
+    padding-left: 82px;
 }
 body[data-platform="darwin"] #minimize,
 body[data-platform="darwin"] #maximize,
