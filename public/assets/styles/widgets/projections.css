@@ -116,7 +116,6 @@ path.projection-total {
     flex-direction: column;
     gap: 6px;
     max-height: 80px;
-    margin-bottom: 14px;
     overflow: auto;
     font-size: 9px;
 }
