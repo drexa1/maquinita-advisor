@@ -20,6 +20,7 @@ export default function render(container: HTMLElement) {
     new ProjectionsWidget(container);
 }
 
+// noinspection JSUnusedLocalSymbols
 class ProjectionsWidget {
     config!: AssetsConfig;
     currency?: string;
@@ -109,11 +110,8 @@ class ProjectionsWidget {
     private skeleton() {
         const { width, height, top, bottom } = this.frame();
         const currency = this.currency ?? "EUR";
-        const measurement = document.createElement("canvas").getContext("2d")!;
-        measurement.font = "400 9px Segoe UI";
-        const left = Math.ceil(measurement.measureText(this.money(1000000, currency)).width) + 12;
-        measurement.font = "600 10px Segoe UI";
-        const right = width - Math.ceil(measurement.measureText(`≈ ${this.money(1000000, currency)}`).width) - 27;
+        const left = Math.ceil(this.measure(this.money(1000000, currency))) + 12;
+        const right = width - Math.ceil(this.measure(`≈ ${this.money(1000000, currency)}`, "projection-value")) - 27;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
         this.chart.replaceChildren();
         for (let step = 1; step <= 5; step++) {
@@ -122,6 +120,14 @@ class ProjectionsWidget {
         }
         this.axis(left, right, height);
         this.chart.append(svg("line", { x1: left + (right - left) / 4, x2: left + (right - left) / 4, y1: 0, y2: bottom, class: "projection-now" }));
+    }
+
+    private measure(text: string, className?: string) {
+        const element = svg("text", className ? { class: className } : {}, text) as SVGTextElement;
+        this.chart.append(element);
+        const width = element.getComputedTextLength();
+        element.remove();
+        return width;
     }
 
     private frame() {
@@ -148,7 +154,7 @@ class ProjectionsWidget {
             return;
         }
         const elapsed = performance.now() - (this.revealStart ?? 0);
-        if (elapsed < 2500) {
+        if (elapsed < 3500) {
             this.chart.dataset.reveal = "true";
             this.chart.style.setProperty("--reveal-elapsed", `${-elapsed}ms`);
         } else {
@@ -171,12 +177,11 @@ class ProjectionsWidget {
             ? null
             : history.reduce((sum, values, index) => sum + values[month]! * rates[index], 0));
         const total = [...past, current, ...Array<null>(180).fill(null)];
+        const lead = past.some(value => value !== null) ? 600 : 0;
         const { width, height, top, bottom } = this.frame();
         const labels = assets.map((asset, index) => ({ name: asset.name, type: asset.type,
             value: forecasts[index][180], currency: asset.currency, level: series[index][240]! }));
-        const measurement = document.createElement("canvas").getContext("2d")!;
-        measurement.font = "600 10px Segoe UI";
-        const labelWidth = Math.ceil(Math.max(...labels.map(label => measurement.measureText(`≈ ${this.money(label.value, label.currency)}`).width))) + 12;
+        const labelWidth = Math.ceil(Math.max(...labels.map(label => this.measure(`≈ ${this.money(label.value, label.currency)}`, "projection-value")))) + 12;
         const values = [...total, ...series.flat(), ...ranges.flat(2)].filter((value): value is number => value !== null);
         const lower = Math.min(...values);
         const upper = Math.max(...values);
@@ -185,8 +190,7 @@ class ProjectionsWidget {
         const tick = Math.ceil(span / 6 / step) * step;
         const minimum = Math.floor((lower - span * .08) / tick) * tick;
         const maximum = Math.ceil(upper / tick) * tick;
-        measurement.font = "400 9px Segoe UI";
-        const left = Math.ceil(Math.max(...[minimum, maximum].map(value => measurement.measureText(this.money(value, this.currency!)).width))) + 12;
+        const left = Math.ceil(Math.max(...[minimum, maximum].map(value => this.measure(this.money(value, this.currency!))))) + 12;
         const right = width - labelWidth - 15;
         const now = left + (right - left) / 4;
         this.chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -205,17 +209,17 @@ class ProjectionsWidget {
             const area = `${upper} ${lower} Z`;
             if (bands.has(area)) return;
             bands.add(area);
-            this.chart.append(svg("path", { d: area, class: "projection-band projection-color projection-fade", "data-type": asset.type, style: "--reveal-delay: 700ms" }));
+            this.chart.append(svg("path", { d: area, class: "projection-band projection-color projection-fade", "data-type": asset.type, style: `--reveal-delay: ${lead + 500}ms` }));
         });
         assets.forEach((asset, index) => {
             const group = svg("g", { class: "projection-color", "data-type": asset.type, "data-tooltip": asset.name });
             group.append(svg("path", { d: path(series[index], left, right, top, bottom, minimum, maximum, true), class: "projection-line",
-                pathLength: 1, style: `--reveal-delay: ${250 + index * 90}ms` }));
+                pathLength: 1, style: `--reveal-delay: ${lead + index * 60}ms` }));
             this.chart.append(group);
         });
         const totalTooltip = this.container.dataset.valuesHidden === "true" ? "Total wealth" : `Total wealth: ${this.money(current, this.currency!)}`;
-        this.chart.append(svg("path", { d: path(total, left, right, top, bottom, minimum, maximum), class: "projection-line projection-total", "data-tooltip": totalTooltip, pathLength: 1 }),
-            svg("circle", { cx: now, cy: position(current, top, bottom, minimum, maximum), r: 3, class: "projection-total projection-fade", "data-tooltip": totalTooltip }));
+        this.chart.append(svg("path", { d: path(total, left, right, top, bottom, minimum, maximum), class: "projection-line projection-total", "data-tooltip": totalTooltip, pathLength: 1, style: `--reveal-duration: ${lead}ms` }),
+            svg("circle", { cx: now, cy: position(current, top, bottom, minimum, maximum), r: 3, class: "projection-total projection-fade", "data-tooltip": totalTooltip, style: `--reveal-delay: ${Math.max(0, lead - 150)}ms` }));
         labels.sort((a, b) => b.level - a.level);
         const labelYs: number[] = [];
         for (const label of labels) {
@@ -227,7 +231,7 @@ class ProjectionsWidget {
         labels.forEach((item, index) => {
             const y = position(item.level, top, bottom, minimum, maximum);
             const labelY = labelYs[index];
-            const group = svg("g", { class: "projection-color projection-fade", "data-type": item.type, "data-tooltip": item.name, style: "--reveal-delay: 900ms" });
+            const group = svg("g", { class: "projection-color projection-fade", "data-type": item.type, "data-tooltip": item.name, style: `--reveal-delay: ${lead + 1100}ms` });
             group.append(svg("circle", { cx: right, cy: y, r: 3, fill: "currentColor" }),
                 svg("rect", { x: right + 7, y: labelY - 9, width: labelWidth, height: 18, rx: 3, class: "projection-badge" }),
                 svg("text", { x: right + 13, y: labelY + 3, class: "projection-value assets-private", "data-tooltip": item.name },
