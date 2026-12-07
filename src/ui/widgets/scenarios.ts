@@ -1,4 +1,5 @@
 import { parse } from "smol-toml";
+import type { WidgetAPI } from "../../types/global.js";
 import type { Asset, AssetsConfig, AssetsList } from "../../types/assets.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
 
@@ -13,6 +14,7 @@ class ScenariosWidget {
     hypotheses: ScenarioHypothesis[] = [];
     loaded = false;
     revealStart?: number;
+    widget: WidgetAPI | undefined = window.widget;
 
     constructor(private readonly container: HTMLElement) {
         window.addEventListener("assets-updated", event => {
@@ -23,20 +25,20 @@ class ScenariosWidget {
             this.paint();
         });
         window.addEventListener("scenarios-requested", this.publish.bind(this));
-        let scrollTimer: number | undefined;
+        let scrollTimer: ReturnType<typeof setTimeout> | undefined;
         container.addEventListener("scroll", event => {
             const list = event.target as HTMLElement;
             if (!list.matches("[data-scenarios-list]")) return;
-            list.dataset.scrolling = "true";
-            window.clearTimeout(scrollTimer);
-            scrollTimer = window.setTimeout(() => delete list.dataset.scrolling, 800);
+            list.setAttribute("data-scrolling", "true");
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(() => list.removeAttribute("data-scrolling"), 800);
         }, true);
         container.addEventListener("input", this.input.bind(this));
         container.addEventListener("click", this.step.bind(this));
         container.addEventListener("keydown", this.step.bind(this));
         container.addEventListener("click", this.toggle.bind(this));
-        if (window.widget)
-            window.widget.onScenariosChange(this.load.bind(this));
+        if (this.widget)
+            this.widget.onScenariosChange(this.load.bind(this));
         else {
             const events = new EventSource(new URL("./api/scenarios/events", document.baseURI));
             events.onmessage = this.load.bind(this);
@@ -59,7 +61,7 @@ class ScenariosWidget {
 
     private async load() {
         try {
-            const text = window.widget ? await window.widget.scenarios()
+            const text = this.widget ? await this.widget.scenarios()
                 : await (await fetch(new URL("./api/scenarios/", document.baseURI))).text();
             const { scenario = [] } = parse(text) as { scenario?: ScenarioHypothesis[] };
             this.hypotheses = scenario;
