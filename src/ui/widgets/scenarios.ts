@@ -2,7 +2,7 @@ import { parse } from "smol-toml";
 import type { WidgetAPI } from "../../types/global.js";
 import type { Asset, AssetsConfig, AssetsList } from "../../types/assets.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
-import { renderIcons } from "../icons.js";
+import { renderIcons } from "../layout.js";
 
 // noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
