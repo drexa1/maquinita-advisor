@@ -1,5 +1,5 @@
 import { parse } from "smol-toml";
-import type { Asset, AssetsConfig } from "../../types/assets.js";
+import type { Asset, AssetsConfig, AssetsList } from "../../types/assets.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
 
 // noinspection JSUnusedGlobalSymbols
@@ -8,13 +8,16 @@ export default function render(container: HTMLElement) {
 }
 
 class ScenariosWidget {
-    assets?: AssetsConfig;
-    disabled: string[] = [];
+    assets?: AssetsList;
+    disabled: string[] = JSON.parse(window.localStorage.getItem("assets.disabled") ?? "[]");
     hypotheses: ScenarioHypothesis[] = [];
+    loaded = false;
+    revealStart?: number;
 
     constructor(private readonly container: HTMLElement) {
         window.addEventListener("assets-updated", event => {
             const { config, disabled } = (event as CustomEvent<{ config: AssetsConfig; disabled: string[] }>).detail;
+            if (this.assets && JSON.stringify([this.assets.assets, this.disabled]) === JSON.stringify([config.assets, disabled])) return;
             this.assets = config;
             this.disabled = disabled;
             this.paint();
@@ -31,7 +34,19 @@ class ScenariosWidget {
             events.onmessage = this.load.bind(this);
         }
         window.dispatchEvent(new Event("assets-requested"));
+        void this.loadAssets();
         void this.load();
+    }
+
+    private async loadAssets() {
+        try {
+            const list = window.assets ? await window.assets.list()
+                : await (await fetch(new URL("./api/assets/list", document.baseURI))).json() as AssetsList;
+            this.assets ??= list;
+            this.paint();
+        } catch (error) {
+            console.error("Scenarios assets:", error);
+        }
     }
 
     private async load() {
@@ -40,6 +55,7 @@ class ScenariosWidget {
                 : await (await fetch(new URL("./api/scenarios/", document.baseURI))).text();
             const { scenario = [] } = parse(text) as { scenario?: ScenarioHypothesis[] };
             this.hypotheses = scenario;
+            this.loaded = true;
             this.paint();
         } catch (error) {
             console.error("Scenarios:", error);
@@ -47,14 +63,23 @@ class ScenariosWidget {
     }
 
     private paint() {
-        if (!this.assets) return;
+        if (!this.assets || !this.loaded) return;
+        this.revealStart ??= performance.now();
+        const elapsed = performance.now() - this.revealStart;
         const rows: HTMLElement[] = [];
         this.hypotheses.forEach((hypothesis, index) => {
             const asset = this.assets!.assets.find(asset => asset.id === hypothesis.asset);
             if (hypothesis.asset && !asset) return;
-            rows.push(this.row(asset, index));
+            const row = this.row(asset, index);
+            const delay = rows.length * 60 - elapsed;
+            if (delay > -600) {
+                row.dataset.reveal = "true";
+                row.style.setProperty("--reveal-delay", `${delay}ms`);
+            }
+            rows.push(row);
         });
         this.container.querySelector("[data-scenarios-list]")!.replaceChildren(...rows);
+        this.container.querySelector(".scenarios-widget")!.setAttribute("aria-busy", "false");
         this.publish();
     }
 
