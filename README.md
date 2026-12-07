@@ -84,6 +84,12 @@ asset = "renta4-world"
 enabled = true
 ```
 
+Named scenarios in the same file apply alongside monthly contributions.  
+`shocks` defines cumulative price changes by asset type over `shock_months`.`-1` means a permanent total loss.  
+`return_shifts` and `asset_return_shifts` add to annual yields by type and asset ID, while `inflation_shift` adjusts annual inflation.  
+These adjustments last `duration_months`, then base assumptions resume.  
+Values use fractions: `0.02` adds 2 percentage points, `-0.25` means a 25% price loss. Savings interest has a zero floor.
+
 ### Macro radar
 Plots US growth against inflation through time.  
 Growth is compared with CBO potential growth, PCE inflation is compared with a 2% benchmark.  

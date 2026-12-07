@@ -78,7 +78,7 @@
 }
 .scenario-contribution input {
     min-width: 0;
-    width: 108px;
+    width: 80px;
     padding: 5px 50px 5px 6px;
     appearance: textfield;
     border: 1px solid light-dark(#14283b25, #ffffff25);

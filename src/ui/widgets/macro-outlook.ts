@@ -126,7 +126,7 @@ class MacroOutlookWidget {
         const point = forecast.points[this.lookAhead - 1];
         const phase = names.indexOf(point.regime);
         this.container.querySelector<HTMLElement>(".outlook-widget")!.style.setProperty("--outlook-color", colors[phase]);
-        this.container.querySelector("[data-outlook-phase]")!.textContent = `${point.regime} Â· ${percent.format(point.probabilities[phase])}`;
+        this.container.querySelector("[data-outlook-phase]")!.textContent = `${point.regime} · ${percent.format(point.probabilities[phase])}`;
         this.container.querySelector<HTMLElement>("[data-outlook-latest]")!.dataset.tooltip = data.models.find(model => model.id === forecast.model)!.description;
         this.container.querySelector<HTMLTemplateElement>("[data-tooltip-content]")!.innerHTML = this.explanation(forecast);
         const lookAhead = this.container.querySelector<HTMLInputElement>("[data-outlook-look-ahead]")!;
@@ -142,7 +142,7 @@ class MacroOutlookWidget {
         });
         const transition = this.container.querySelector<HTMLElement>("[data-outlook-transition]")!;
         transition.textContent = forecast.transition
-            ? `Possible change: ${monthFormat.format(new Date(forecast.transition.from))}â€“${monthFormat.format(new Date(forecast.transition.to))} Â· ${percent.format(forecast.transition.probability)} within 6m`
+            ? `Possible change: ${monthFormat.format(new Date(forecast.transition.from))}€“${monthFormat.format(new Date(forecast.transition.to))} · ${percent.format(forecast.transition.probability)} within 6m`
             : "No phase changes in the simulated 6-month paths";
         this.drawHistory();
     }
