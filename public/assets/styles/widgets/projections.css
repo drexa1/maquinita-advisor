@@ -7,7 +7,7 @@
     font-variant-numeric: tabular-nums;
 }
 .projections-heading {
-    padding: 5px 0 24px;
+    padding: 5px 0 11px;
 }
 .projections-periods, .projections-totals {
     display: flex;
@@ -29,6 +29,7 @@
     display: block;
     flex: 1;
     min-height: 100px;
+    margin-top: 10px;
     margin-bottom: 16px;
     width: 100%;
     overflow: visible;
@@ -115,6 +116,7 @@ path.projection-total {
     flex-direction: column;
     gap: 6px;
     max-height: 80px;
+    margin-bottom: 14px;
     overflow: auto;
     font-size: 9px;
 }

@@ -34,6 +34,10 @@
     padding: 12px 0;
     border-top: 1px solid light-dark(#14283b14, #ffffff18);
 }
+.scenario-row:first-child {
+    padding-top: 4px;
+    border-top: 0;
+}
 .scenario-row[data-disabled="true"] {
     opacity: .4;
 }
