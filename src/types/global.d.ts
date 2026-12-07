@@ -39,6 +39,7 @@ export interface WidgetAPI {
 declare global {
     // noinspection JSUnusedGlobalSymbols
     interface Window {
+        platform?: string;
         widget?: WidgetAPI;
         trayMenu: TrayMenuAPI;
         metrics: {

@@ -5,6 +5,7 @@ void renderLayout(document.querySelector<HTMLElement>("#workspace")!).catch(cons
 
 const widget = window.widget;
 document.body.dataset.desktop = String(Boolean(widget));
+document.body.dataset.platform = window.platform ?? "web";
 
 const lock = document.querySelector<HTMLButtonElement>("#lock")!;
 const maximize = document.querySelector<HTMLButtonElement>("#maximize")!;

@@ -253,6 +253,8 @@ function createWindow() {
         ...bounds,
         title: "Maquinita Advisor",
         frame: false,
+        titleBarStyle: process.platform === "darwin" ? "hidden" : undefined,
+        trafficLightPosition: { x: 14, y: 16 },
         transparent: !nativeSnap,
         backgroundColor: "#00000000",
         hasShadow: nativeSnap,

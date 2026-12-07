@@ -24,6 +24,7 @@ const widget: WidgetAPI = {
     },
 };
 
+contextBridge.exposeInMainWorld("platform", process.platform);
 contextBridge.exposeInMainWorld("widget", widget);
 
 const assets: AssetsAPI = {

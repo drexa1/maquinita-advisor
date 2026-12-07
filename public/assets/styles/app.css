@@ -134,6 +134,15 @@ body[data-maximized="true"]:not([data-native-snap="true"]) .drag-handle {
     display: flex;
     gap: 1px;
 }
+body[data-platform="darwin"] .toolbar {
+    justify-content: flex-start;
+    padding-left: 78px;
+}
+body[data-platform="darwin"] #minimize,
+body[data-platform="darwin"] #maximize,
+body[data-platform="darwin"] #close {
+    display: none;
+}
 button {
     /*noinspection CssUnknownProperty*/
     -webkit-app-region: no-drag;
