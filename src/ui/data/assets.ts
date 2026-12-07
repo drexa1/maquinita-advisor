@@ -4,19 +4,22 @@ import { execFile } from "node:child_process";
 import { parse, stringify } from "smol-toml";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { AssetsConfig } from "../../types/assets";
+import type { AssetsConfig, AssetsList } from "../../types/assets";
 
 let exchangeRate: AssetsConfig["exchangeRate"] | undefined;
 let exchangeRateFetchedOn: Date | undefined;
 
-export async function loadAssets(file: string): Promise<AssetsConfig> {
+export function listAssets(file: string): AssetsList {
     const { asset = [], currencies = ["EUR", "PLN"] } = parse(fs.readFileSync(file, "utf8")) as unknown as {
         asset?: AssetsConfig["assets"];
         currencies?: string[];
     };
+    return { assets: asset, currencies };
+}
+
+export async function loadAssets(file: string): Promise<AssetsConfig> {
     return {
-        assets: asset,
-        currencies,
+        ...listAssets(file),
         exchangeRate: await getExchangeRate()
     };
 }
@@ -49,6 +52,9 @@ export async function serveAssets(file: string, request: IncomingMessage, respon
         switch (`${request.method} ${request.url}`) {
             case "GET /":
                 result = await loadAssets(file);
+                break;
+            case "GET /list":
+                result = listAssets(file);
                 break;
             case "GET /events": {
                 response.writeHead(200, {

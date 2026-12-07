@@ -44,6 +44,7 @@ class AssetsWidget {
     private currency = window.localStorage.getItem("assets.currency") ?? undefined;
     private disabled = new Set<string>(JSON.parse(window.localStorage.getItem("assets.disabled") ?? "[]"));
     private readonly api: AssetsAPI = window.assets ?? {
+        list: () => assetAction("list", undefined, "GET"),
         load: () => assetAction("", undefined, "GET"),
         reorder: ids => assetAction("order", ids),
         manage: () => assetAction("open"),

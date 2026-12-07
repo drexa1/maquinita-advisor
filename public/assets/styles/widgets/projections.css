@@ -32,6 +32,8 @@
     margin-bottom: 16px;
     width: 100%;
     overflow: visible;
+    --reveal-delay: 0ms;
+    --reveal-elapsed: 0ms;
 }
 .projections-chart text {
     fill: var(--muted);
@@ -74,6 +76,35 @@ path.projection-total {
     fill: light-dark(#263c4d, #f1f7fa);
     font-size: 10px;
     font-weight: 600;
+}
+.projections-widget[aria-busy="true"] .projections-total {
+    animation: projection-wait 1.2s ease-in-out infinite alternate;
+}
+.projections-widget[aria-busy="false"] .projections-total {
+    animation: projection-fade .5s ease-out;
+}
+.projections-chart[data-reveal="true"] .projection-line {
+    animation: projection-draw 1.1s ease-out calc(var(--reveal-delay) + var(--reveal-elapsed)) backwards;
+}
+.projections-chart[data-reveal="true"] .projection-fade {
+    animation: projection-fade .6s ease-out calc(var(--reveal-delay) + var(--reveal-elapsed)) backwards;
+}
+@keyframes projection-wait {
+    from { opacity: .35; }
+    to { opacity: .75; }
+}
+@keyframes projection-fade {
+    from { opacity: 0; }
+}
+@keyframes projection-draw {
+    from { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .projections-widget .projections-total,
+    .projections-chart[data-reveal="true"] :is(.projection-line, .projection-fade) {
+        animation: none;
+    }
 }
 .projections-legend {
     display: flex;

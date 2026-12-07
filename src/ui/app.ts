@@ -6,7 +6,7 @@ import { parse, stringify } from "smol-toml";
 import { installTrayMenu } from "./tray-menu";
 import { keepAcrylicActive } from "./acrylic";
 import { getWindowBounds, positionWindowInPixels } from "./position";
-import { loadAssets, reorderAssets } from "./data/assets";
+import { listAssets, loadAssets, reorderAssets } from "./data/assets";
 import { watchConfig } from "./config";
 import { IngestionService } from "../ingestion/ingestion";
 
@@ -76,6 +76,7 @@ if (!app.requestSingleInstanceLock()) {
         app.once("will-quit", watchConfig(configPath, reloadConfig));
         ipcMain.handle("layout:load", () => fs.readFileSync(layoutPath, "utf8"));
         ipcMain.handle("scenarios:load", () => fs.readFileSync(scenariosPath, "utf8"));
+        ipcMain.handle("assets:list", () => listAssets(assetsPath));
         ipcMain.handle("assets:load", () => loadAssets(assetsPath));
         ipcMain.handle("assets:reorder", (_event, ids: string[]) => reorderAssets(assetsPath, ids));
         ipcMain.handle("assets:manage", async () => {

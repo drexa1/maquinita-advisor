@@ -1,8 +1,13 @@
-<div class="scenarios-widget">
+<div class="scenarios-widget" aria-busy="true">
     <header class="widget-heading">
         <h2 data-tooltip="Monthly contributions and configurable stress assumptions update the Projected forecast from today.">Scenarios</h2>
     </header>
-    <div class="scenarios-list" data-scenarios-list></div>
+    <div class="scenarios-list" data-scenarios-list>
+        <div class="scenario-row scenario-placeholder" aria-hidden="true"><i class="scenario-dot"></i><span class="scenario-name"></span><span class="scenario-placeholder-input"></span><span class="scenario-toggle"></span></div>
+        <div class="scenario-row scenario-placeholder" aria-hidden="true"><i class="scenario-dot"></i><span class="scenario-name"></span><span class="scenario-placeholder-input"></span><span class="scenario-toggle"></span></div>
+        <div class="scenario-row scenario-placeholder" aria-hidden="true"><i class="scenario-dot"></i><span class="scenario-name"></span><span class="scenario-placeholder-input"></span><span class="scenario-toggle"></span></div>
+        <div class="scenario-row scenario-placeholder" aria-hidden="true"><i class="scenario-dot"></i><span class="scenario-name"></span><span class="scenario-placeholder-input"></span><span class="scenario-toggle"></span></div>
+    </div>
     <template data-scenario-contribution>
         <div class="scenario-row">
             <i class="scenario-dot projection-color"></i>

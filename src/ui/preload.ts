@@ -27,6 +27,7 @@ const widget: WidgetAPI = {
 contextBridge.exposeInMainWorld("widget", widget);
 
 const assets: AssetsAPI = {
+    list: () => ipcRenderer.invoke("assets:list"),
     load: () => ipcRenderer.invoke("assets:load"),
     reorder: ids => ipcRenderer.invoke("assets:reorder", ids),
     manage: () => ipcRenderer.invoke("assets:manage"),

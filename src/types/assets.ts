@@ -29,7 +29,10 @@ export interface AssetsConfig {
     assets: Asset[];
 }
 
+export type AssetsList = Pick<AssetsConfig, "assets" | "currencies">;
+
 export interface AssetsAPI {
+    list(): Promise<AssetsList>;
     load(): Promise<AssetsConfig>;
     reorder(ids: string[]): Promise<AssetsConfig>;
     manage(): Promise<void>;

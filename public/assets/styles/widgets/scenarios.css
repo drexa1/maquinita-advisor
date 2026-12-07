@@ -12,6 +12,16 @@
 .scenarios-list {
     min-height: 0;
     overflow: auto;
+    scrollbar-gutter: stable;
+    padding-right: 5px;
+}
+.scenarios-list::-webkit-scrollbar {
+    width: 6px;
+    height: 0;
+}
+.scenarios-list::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: light-dark(#2a3c4d33, #ffffff25);
 }
 .scenario-row {
     display: flex;
@@ -22,6 +32,45 @@
 }
 .scenario-row[data-disabled="true"] {
     opacity: .4;
+}
+.scenario-row {
+    --reveal-delay: 0ms;
+}
+.scenario-row[data-reveal="true"] {
+    animation: scenario-reveal .45s ease-out var(--reveal-delay) backwards;
+}
+.scenario-placeholder {
+    animation: scenario-wait 1.2s ease-in-out infinite alternate;
+}
+.scenario-placeholder .scenario-dot,
+.scenario-placeholder .scenario-name,
+.scenario-placeholder-input {
+    background: light-dark(#14283b18, #ffffff18);
+}
+.scenario-placeholder .scenario-name {
+    flex: 0 1 45%;
+    height: 8px;
+    border-radius: 4px;
+}
+.scenario-placeholder-input {
+    flex-shrink: 0;
+    width: 80px;
+    height: 24px;
+    margin-left: auto;
+    border-radius: 4px;
+}
+@keyframes scenario-wait {
+    from { opacity: .35; }
+    to { opacity: .75; }
+}
+@keyframes scenario-reveal {
+    from { opacity: 0; transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scenario-row[data-reveal="true"],
+    .scenario-placeholder {
+        animation: none;
+    }
 }
 .scenario-market {
     padding: 9px 0;
