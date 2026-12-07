@@ -263,7 +263,7 @@
 }
 .outlook-scores {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     padding: 8px 0 0;
 }
@@ -284,6 +284,12 @@
 .outlook-scores button svg {
     width: 14px;
     height: 14px;
+}
+.outlook-scores > div:last-child {
+    text-align: right;
+}
+.outlook-scores > div:last-child span {
+    justify-content: flex-end;
 }
 .outlook-scores strong {
     display: block;

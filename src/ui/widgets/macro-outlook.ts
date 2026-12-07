@@ -13,6 +13,7 @@ export default function render(container: HTMLElement) {
     new MacroOutlookWidget(container);
 }
 
+// noinspection JSUnusedLocalSymbols
 class MacroOutlookWidget {
     data?: Awaited<ReturnType<Window["metrics"]["macroOutlook"]>>;
     selected?: string;
@@ -175,22 +176,17 @@ class MacroOutlookWidget {
         });
         const resolved = history.filter(forecast => forecast.observed.some(observed => observed.date === forecast.points[this.lookAhead - 1].date));
         let hits = 0;
-        let baseline = 0;
         let brier = 0;
         for (const forecast of resolved) {
             const target = forecast.points[this.lookAhead - 1];
             const actual = forecast.observed.find(observed => observed.date === target.date)!;
             hits += Number(target.regime === actual.regime);
-            baseline += Number(forecast.origin.regime === actual.regime);
             brier += target.probabilities.reduce((sum, probability, index) => sum + (probability - Number(names[index] === actual.regime)) ** 2, 0);
         }
         this.container.querySelector("[data-outlook-hits]")!.textContent = `${hits} / ${resolved.length}`;
-        this.container.querySelector("[data-outlook-baseline]")!.textContent = `${baseline} / ${resolved.length}`;
         this.container.querySelector("[data-outlook-error]")!.textContent = resolved.length ? (brier / resolved.length).toFixed(2) : "\u2014";
         this.container.querySelector<HTMLElement>("[aria-label='About phase matched']")!.dataset.tooltip =
             `The model correctly predicted the phase ${hits} times out of ${resolved.length} past forecasts.`;
-        this.container.querySelector<HTMLElement>("[aria-label='About persistence']")!.dataset.tooltip =
-            `Always predicting 'the phase stays the same' would get ${baseline} out of ${resolved.length} right. This is the baseline to beat.`;
     }
 
     private explanation(forecast: NonNullable<typeof this.data>["forecasts"][number]) {
