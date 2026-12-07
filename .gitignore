@@ -6,3 +6,4 @@ dist/
 release/
 public/config/assets.toml
 AGENTS.md
+package-lock.json
