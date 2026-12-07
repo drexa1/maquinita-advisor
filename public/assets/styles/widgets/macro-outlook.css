@@ -285,10 +285,10 @@
     width: 14px;
     height: 14px;
 }
-.outlook-scores > div:last-child {
+.outlook-scores > div:nth-child(even) {
     text-align: right;
 }
-.outlook-scores > div:last-child span {
+.outlook-scores > div:nth-child(even) span {
     justify-content: flex-end;
 }
 .outlook-scores strong {
