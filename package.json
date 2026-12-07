@@ -44,7 +44,8 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "public/assets/favicon/tray.ico"
     },
     "mac": {
       "target": "dmg",
