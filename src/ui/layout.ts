@@ -1,5 +1,6 @@
 import { parse } from "smol-toml";
 import type { WidgetAPI } from "../types/global";
+import { renderIcons } from "./icons.js";
 
 export async function renderLayout(container: HTMLElement) {
     const widget: WidgetAPI | undefined = window.widget;
@@ -34,6 +35,7 @@ export async function renderLayout(container: HTMLElement) {
             const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));
             if (!response.ok) throw new Error(`Cannot load ${id} widget: ${response.status}`);
             panel.innerHTML = await response.text();
+            renderIcons(panel);
             const { default: render } = await import(`./widgets/${id}.ts`);
             render(panel);
             if (title)

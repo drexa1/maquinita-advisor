@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "koffi": "latest",
+    "lucide": "latest",
     "smol-toml": "latest"
   },
   "devDependencies": {

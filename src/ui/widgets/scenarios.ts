@@ -2,6 +2,7 @@ import { parse } from "smol-toml";
 import type { WidgetAPI } from "../../types/global.js";
 import type { Asset, AssetsConfig, AssetsList } from "../../types/assets.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
+import { renderIcons } from "../icons.js";
 
 // noinspection JSUnusedGlobalSymbols
 export default function render(container: HTMLElement) {
@@ -115,9 +116,13 @@ class ScenariosWidget {
             row.querySelectorAll<HTMLButtonElement>("button").forEach(button => button.disabled = input.disabled);
         } else {
             row.querySelector<HTMLElement>(".scenario-dot")!.style.color = hypothesis.color ?? "var(--muted)";
-            const description = row.querySelector<HTMLElement>("[data-scenario-description]")!;
-            description.textContent = hypothesis.description ?? hypothesis.name!;
-            description.hidden = !hypothesis.description;
+            const info = row.querySelector<HTMLButtonElement>("[data-scenario-info]")!;
+            if (hypothesis.description) {
+                info.hidden = false;
+                info.dataset.tooltip = hypothesis.description;
+                info.setAttribute("aria-label", `About ${name}`);
+                renderIcons(info);
+            }
         }
         const toggle = row.querySelector<HTMLButtonElement>(".scenario-toggle")!;
         toggle.setAttribute("aria-checked", String(hypothesis.enabled ?? contribution > 0));

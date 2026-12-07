@@ -96,13 +96,20 @@
     font-size: 12px;
     font-weight: 600;
 }
-.scenario-description {
-    display: block;
-    margin-top: 4px;
-    color: var(--muted);
-    font-size: 10px;
-    font-weight: 400;
-    line-height: 1.4;
+.scenario-market .scenario-name {
+    flex: 0 1 auto;
+}
+.scenario-info {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-right: auto;
+    padding: 0;
+    border-radius: 50%;
+}
+.scenario-info svg {
+    width: 14px;
+    height: 14px;
 }
 .scenario-toggle {
     display: flex;
