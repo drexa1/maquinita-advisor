@@ -26,13 +26,15 @@ class ScenariosWidget {
         });
         window.addEventListener("scenarios-requested", this.publish.bind(this));
         let scrollTimer: ReturnType<typeof setTimeout> | undefined;
-        container.addEventListener("scroll", event => {
-            const list = event.target as HTMLElement;
-            if (!list.matches("[data-scenarios-list]")) return;
+        const showScrollbar = (event: Event) => {
+            const list = (event.target as Element).closest<HTMLElement>("[data-scenarios-list]");
+            if (!list) return;
             list.setAttribute("data-scrolling", "true");
             clearTimeout(scrollTimer);
             scrollTimer = setTimeout(() => list.removeAttribute("data-scrolling"), 800);
-        }, true);
+        };
+        container.addEventListener("scroll", showScrollbar, true);
+        container.addEventListener("wheel", showScrollbar, { passive: true });
         container.addEventListener("input", this.input.bind(this));
         container.addEventListener("click", this.step.bind(this));
         container.addEventListener("keydown", this.step.bind(this));
