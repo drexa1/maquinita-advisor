@@ -1,6 +1,6 @@
 import { parse } from "smol-toml";
 import type { WidgetAPI } from "../types/global";
-import { renderIcons } from "./icons.js";
+import { createIcons, Info } from "lucide";
 
 export async function renderLayout(container: HTMLElement) {
     const widget: WidgetAPI | undefined = window.widget;
@@ -47,6 +47,10 @@ export async function renderLayout(container: HTMLElement) {
         return row;
     }));
     container.replaceChildren(...rows);
+}
+
+export function renderIcons(root: HTMLElement) {
+    createIcons({ icons: { Info }, root, attrs: { "aria-hidden": "true" } });
 }
 
 function pageSizes(weights: number[]) {

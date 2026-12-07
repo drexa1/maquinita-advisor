@@ -101,15 +101,15 @@
 }
 .scenario-info {
     flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     margin-right: auto;
     padding: 0;
     border-radius: 50%;
 }
 .scenario-info svg {
-    width: 14px;
-    height: 14px;
+    width: 17px;
+    height: 17px;
 }
 .scenario-toggle {
     display: flex;
