@@ -13,7 +13,7 @@
     min-height: 0;
     overflow: auto;
     scrollbar-gutter: stable;
-    padding-right: 5px;
+    padding-right: 12px;
 }
 .scenarios-list::-webkit-scrollbar {
     width: 6px;
@@ -21,6 +21,10 @@
 }
 .scenarios-list::-webkit-scrollbar-thumb {
     border-radius: 3px;
+    background: transparent;
+    transition: background .25s ease;
+}
+.scenarios-list[data-scrolling="true"]::-webkit-scrollbar-thumb {
     background: light-dark(#2a3c4d33, #ffffff25);
 }
 .scenario-row {

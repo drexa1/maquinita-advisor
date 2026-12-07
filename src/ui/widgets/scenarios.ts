@@ -23,6 +23,14 @@ class ScenariosWidget {
             this.paint();
         });
         window.addEventListener("scenarios-requested", this.publish.bind(this));
+        let scrollTimer: number | undefined;
+        container.addEventListener("scroll", event => {
+            const list = event.target as HTMLElement;
+            if (!list.matches("[data-scenarios-list]")) return;
+            list.dataset.scrolling = "true";
+            window.clearTimeout(scrollTimer);
+            scrollTimer = window.setTimeout(() => delete list.dataset.scrolling, 800);
+        }, true);
         container.addEventListener("input", this.input.bind(this));
         container.addEventListener("click", this.step.bind(this));
         container.addEventListener("keydown", this.step.bind(this));
