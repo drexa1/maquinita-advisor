@@ -8,9 +8,9 @@
   "scripts": {
     "db:dev:teardown": "sqlite3 db/db.sqlite \".read db/teardown.sql\"",
     "db:dev:create": "sqlite3 db/db.sqlite \".read db/schema.sql\"",
-    "db:dev:status": "tsc && node dist/ingestion/status.js",
 
     "ingestion:run": "tsc && node --disable-warning=ExperimentalWarning dist/ingestion/main.js",
+    "ingestion:results": "tsc && node dist/ingestion/status.js",
 
     "client:build": "tsc && tsc -p tsconfig.renderer.json --noEmit && vite build",
     "client:dev:run": "npm run client:build && electron .",
