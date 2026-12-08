@@ -8,7 +8,7 @@ import { MacroRadar } from "../ui/data/macro-radar";
 import { MacroOutlook } from "../ui/data/macro-outlook";
 import { Categories } from "../ui/data/categories";
 import { Narratives } from "../ui/data/narratives";
-import { Documents, narratives as narrativeSettings } from "./documents";
+import { Documents, feeds, narratives as narrativeSettings } from "./documents";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { SourcesConfig } from "../types/sources";
@@ -129,10 +129,11 @@ export class IngestionService {
         };
     }
 
-    evidenceTape(limit = 80): EvidenceItem[] {
+    evidenceTape(limit = 80, region: Region = "us"): EvidenceItem[] {
         const channels = new Map(narrativeSettings.topics.map(topic => [topic.id, topic.channel]));
         const columns: (keyof DocumentRow)[] = ["id", "published", "feed", "channel", "language", "title", "summary", "url", "novelty", "topic"];
-        const rows = this.database.getLatest("documents", "published", limit, columns) as unknown as DocumentRow[];
+        const within = { field: "feed", values: feeds.feeds.filter(feed => feed.region === region || feed.region === "global").map(feed => feed.id) };
+        const rows = this.database.getLatest("documents", "published", limit, columns, within) as unknown as DocumentRow[];
         return rows.map(({ topic, ...row }) => ({ ...row, featureChannel: topic ? channels.get(topic) ?? null : null }));
     }
 
@@ -213,7 +214,7 @@ export class IngestionService {
             else if (url.pathname === "/categories")
                 result = this.categories((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname === "/evidence-tape")
-                result = this.evidenceTape(Number(url.searchParams.get("limit") ?? 80));
+                result = this.evidenceTape(Number(url.searchParams.get("limit") ?? 80), (url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname === "/narratives")
                 result = this.narratives();
             else if (url.pathname === "/macro-outlook")

@@ -31,9 +31,10 @@ export class Sql {
         return statement.all(...values);
     }
 
-    getLatest(table: string, field: string, limit: number, columns: string[] = []) {
+    getLatest(table: string, field: string, limit: number, columns: string[] = [], within?: { field: string; values: string[] }) {
         const selected = columns.length ? columns.map(column => `"${column}"`).join(", ") : "*";
-        return this.statement(`SELECT ${selected} FROM "${table}" ORDER BY "${field}" DESC LIMIT ?`).all(limit);
+        const where = within ? ` WHERE "${within.field}" IN (${within.values.map(() => "?").join(", ")})` : "";
+        return this.statement(`SELECT ${selected} FROM "${table}"${where} ORDER BY "${field}" DESC LIMIT ?`).all(...within?.values ?? [], limit);
     }
 
     save(table: string, data: Record<string, SQLInputValue>, keys: string[] = [], compare = Object.keys(data)) {

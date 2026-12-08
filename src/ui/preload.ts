@@ -54,5 +54,5 @@ contextBridge.exposeInMainWorld("metrics", {
     macroRadar: (region?: Region) => ipcRenderer.invoke("metrics:macro-radar", region),
     macroOutlook: (model?: string, lookAhead?: number, region?: Region) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead, region),
     narratives: () => ipcRenderer.invoke("metrics:narratives"),
-    evidenceTape: (limit?: number) => ipcRenderer.invoke("metrics:evidence-tape", limit)
+    evidenceTape: (limit?: number, region?: Region) => ipcRenderer.invoke("metrics:evidence-tape", limit, region)
 });

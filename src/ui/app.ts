@@ -57,7 +57,7 @@ if (!app.requestSingleInstanceLock()) {
         ipcMain.handle("metrics:status", () => backend.status());
         ipcMain.handle("metrics:series", (_event, series: string, from?: string, to?: string, asOf?: string) => backend.series(series, from, to, asOf));
         ipcMain.handle("metrics:categories", (_event, region?: Region) => backend.categories(region));
-        ipcMain.handle("metrics:evidence-tape", (_event, limit?: number) => backend.evidenceTape(limit));
+        ipcMain.handle("metrics:evidence-tape", (_event, limit?: number, region?: Region) => backend.evidenceTape(limit, region));
         ipcMain.handle("metrics:narratives", () => backend.narratives());
         ipcMain.handle("metrics:macro-radar", (_event, region?: Region) => backend.macroRadar(region));
         ipcMain.handle("metrics:macro-outlook", (_event, model?: string, lookAhead?: number, region?: Region) => backend.macroOutlook(model, lookAhead, region));

@@ -9,6 +9,7 @@ id = "fed"
 name = "Federal Reserve press releases"
 channel = "FED"
 language = "en"
+region = "us"
 url = "https://www.federalreserve.gov/feeds/press_all.xml"
 
 [[feed]]
@@ -16,6 +17,7 @@ id = "ecb"
 name = "ECB press, speeches and interviews"
 channel = "ECB"
 language = "en"
+region = "eu"
 url = "https://www.ecb.europa.eu/rss/press.html"
 
 [[feed]]
@@ -23,6 +25,7 @@ id = "boe"
 name = "Bank of England news"
 channel = "BOE"
 language = "en"
+region = "eu"
 url = "https://www.bankofengland.co.uk/rss/news"
 
 [[feed]]
@@ -30,6 +33,7 @@ id = "eia"
 name = "EIA Today in Energy"
 channel = "EIA"
 language = "en"
+region = "us"
 url = "https://www.eia.gov/rss/todayinenergy.xml"
 
 [[feed]]
@@ -37,6 +41,7 @@ id = "bbc-business"
 name = "BBC News Business"
 channel = "BBC"
 language = "en"
+region = "global"
 url = "https://feeds.bbci.co.uk/news/business/rss.xml"
 
 [[feed]]
@@ -44,6 +49,7 @@ id = "cnbc-economy"
 name = "CNBC Economy"
 channel = "CNBC"
 language = "en"
+region = "us"
 url = "https://www.cnbc.com/id/20910258/device/rss/rss.html"
 
 [[feed]]
@@ -51,6 +57,7 @@ id = "cnbc-top"
 name = "CNBC Top News"
 channel = "CNBC"
 language = "en"
+region = "us"
 url = "https://www.cnbc.com/id/100003114/device/rss/rss.html"
 
 [[feed]]
@@ -58,6 +65,7 @@ id = "marketwatch"
 name = "MarketWatch Top Stories"
 channel = "MKTW"
 language = "en"
+region = "us"
 url = "https://feeds.content.dowjones.io/public/rss/mw_topstories"
 
 [[feed]]
@@ -65,6 +73,7 @@ id = "nyt-business"
 name = "New York Times Business"
 channel = "NYT"
 language = "en"
+region = "us"
 url = "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"
 
 [[feed]]
@@ -72,6 +81,7 @@ id = "ft-markets"
 name = "Financial Times Markets"
 channel = "FT"
 language = "en"
+region = "global"
 url = "https://www.ft.com/markets?format=rss"
 
 [[feed]]
@@ -79,6 +89,7 @@ id = "oilprice"
 name = "OilPrice.com"
 channel = "OILP"
 language = "en"
+region = "global"
 url = "https://oilprice.com/rss/main"
 
 [[feed]]
@@ -86,6 +97,7 @@ id = "dw-business"
 name = "Deutsche Welle Business"
 channel = "DW"
 language = "en"
+region = "eu"
 url = "https://rss.dw.com/rdf/rss-en-bus"
 
 [[feed]]
@@ -93,6 +105,7 @@ id = "euronews-business"
 name = "Euronews Business"
 channel = "EURN"
 language = "en"
+region = "eu"
 url = "https://www.euronews.com/rss?level=theme&name=business"
 
 [[feed]]
@@ -100,6 +113,7 @@ id = "tagesschau-wirtschaft"
 name = "Tagesschau Wirtschaft"
 channel = "TAGS"
 language = "de"
+region = "eu"
 url = "https://www.tagesschau.de/wirtschaft/index~rss2.xml"
 
 [[feed]]
@@ -107,6 +121,7 @@ id = "lemonde-eco"
 name = "Le Monde Économie"
 channel = "LMDE"
 language = "fr"
+region = "eu"
 url = "https://www.lemonde.fr/economie/rss_full.xml"
 
 [[feed]]
@@ -114,6 +129,7 @@ id = "elpais-economia"
 name = "El País Economía"
 channel = "ELPS"
 language = "es"
+region = "eu"
 url = "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/economia/portada"
 
 [[feed]]
@@ -121,6 +137,7 @@ id = "expansion"
 name = "Expansión"
 channel = "EXPN"
 language = "es"
+region = "eu"
 url = "https://e00-expansion.uecdn.es/rss/portada.xml"
 
 [[feed]]
@@ -128,6 +145,7 @@ id = "bankier"
 name = "Bankier.pl"
 channel = "BNKR"
 language = "pl"
+region = "eu"
 url = "https://www.bankier.pl/rss/wiadomosci.xml"
 
 [[feed]]
@@ -135,4 +153,5 @@ id = "money-pl"
 name = "Money.pl"
 channel = "MONY"
 language = "pl"
+region = "eu"
 url = "https://www.money.pl/rss/rss.xml"

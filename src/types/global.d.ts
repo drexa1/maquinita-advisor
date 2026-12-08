@@ -58,7 +58,7 @@ declare global {
                 vintage_date?: string;
             }[]>;
             onChange(listener: (series: string[]) => void): () => void;
-            evidenceTape(limit?: number): Promise<EvidenceItem[]>;
+            evidenceTape(limit?: number, region?: Region): Promise<EvidenceItem[]>;
             narratives(): Promise<NarrativeMap>;
             categories(region?: Region): Promise<CategoryReading[]>;
             macroRadar(region?: Region): Promise<{

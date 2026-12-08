@@ -1,4 +1,5 @@
 import type { Window } from "../../types/global.js";
+import type { Region } from "../../types/macro-regime.js";
 
 type Item = Awaited<ReturnType<Window["metrics"]["evidenceTape"]>>[number];
 
@@ -14,9 +15,14 @@ export default function render(container: HTMLElement) {
 // noinspection JSUnusedLocalSymbols
 class EvidenceTapeWidget {
     request = 0;
+    region: Region = (window.localStorage.getItem("macro.region")?.toLowerCase() as Region | null) ?? "us";
     readonly rows: HTMLElement;
 
     constructor(private readonly container: HTMLElement) {
+        window.addEventListener("macro-region-selected", event => {
+            this.region = (event as CustomEvent<Region>).detail;
+            void this.load();
+        });
         this.rows = container.querySelector("[data-tape-rows]")!;
         const scroll = container.querySelector<HTMLElement>("[data-tape-scroll]")!;
         let scrollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -40,7 +46,8 @@ class EvidenceTapeWidget {
             const request = ++this.request;
             const url = new URL("./api/metrics/evidence-tape", document.baseURI);
             url.searchParams.set("limit", String(LIMIT));
-            const items = window.metrics ? await window.metrics.evidenceTape(LIMIT)
+            url.searchParams.set("region", this.region);
+            const items = window.metrics ? await window.metrics.evidenceTape(LIMIT, this.region)
                 : await (await fetch(url)).json() as Item[];
             if (request !== this.request) return;
             this.rows.replaceChildren(...items.map(item => this.row(item)));

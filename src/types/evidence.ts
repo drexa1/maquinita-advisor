@@ -9,6 +9,7 @@ export interface Feed {
     name: string;
     channel: string;
     language: string;
+    region: "us" | "eu" | "global";
     url: string;
 }
 
