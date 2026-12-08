@@ -18,6 +18,15 @@ class EvidenceTapeWidget {
 
     constructor(private readonly container: HTMLElement) {
         this.rows = container.querySelector("[data-tape-rows]")!;
+        const scroll = container.querySelector<HTMLElement>("[data-tape-scroll]")!;
+        let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+        const showScrollbar = () => {
+            scroll.setAttribute("data-scrolling", "true");
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(() => scroll.removeAttribute("data-scrolling"), 800);
+        };
+        scroll.addEventListener("scroll", showScrollbar);
+        scroll.addEventListener("wheel", showScrollbar, { passive: true });
         if (window.metrics) window.metrics.onChange(() => { void this.load(); });
         else {
             const events = new EventSource(new URL("./api/metrics/events", document.baseURI));

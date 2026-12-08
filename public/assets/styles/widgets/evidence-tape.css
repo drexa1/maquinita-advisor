@@ -23,6 +23,20 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding-right: 6px;
+}
+.tape-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 0;
+}
+.tape-scroll::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: transparent;
+    transition: background .25s ease;
+}
+.tape-scroll[data-scrolling="true"]::-webkit-scrollbar-thumb {
+    background: light-dark(#2a3c4d33, #ffffff25);
 }
 .tape-table {
     width: 100%;
