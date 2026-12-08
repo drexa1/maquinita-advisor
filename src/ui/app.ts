@@ -48,12 +48,17 @@ if (!app.requestSingleInstanceLock()) {
         const logs = app.isPackaged
             ? path.join(app.getPath("userData"), "logs")
             : path.join(app.getAppPath(), "logs");
-        const backend = new IngestionService(database, true, logs);
+        const models = app.isPackaged
+            ? path.join(app.getPath("userData"), "models")
+            : path.join(app.getAppPath(), "models");
+        const backend = new IngestionService(database, true, logs, models);
         backend.onChange(series => win?.webContents.send("metrics:changed", series));
         ipcMain.handle("metrics:list", () => backend.list());
         ipcMain.handle("metrics:status", () => backend.status());
         ipcMain.handle("metrics:series", (_event, series: string, from?: string, to?: string, asOf?: string) => backend.series(series, from, to, asOf));
         ipcMain.handle("metrics:categories", (_event, region?: Region) => backend.categories(region));
+        ipcMain.handle("metrics:evidence-tape", (_event, limit?: number) => backend.evidenceTape(limit));
+        ipcMain.handle("metrics:narratives", () => backend.narratives());
         ipcMain.handle("metrics:macro-radar", (_event, region?: Region) => backend.macroRadar(region));
         ipcMain.handle("metrics:macro-outlook", (_event, model?: string, lookAhead?: number, region?: Region) => backend.macroOutlook(model, lookAhead, region));
         powerMonitor.on("resume", () => void backend.sync().catch(error => console.error("Ingestion:", error)));
@@ -282,8 +287,13 @@ function createWindow() {
         }
     });
     win = window;
-    if (nativeSnap) keepAcrylicActive(window, config.opacity);
-    window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    if (nativeSnap)
+        keepAcrylicActive(window, config.opacity);
+    window.webContents.setWindowOpenHandler(({ url }) => {
+        if (/^https?:\/\//.test(url))
+            void shell.openExternal(url);
+        return { action: "deny" };
+    });
     window.webContents.on("will-navigate", event => event.preventDefault());
     window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     window.once("ready-to-show", () => {

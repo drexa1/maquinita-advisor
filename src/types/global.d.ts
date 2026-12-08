@@ -4,6 +4,7 @@ export type TrayMenuAction = "show" | "hide" | "quit" | "dismiss";
 import type { Region } from "./macro-regime";
 import type { MacroRegime } from "./macro-regime";
 import type { CategoryReading } from "./categories";
+import type { EvidenceItem, NarrativeMap } from "./evidence";
 
 export interface TrayMenuAPI {
     choose(action: TrayMenuAction): void;
@@ -57,6 +58,8 @@ declare global {
                 vintage_date?: string;
             }[]>;
             onChange(listener: (series: string[]) => void): () => void;
+            evidenceTape(limit?: number): Promise<EvidenceItem[]>;
+            narratives(): Promise<NarrativeMap>;
             categories(region?: Region): Promise<CategoryReading[]>;
             macroRadar(region?: Region): Promise<{
                 date: string;

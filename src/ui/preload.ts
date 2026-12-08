@@ -52,5 +52,7 @@ contextBridge.exposeInMainWorld("metrics", {
     },
     categories: (region?: Region) => ipcRenderer.invoke("metrics:categories", region),
     macroRadar: (region?: Region) => ipcRenderer.invoke("metrics:macro-radar", region),
-    macroOutlook: (model?: string, lookAhead?: number, region?: Region) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead, region)
+    macroOutlook: (model?: string, lookAhead?: number, region?: Region) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead, region),
+    narratives: () => ipcRenderer.invoke("metrics:narratives"),
+    evidenceTape: (limit?: number) => ipcRenderer.invoke("metrics:evidence-tape", limit)
 });

@@ -7,6 +7,8 @@ import { inflateRawSync } from "node:zlib";
 import { MacroRadar } from "../ui/data/macro-radar";
 import { MacroOutlook } from "../ui/data/macro-outlook";
 import { Categories } from "../ui/data/categories";
+import { Narratives } from "../ui/data/narratives";
+import { Documents, narratives as narrativeSettings } from "./documents";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { SourcesConfig } from "../types/sources";
@@ -41,11 +43,15 @@ export class IngestionService {
     timer?: ReturnType<typeof setInterval>;
     queue = Promise.resolve<unknown>(undefined);
     busy = false;
+    documentsBusy = false;
+    documentsJob: Promise<unknown> = Promise.resolve();
+    documents: Documents;
     outlook: Map<Region, MacroOutlook>;
     progress?: (message: string) => void;
 
-    constructor(file: string, automatic = true, private readonly logs?: string) {
+    constructor(file: string, automatic = true, private readonly logs?: string, models?: string) {
         this.database = new Sql(file);
+        this.documents = new Documents(this.database, models, message => this.log(message));
         this.outlook = new Map([
             ["us", new MacroOutlook(this.database)],
             ["eu", new MacroOutlook(this.database, undefined, "eu")]
@@ -63,8 +69,10 @@ export class IngestionService {
         if (automatic) {
             this.timer = setInterval(() => {
                 if (!this.busy) void this.sync().catch(error => console.error("Ingestion:", error));
+                if (!this.documentsBusy) void this.syncDocuments().catch(error => console.error("Ingestion:", error));
             }, 60000);
             void this.sync().catch(error => console.error("Ingestion:", error));
+            void this.syncDocuments().catch(error => console.error("Ingestion:", error));
         }
     }
 
@@ -111,6 +119,45 @@ export class IngestionService {
         };
     }
 
+    evidenceTape(limit = 80) {
+        const channels = new Map(narrativeSettings.topics.map(topic => [topic.id, topic.channel]));
+        return this.database.getAll("documents")
+            .sort((a, b) => String(b.published).localeCompare(String(a.published)))
+            .slice(0, limit)
+            .map(row => ({
+                id: String(row.id), published: String(row.published), feed: String(row.feed), channel: String(row.channel),
+                language: String(row.language), title: String(row.title), summary: String(row.summary), url: String(row.url),
+                novelty: row.novelty == null ? null : Number(row.novelty),
+                featureChannel: row.topic ? channels.get(String(row.topic)) ?? null : null
+            }));
+    }
+
+    narratives() {
+        return new Narratives(this.database).read();
+    }
+
+    syncDocuments(options: { force?: boolean } = {}) {
+        const job = this.readDocuments(options);
+        this.documentsJob = job.catch(() => undefined);
+        return job;
+    }
+
+    private async readDocuments(options: { force?: boolean }) {
+        this.documentsBusy = true;
+        try {
+            const result = await this.documents.sync(options.force, this.abort.signal);
+            if (result.added || result.embedded || Object.keys(result.failed).length)
+                this.write(`Documents finished: ${result.added} new, ${result.embedded} embedded, ${Object.keys(result.failed).length} failed`);
+            if (result.added || result.embedded) for (const listener of this.listeners) listener(["documents"]);
+            return result;
+        } catch (error) {
+            this.write(`Error: ${error instanceof Error ? error.stack ?? error.message : error}`);
+            throw error;
+        } finally {
+            this.documentsBusy = false;
+        }
+    }
+
     macroRadar(region: Region = "us") {
         return new MacroRadar(this.database).history(region);
     }
@@ -138,6 +185,7 @@ export class IngestionService {
         clearInterval(this.timer);
         this.abort.abort();
         await this.queue;
+        await this.documentsJob;
         this.database.close();
     }
 
@@ -160,6 +208,10 @@ export class IngestionService {
                 result = this.macroRadar((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname === "/categories")
                 result = this.categories((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
+            else if (url.pathname === "/evidence-tape")
+                result = this.evidenceTape(Number(url.searchParams.get("limit") ?? 80));
+            else if (url.pathname === "/narratives")
+                result = this.narratives();
             else if (url.pathname === "/macro-outlook")
                 result = await this.macroOutlook(
                     url.searchParams.get("model") ?? undefined,
