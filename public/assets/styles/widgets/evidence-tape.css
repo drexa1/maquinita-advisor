@@ -45,16 +45,12 @@
     font-size: 11px;
 }
 .tape-table th {
-    position: sticky;
-    top: 0;
     padding: 9px 3px;
-    background: light-dark(#f2f3f5f0, #10202bf0);
     color: light-dark(#687a89, #b4c5cf);
     font-size: 10px;
     font-weight: 500;
     text-align: left;
     white-space: nowrap;
-    box-shadow: inset 0 -1px light-dark(#14283b0e, #ffffff0f);
 }
 .tape-table td {
     padding: 5px 3px;
@@ -62,9 +58,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-.tape-table tbody tr:first-child td {
-    border-top: 0;
 }
 .tape-time-col { width: 13%; }
 .tape-channel-col { width: 14%; }

@@ -36,7 +36,6 @@ class NarrativesWidget {
                 : await (await fetch(new URL("./api/metrics/narratives", document.baseURI))).json() as Narrative;
             if (request !== this.request) return;
             this.data = data;
-            this.container.querySelector<HTMLElement>("h2")!.dataset.tooltip = "Titles and summaries from news and policy feeds are embedded locally with a multilingual model.\n\nClose duplicates merge into one event, and events are grouped into narratives.\n\nBubble size is the share of articles, and a line joins each narrative to its most similar neighbour.\nThese are derived text features, not verified news.";
             this.container.querySelector("[data-narratives-summary]")!.textContent = data.articles
                 ? `${data.articles} articles \u2192 ${data.events} events`
                 : "";

@@ -1,7 +1,12 @@
 <div class="narratives-widget">
     <header class="widget-heading narratives-heading">
         <h2>Narrative topology</h2>
-        <span class="narratives-summary" data-narratives-summary></span>
+        <div class="narratives-meta">
+            <button type="button" class="narratives-info" aria-label="About narrative topology" data-tooltip="Titles and summaries from news and policy feeds are embedded locally with a multilingual model.&#10;&#10;Close duplicates merge into one event, and events are grouped into narratives.&#10;&#10;Bubble size is the share of articles, and a line joins each narrative to its most similar neighbour.&#10;These are derived text features, not verified news.">
+                <i data-lucide="info"></i>
+            </button>
+            <span class="narratives-summary" data-narratives-summary></span>
+        </div>
     </header>
     <svg class="narratives-chart" data-narratives-chart role="img" aria-label="Clusters of news and policy stories"></svg>
     <p class="narratives-note" data-narratives-note></p>
