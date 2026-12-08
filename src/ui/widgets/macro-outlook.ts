@@ -3,8 +3,6 @@ import { MacroRegime } from "../../types/macro-regime.js";
 import type { Window } from "../../types/global.js";
 import type { Region } from "../../types/macro-regime.js";
 
-// A forecast that puts 100% on the wrong phase scores 2 raw; dividing by it puts the error on a 0 to 1 scale.
-const MAX_BRIER = 2;
 const names = Object.values(MacroRegime);
 const colors = names.map(name => `var(--outlook-${name.toLowerCase()})`);
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -178,15 +176,15 @@ class MacroOutlookWidget {
         });
         const resolved = history.filter(forecast => forecast.observed.some(observed => observed.date === forecast.points[this.lookAhead - 1].date));
         let hits = 0;
-        let brier = 0;
+        let probability = 0;
         for (const forecast of resolved) {
             const target = forecast.points[this.lookAhead - 1];
             const actual = forecast.observed.find(observed => observed.date === target.date)!;
             hits += Number(target.regime === actual.regime);
-            brier += target.probabilities.reduce((sum, probability, index) => sum + (probability - Number(names[index] === actual.regime)) ** 2, 0);
+            probability += target.probabilities[names.indexOf(actual.regime)];
         }
         this.container.querySelector("[data-outlook-hits]")!.textContent = `${hits} / ${resolved.length}`;
-        this.container.querySelector("[data-outlook-error]")!.textContent = resolved.length ? (brier / resolved.length / MAX_BRIER).toFixed(2) : "\u2014";
+        this.container.querySelector("[data-outlook-probability]")!.textContent = resolved.length ? percent.format(probability / resolved.length) : "\u2014";
         this.container.querySelector<HTMLElement>("[aria-label='About phase matched']")!.dataset.tooltip =
             `The model correctly predicted the phase ${hits} times out of ${resolved.length} past forecasts.`;
     }
