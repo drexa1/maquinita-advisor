@@ -19,7 +19,11 @@ const ALFRED_BATCH_SIZE = 450;
 const AVERAGE_DAYS = 200;
 const VOLATILITY_DAYS = 21;
 const TRADING_DAYS = 252;
-// fred.stlouisfed.org resets HTTP/2 streams for Node's default and browser user agents, but serves curl-like ones.
+const RETRIES = 5;
+const RETRIES_WHEN_UNHEALTHY = 1;
+const UNHEALTHY_AFTER = 3;
+const BACKOFF_START = 2000;
+const BACKOFF_MAX = 20000;
 const FRED_USER_AGENT = "curl/8.7.1";
 
 const { signal, ...settings } = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8"));
@@ -45,6 +49,7 @@ export class IngestionService {
     queue = Promise.resolve<unknown>(undefined);
     busy = false;
     documentsBusy = false;
+    strikes = new Map<string, number>();
     documentsJob: Promise<unknown> = Promise.resolve();
     documents: Documents;
     outlook: Map<Region, MacroOutlook>;
@@ -640,21 +645,35 @@ export class IngestionService {
         });
     }
 
+    // Retries HTTP 503 with exponential backoff and jitter, honouring Retry-After.
+    // A host that keeps exhausting its retries gets fewer of them until it answers again, so one outage doesn't stall a whole run.
+    private async fetchRetrying(url: URL, request: RequestInit, label: string, adjust: (retry: number) => void) {
+        const attempt = () => fetch(url, { ...request, signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)]) });
+        const limit = (this.strikes.get(url.hostname) ?? 0) >= UNHEALTHY_AFTER ? RETRIES_WHEN_UNHEALTHY : RETRIES;
+        let response = await attempt();
+        for (let retry = 0; response.status === 503 && retry < limit; retry++) {
+            await response.arrayBuffer();
+            adjust(retry);
+            const header = Number(response.headers.get("retry-after"));
+            const base = Math.min(BACKOFF_MAX, BACKOFF_START * 2 ** retry);
+            const wait = Math.min(BACKOFF_MAX, header > 0 ? header * 1000 : base * (0.8 + Math.random() * 0.4));
+            this.log(`  ${label} HTTP 503: retry ${retry + 1}/${limit} in ${(wait / 1000).toFixed(1)}s`);
+            await delay(wait, undefined, { signal: this.abort.signal });
+            response = await attempt();
+        }
+        this.strikes.set(url.hostname, response.status === 503 ? (this.strikes.get(url.hostname) ?? 0) + 1 : 0);
+        return response;
+    }
+
     private async archiveRequest(url: URL, options: RequestInit = {}) {
         const request = {
             headers: url.hostname === "data-api.ecb.europa.eu" ? { Accept: "text/csv" } : this.userAgent(url),
-            ...options,
-            signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
+            ...options
         };
-        let response = await fetch(url, request);
-        for (let retry = 0; response.status === 503 && retry < 2; retry++) {
-            this.log(`  Archive HTTP 503: retry ${retry + 1}/2`);
-            await response.arrayBuffer();
+        const response = await this.fetchRetrying(url, request, "Archive", retry => {
             if (retry === 1 && url.hostname === "data-api.ecb.europa.eu")
                 url.searchParams.delete("format");
-            await delay((retry + 1) * 2000, undefined, { signal: request.signal });
-            response = await fetch(url, request);
-        }
+        });
         if (!response.ok && response.status !== 304 && response.status !== 404)
             throw new Error(`Archive: HTTP ${response.status}`);
         return response;
@@ -689,21 +708,15 @@ export class IngestionService {
         }
         const request = {
             headers: { ...this.userAgent(url), ...source.headers },
-            signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)]),
             method: source.format === "amundi" ? "POST" : "GET",
             body: source.format === "amundi" ? JSON.stringify({ fields: ["navHistory"] }) : undefined
         };
-        let response = await fetch(url, request);
-        for (let retry = 0; response.status === 503 && retry < 2; retry++) {
-            this.log(`  ${source.id} HTTP 503: retry ${retry + 1}/2`);
-            await response.arrayBuffer();
+        const response = await this.fetchRetrying(url, request, source.id, retry => {
             if (source.format === "csv") {
                 for (const parameter of source.range.slice(0, 2)) url.searchParams.delete(parameter);
-                if (retry === 1) url.searchParams.delete("format");
+                if (retry >= 1) url.searchParams.delete("format");
             }
-            await delay((retry + 1) * 2000, undefined, { signal: request.signal });
-            response = await fetch(url, request);
-        }
+        });
         if (!response.ok)
             throw new Error(`${source.id}: HTTP ${response.status}`);
         if (source.format === "amundi") {
