@@ -4,6 +4,7 @@ db/*.sqlite-shm
 dist/
 docs/concepts/**
 logs/
+models/
 node_modules/
 release/
 public/config/assets.toml

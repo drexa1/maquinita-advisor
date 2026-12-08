@@ -46,3 +46,30 @@ CREATE TABLE IF NOT EXISTS forecasts (
     prediction TEXT,
     observed TEXT
 );
+
+CREATE TABLE IF NOT EXISTS feeds (
+    id TEXT PRIMARY KEY,
+    name TEXT,
+    url TEXT,
+    last_success TEXT,
+    next_check TEXT,
+    last_error TEXT
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    published TEXT,
+    feed TEXT REFERENCES feeds(id),
+    channel TEXT,
+    language TEXT,
+    title TEXT,
+    summary TEXT,
+    url TEXT,
+    fetched_at TEXT,
+    embedding BLOB,
+    novelty REAL,
+    event_id TEXT,
+    topic TEXT,
+    topic_score REAL
+);
+CREATE INDEX IF NOT EXISTS documents_published ON documents(published);
