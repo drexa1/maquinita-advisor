@@ -208,9 +208,12 @@ export class IngestionService {
                 if (options.from) {
                     const growth = calculations.filter(series => selected.has(series.id) && series.inputs.includes(source.id));
                     let months = 0;
-                    if (growth.some(series => series.calculation === "yoy")) months = 12;
-                    else if (growth.some(series => series.calculation === "average_gap" || series.calculation === "realized_vol")) months = 12;
-                    else if (growth.some(series => series.calculation === "qoq")) months = 3;
+                    if (growth.some(series => series.calculation === "yoy"))
+                        months = 12;
+                    else if (growth.some(series => series.calculation === "average_gap" || series.calculation === "realized_vol" || series.calculation === "share_above_average"))
+                        months = 12;
+                    else if (growth.some(series => series.calculation === "qoq"))
+                        months = 3;
                     const start = new Date(from);
                     start.setUTCMonth(start.getUTCMonth() - months);
                     from = start.toISOString().slice(0, 10);
@@ -341,6 +344,25 @@ export class IngestionService {
                     value: divisor ? Number(point.value) / divisor : null,
                     status: divisor ? "derived" : "missing input"
                 });
+            }
+            return points;
+        }
+        if (series.calculation === "share_above_average") {
+            const flags = inputs.map(input => {
+                const above = new Map<string, number>();
+                let sum = 0;
+                input.forEach((point, index) => {
+                    sum += Number(point.value);
+                    if (index >= AVERAGE_DAYS) sum -= Number(input[index - AVERAGE_DAYS].value);
+                    if (index >= AVERAGE_DAYS - 1) above.set(String(point.date), Number(Number(point.value) > sum / AVERAGE_DAYS));
+                });
+                return above;
+            });
+            const dates = [...new Set(flags.flatMap(above => [...above.keys()]))].sort();
+            for (const date of dates) {
+                const known = flags.map(above => above.get(date)).filter(flag => flag !== undefined);
+                if (known.length >= inputs.length * 0.8)
+                    points.push({ date, value: known.reduce((sum, flag) => sum + flag, 0) / known.length * 100, status: "derived" });
             }
             return points;
         }

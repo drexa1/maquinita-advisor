@@ -113,5 +113,11 @@ series = [{ id = "eu.eurostoxx50_trend" }]
 
 [[metric]]
 region = "EU"
+category = "breadth"
+unit = "%"
+series = [{ id = "eu.sector_breadth" }]
+
+[[metric]]
+region = "EU"
 category = "sentiment"
 series = [{ id = "eu.consumer_confidence" }]
