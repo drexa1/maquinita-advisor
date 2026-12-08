@@ -83,6 +83,10 @@ export class IngestionService {
             .sort((a, b) => String(a.id).localeCompare(String(b.id)));
     }
 
+    failed() {
+        return this.list().filter(source => source.last_error !== null).map(source => String(source.id));
+    }
+
     observations(id: string, from = "0001-01-01", to = "9999-12-31", asOf?: string): ReturnType<Sql["getAll"]> {
         if (asOf) {
             const source = catalogue.find(series => series.id === id)!;
