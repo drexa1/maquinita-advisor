@@ -1,9 +1,10 @@
 .idea/
 db/*.sqlite-wal
 db/*.sqlite-shm
-node_modules/
 dist/
+docs/concepts/**
 logs/
+node_modules/
 release/
 public/config/assets.toml
 AGENTS.md

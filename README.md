@@ -11,6 +11,8 @@
 
 ## Maquinita Advisor: an explainer on market weather
 
+![Maquinita Advisor](docs/thumbnail.png)
+
 ### Data sources
 The backend downloads macro history and refreshes it daily while the app runs, using shared SQLite storage at `db/db.sqlite`.  
 Sources and scheduling are configured in `public/config/sources.toml`.
