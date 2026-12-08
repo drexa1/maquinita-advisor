@@ -68,7 +68,7 @@
     font-variant-numeric: tabular-nums;
 }
 .tape-novelty[data-high="true"] {
-    color: light-dark(#a16e2d, #e7bd83);
+    color: light-dark(#32835e, #99d8b8);
 }
 .tape-badge {
     display: inline-block;
@@ -88,6 +88,9 @@
 }
 .tape-feature {
     color: light-dark(#a16e2d, #e7bd83);
+}
+.tape-feature[data-empty="true"] {
+    color: var(--muted);
 }
 .tape-empty {
     margin: 12px 0;

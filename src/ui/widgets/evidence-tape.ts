@@ -83,7 +83,8 @@ class EvidenceTapeWidget {
         cell("tape-claim", link);
         const novelty = cell("tape-novelty", item.novelty === null ? "\u2014" : item.novelty.toFixed(2));
         novelty.dataset.high = String((item.novelty ?? 0) >= 0.7);
-        cell("tape-feature", item.featureChannel ?? "\u2014");
+        const feature = cell("tape-feature", item.featureChannel ?? "\u2014");
+        feature.dataset.empty = String(item.featureChannel === null);
         return row;
     }
 
