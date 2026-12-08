@@ -1,0 +1,98 @@
+# How stored documents become the Narrative topology and the Evidence tape.
+# Multilingual sentence model, run locally. Downloaded once (about 120 MB) into the models folder.
+model = "Xenova/paraphrase-multilingual-MiniLM-L12-v2"
+
+# Topology
+window_days = 7  # documents newer than this are clustered
+clusters = 7     # number of narrative clusters to look for
+min_events = 24  # fewer unique events than this: no topology yet
+
+# Items at least this similar (cosine, 0 to 1) and within duplicate_hours are one event
+duplicate_threshold = 0.72
+duplicate_hours = 72
+
+# Novelty is 1 minus the similarity to the closest item of the previous novelty_days.
+novelty_days = 7
+novelty_floor = 0.25
+
+# An item joins a topic when it is at least this similar to the topic description.
+topic_threshold = 0.3
+
+# Topic descriptions label the clusters and supply the Evidence tape's feature channel.
+[[topic]]
+id = "energy"
+label = "ENERGY SUPPLY"
+channel = "Oil / inflation"
+description = "Oil, gas and energy supply, prices and OPEC decisions"
+
+[[topic]]
+id = "policy"
+label = "POLICY PATH"
+channel = "Rates / duration"
+description = "Central bank interest rate decisions and monetary policy outlook"
+
+[[topic]]
+id = "inflation"
+label = "PRICES"
+channel = "Inflation / prices"
+description = "Inflation, consumer prices and the cost of living"
+
+[[topic]]
+id = "growth"
+label = "GROWTH & JOBS"
+channel = "Growth / labour"
+description = "Economic growth, GDP, recession risk, jobs and unemployment"
+
+[[topic]]
+id = "credit"
+label = "CREDIT"
+channel = "Credit / funding"
+description = "Credit markets, bank stress, debt defaults and financial stability"
+
+[[topic]]
+id = "earnings"
+label = "EARNINGS"
+channel = "Earnings / breadth"
+description = "Company earnings results, profits and stock market performance"
+
+[[topic]]
+id = "tech"
+label = "AI / CAPEX"
+channel = "Earnings / capex"
+description = "Artificial intelligence, technology companies and capital spending"
+
+[[topic]]
+id = "geopolitics"
+label = "GEOPOLITICS"
+channel = "Risk / trade"
+description = "War, sanctions, tariffs, trade disputes and geopolitical tension"
+
+[[topic]]
+id = "currency"
+label = "CURRENCIES"
+channel = "EUR / FX"
+description = "Euro, dollar, exchange rates and currency markets"
+
+[[topic]]
+id = "fiscal"
+label = "FISCAL & DEBT"
+channel = "Rates / fiscal"
+description = "Government budgets, public debt, taxes and fiscal policy"
+
+[[topic]]
+id = "housing"
+label = "HOUSING"
+channel = "Real estate"
+description = "Housing market, mortgages, property prices and real estate"
+
+[[topic]]
+id = "crypto"
+label = "CRYPTO"
+channel = "Crypto"
+description = "Cryptocurrency, bitcoin and digital assets"
+
+[[topic]]
+id = "metals"
+label = "METALS"
+channel = "Commodities"
+description = "Gold, silver, copper and other commodity prices"

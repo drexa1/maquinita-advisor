@@ -31,6 +31,11 @@ export class Sql {
         return statement.all(...values);
     }
 
+    getLatest(table: string, field: string, limit: number, columns: string[] = []) {
+        const selected = columns.length ? columns.map(column => `"${column}"`).join(", ") : "*";
+        return this.statement(`SELECT ${selected} FROM "${table}" ORDER BY "${field}" DESC LIMIT ?`).all(limit);
+    }
+
     save(table: string, data: Record<string, SQLInputValue>, keys: string[] = [], compare = Object.keys(data)) {
         const fields = Object.keys(data);
         const columns = fields.map(field => `"${field}"`).join(", ");

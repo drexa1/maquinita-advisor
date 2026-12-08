@@ -13,6 +13,7 @@ import { Documents, narratives as narrativeSettings } from "./documents";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { SourcesConfig } from "../types/sources";
 import type { Region } from "../types/macro-regime";
+import type { DocumentRow, EvidenceItem } from "../types/evidence";
 
 const ALFRED_BATCH_SIZE = 450;
 const AVERAGE_DAYS = 200;
@@ -119,17 +120,11 @@ export class IngestionService {
         };
     }
 
-    evidenceTape(limit = 80) {
+    evidenceTape(limit = 80): EvidenceItem[] {
         const channels = new Map(narrativeSettings.topics.map(topic => [topic.id, topic.channel]));
-        return this.database.getAll("documents")
-            .sort((a, b) => String(b.published).localeCompare(String(a.published)))
-            .slice(0, limit)
-            .map(row => ({
-                id: String(row.id), published: String(row.published), feed: String(row.feed), channel: String(row.channel),
-                language: String(row.language), title: String(row.title), summary: String(row.summary), url: String(row.url),
-                novelty: row.novelty == null ? null : Number(row.novelty),
-                featureChannel: row.topic ? channels.get(String(row.topic)) ?? null : null
-            }));
+        const columns: (keyof DocumentRow)[] = ["id", "published", "feed", "channel", "language", "title", "summary", "url", "novelty", "topic"];
+        const rows = this.database.getLatest("documents", "published", limit, columns) as unknown as DocumentRow[];
+        return rows.map(({ topic, ...row }) => ({ ...row, featureChannel: topic ? channels.get(topic) ?? null : null }));
     }
 
     narratives() {
