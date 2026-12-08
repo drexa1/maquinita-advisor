@@ -18,6 +18,8 @@ Sources and scheduling are configured in `public/config/sources.toml`.
 `npm run ingestion:run` to refresh data and backfill available historical releases without starting the app.  
 `npm run db:dev:status` to check coverage.
 
+> **Git LFS:** `db/db.sqlite` is stored with Git LFS. Run `git lfs install` before pulling.
+
 ## Widgets
 
 ### Assets configuration
