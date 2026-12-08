@@ -16,6 +16,8 @@ const ALFRED_BATCH_SIZE = 450;
 const AVERAGE_DAYS = 200;
 const VOLATILITY_DAYS = 21;
 const TRADING_DAYS = 252;
+// fred.stlouisfed.org resets HTTP/2 streams for Node's default and browser user agents, but serves curl-like ones.
+const FRED_USER_AGENT = "curl/8.7.1";
 
 const { signal, ...settings } = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8"));
 const config: SourcesConfig = { ...settings, signals: signal } as unknown as SourcesConfig;
@@ -281,6 +283,10 @@ export class IngestionService {
         } finally {
             this.busy = false;
         }
+    }
+
+    private userAgent(url: URL) {
+        return url.hostname.endsWith("stlouisfed.org") ? { "User-Agent": FRED_USER_AGENT } : undefined;
     }
 
     private log(message: string) {
@@ -563,7 +569,7 @@ export class IngestionService {
 
     private async archiveRequest(url: URL, options: RequestInit = {}) {
         const request = {
-            headers: url.hostname === "data-api.ecb.europa.eu" ? { Accept: "text/csv" } : undefined,
+            headers: url.hostname === "data-api.ecb.europa.eu" ? { Accept: "text/csv" } : this.userAgent(url),
             ...options,
             signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)])
         };
@@ -609,7 +615,7 @@ export class IngestionService {
             url.searchParams.set("period2", String(Date.parse(to) / 1000 + 86400));
         }
         const request = {
-            headers: source.headers,
+            headers: { ...this.userAgent(url), ...source.headers },
             signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(60000)]),
             method: source.format === "amundi" ? "POST" : "GET",
             body: source.format === "amundi" ? JSON.stringify({ fields: ["navHistory"] }) : undefined
