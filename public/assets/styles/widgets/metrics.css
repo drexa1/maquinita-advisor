@@ -73,4 +73,16 @@
     border-bottom: 1px dashed light-dark(#24374740, #b6d6e040);
     height: 1px;
     align-self: center;
+}.metric-tooltip-header {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+.metric-tooltip-header span {
+    color: var(--muted);
+}
+.tooltip hr {
+    margin: 5px 0;
+    border: 0;
+    border-top: 1px solid light-dark(#172a3725, #ffffff25);
 }

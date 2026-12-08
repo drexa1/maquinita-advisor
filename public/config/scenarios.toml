@@ -13,7 +13,7 @@ enabled = false
 [[scenario]]
 id = "crypto-collapse"
 name = "Crypto collapse"
-description = "Crypto falls to zero over 12 months."
+description = "Crypto falls to zero over 12 months"
 color = "#e7bc7c"
 enabled = false
 shock_months = 12
@@ -22,7 +22,7 @@ shocks = { CRYPTO = -1.0 }
 [[scenario]]
 id = "global-recession"
 name = "Global recession"
-description = "Equities −25%, crypto −50% shock; slower growth for 3 years."
+description = "Equities −25%, crypto −50% shock; slower growth for 3 years"
 color = "#e7a1a1"
 enabled = false
 shock_months = 12
@@ -34,7 +34,7 @@ inflation_shift = -0.005
 [[scenario]]
 id = "rate-cuts"
 name = "Rate cuts"
-description = "Higher investment returns, lower savings interest; inflation +0.5 pp for 3 years."
+description = "Higher investment returns, lower savings interest; inflation +0.5 pp for 3 years"
 color = "#7fb0f0"
 group = "rates"
 enabled = false
@@ -45,7 +45,7 @@ inflation_shift = 0.005
 [[scenario]]
 id = "rate-hikes"
 name = "Rate hikes"
-description = "Lower investment returns, savings interest +2 pp; inflation −0.5 pp for 3 years."
+description = "Lower investment returns, savings interest +2 pp; inflation −0.5 pp for 3 years"
 color = "#dccb6e"
 group = "rates"
 enabled = false
@@ -56,7 +56,7 @@ inflation_shift = -0.005
 [[scenario]]
 id = "technology-boom"
 name = "Technology boom"
-description = "Fund yields +2 pp, Amundi +4 pp, for 5 years."
+description = "Fund yields +2 pp, Amundi +4 pp, for 5 years"
 color = "#83dcb4"
 enabled = false
 duration_months = 60

@@ -100,7 +100,7 @@ class MetricsWidget {
             chart.append(line);
         }
         cell.append(text, chart);
-        cell.dataset.tooltip = this.tooltip(labels[category] ?? category, series, fuse, latest?.date);
+        cell.append(this.tooltip(labels[category] ?? category, series, fuse, latest?.date, cell));
         return cell;
     }
 
@@ -109,12 +109,26 @@ class MetricsWidget {
         return `${signed && value > 0 ? "+" : ""}${text}${unit}`;
     }
 
-    private tooltip(label: string, series: { name: string; transform?: string; invert?: boolean }[], fuse: string | undefined, date?: string) {
-        if (!series.length || !date) return `${label}: no data yet`;
-        const lines = series.map(item => `\u2022 ${item.name}${[item.transform === "yoy" ? "year on year" : "", item.invert ? "inverted" : ""]
-            .filter(Boolean).map(note => `, ${note}`).join("")}`);
-        const method = fuse === "zscore" ? "Average of the series, each standardised against its own history (σ = standard deviations)"
-            : fuse === "mean" ? "Average of the series" : "Single series";
-        return `${label} \u00b7 ${monthFormat.format(new Date(`${date}-01`))}\n${method}\n${lines.join("\n")}`;
+    private tooltip(label: string, series: { name: string; transform?: string; invert?: boolean }[], fuse: string | undefined, date: string | undefined, cell: HTMLElement) {
+        const template = document.createElement("template");
+        template.dataset.tooltipContent = "";
+        const header = document.createElement("div");
+        header.className = "metric-tooltip-header";
+        const title = document.createElement("strong");
+        title.textContent = label;
+        header.append(title);
+        const month = document.createElement("span");
+        month.textContent = `[${date ? monthFormat.format(new Date(`${date}-01`)) : "no data"}]`;
+        header.append(month);
+        const divider = document.createElement("hr");
+        const list = document.createElement("div");
+        const method = !series.length ? undefined : fuse === "zscore" ? "Average of the series (each standardised):"
+            : fuse === "mean" ? "Average of the series:" : "Single series:";
+        const lines = series.length ? series.map(item => `\u2022 ${item.name}${[item.transform === "yoy" ? "year on year" : "", item.invert ? "inverted" : ""]
+            .filter(Boolean).map(note => `, ${note}`).join("")}`) : ["No series configured yet"];
+        list.textContent = [...method ? [method] : [], ...lines].join("\n");
+        template.content.append(header, divider, list);
+        cell.dataset.tooltip = `${label}: ${lines.join(", ")}`;
+        return template;
     }
 }
