@@ -32,25 +32,25 @@
 .tape-table th {
     position: sticky;
     top: 0;
-    padding: 3px 6px;
+    padding: 9px 3px;
     background: light-dark(#f2f3f5f0, #10202bf0);
-    color: var(--muted);
-    font-size: 9px;
-    font-weight: 400;
+    color: light-dark(#687a89, #b4c5cf);
+    font-size: 10px;
+    font-weight: 500;
     text-align: left;
-    border-bottom: 1px solid light-dark(#24374720, #ffffff18);
+    white-space: nowrap;
 }
 .tape-table td {
-    padding: 5px 6px;
+    padding: 5px 3px;
     border-bottom: 1px solid light-dark(#24374710, #ffffff0a);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.tape-time-col { width: 17%; }
+.tape-time-col { width: 13%; }
 .tape-channel-col { width: 14%; }
 .tape-novelty-col { width: 12%; }
-.tape-feature-col { width: 22%; }
+.tape-feature-col { width: 24%; }
 .tape-time, .tape-novelty {
     color: var(--muted);
     font-variant-numeric: tabular-nums;

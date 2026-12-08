@@ -53,6 +53,9 @@
     width: 100%;
     min-height: 0;
     overflow: hidden;
+    --reveal-delay: 0ms;
+    --reveal-duration: .9s;
+    --reveal-elapsed: 0ms;
 }
 .macro-quadrant {
     opacity: .06;
@@ -89,6 +92,12 @@
     stroke-width: 1.8;
     stroke-linecap: round;
 }
+.macro-chart[data-reveal="true"] .macro-trail line {
+    animation: macro-draw var(--reveal-duration) ease-out calc(var(--reveal-delay) + var(--reveal-elapsed)) backwards;
+}
+.macro-chart[data-reveal="true"] :is(.macro-reading, .macro-reveal-fade) {
+    animation: macro-fade .6s ease-out calc(var(--reveal-delay) + var(--reveal-elapsed)) backwards;
+}
 .macro-halo, .macro-head {
     fill: var(--macro-color);
 }
@@ -109,8 +118,16 @@
     50% { opacity: .4; }
     to { transform: scale(2); opacity: 0; }
 }
+@keyframes macro-draw {
+    from { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+}
+@keyframes macro-fade {
+    from { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-    [data-current="true"] .macro-halo {
+    [data-current="true"] .macro-halo,
+    .macro-chart[data-reveal="true"] :is(.macro-trail line, .macro-reading, .macro-reveal-fade) {
         animation: none;
     }
 }

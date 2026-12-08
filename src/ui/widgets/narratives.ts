@@ -60,10 +60,11 @@ class NarrativesWidget {
         const largest = Math.max(...clusters.map(cluster => cluster.share));
         const maximum = Math.min(height * 0.2, width * 0.09);
         const minimum = Math.min(maximum * 0.5, 14);
-        const top = 14;
+        const inset = { top: 18, right: 8, bottom: 8, left: 18 };
         const bubbles = clusters.map(cluster => ({
             cluster, radius: minimum + (maximum - minimum) * Math.sqrt(cluster.share / largest),
-            x: maximum + cluster.x * (width - 2 * maximum), y: top + maximum + cluster.y * (height - top - 2 * maximum)
+            x: inset.left + maximum + cluster.x * (width - inset.left - inset.right - 2 * maximum),
+            y: inset.top + maximum + cluster.y * (height - inset.top - inset.bottom - 2 * maximum)
         }));
         for (let round = 0; round < 120; round++) {
             for (const first of bubbles) for (const second of bubbles) {
@@ -79,8 +80,8 @@ class NarrativesWidget {
                 second.y += dy / gap * overlap / 2;
             }
             for (const bubble of bubbles) {
-                bubble.x = Math.max(bubble.radius + 2, Math.min(width - bubble.radius - 2, bubble.x));
-                bubble.y = Math.max(top + bubble.radius, Math.min(height - bubble.radius - 2, bubble.y));
+                bubble.x = Math.max(inset.left + bubble.radius, Math.min(width - inset.right - bubble.radius, bubble.x));
+                bubble.y = Math.max(inset.top + bubble.radius, Math.min(height - inset.bottom - bubble.radius, bubble.y));
             }
         }
         for (const [from, to] of this.data!.edges) {

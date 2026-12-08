@@ -9,6 +9,7 @@ const regimes: Record<string, string> = {
 };
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const TRAIL_MONTHS = 36;
+const REVEAL_MS = 2200;
 const explanations: Record<string, string> = {
     Goldilocks: [
         "Goldilocks (Rising Growth, Falling Inflation)\nExpansion paired with cooling prices.",
@@ -58,6 +59,7 @@ class MacroRadarWidget {
     cursor = 0;
     frame = 0;
     started: number | undefined;
+    revealStart?: number;
     plot = { x: 315, y: 139, width: 264, height: 118 };
     readonly slider: HTMLInputElement;
     readonly play: HTMLButtonElement;
@@ -71,6 +73,7 @@ class MacroRadarWidget {
             this.play.disabled = this.slider.disabled = true;
             this.container.querySelector("[data-macro-regime]")!.textContent = "Loading history";
             this.container.querySelector("[data-macro-drawing]")!.setAttribute("visibility", "hidden");
+            this.revealStart = undefined;
             void this.load();
         });
         this.slider = container.querySelector("[data-macro-time]")!;
@@ -135,6 +138,7 @@ class MacroRadarWidget {
                 return;
             }
             this.container.querySelector("[data-macro-drawing]")!.removeAttribute("visibility");
+            this.revealStart ??= performance.now();
             this.cursor = following ? points.length - 1 : Math.max(0, points.findIndex(point => point.date.slice(0, 7) === selected?.slice(0, 7)));
             this.slider.max = String(points.length - 1);
             this.container.querySelector("[data-macro-strip]")!.innerHTML = points.map(point =>
@@ -157,6 +161,14 @@ class MacroRadarWidget {
     }
 
     private draw() {
+        const chart = this.container.querySelector<SVGSVGElement>(".macro-chart")!;
+        const elapsed = performance.now() - (this.revealStart ?? 0);
+        if (this.revealStart !== undefined && elapsed < REVEAL_MS) {
+            chart.dataset.reveal = "true";
+            chart.style.setProperty("--reveal-elapsed", `${-elapsed}ms`);
+        } else {
+            delete chart.dataset.reveal;
+        }
         const { x, y, width, height } = this.plot;
         const index = Math.floor(this.cursor);
         const point = this.points[index];
@@ -172,6 +184,7 @@ class MacroRadarWidget {
                 x1="${x + recent[offset].x * width}" y1="${y - recent[offset].y * height}"
                 x2="${x + item.x * width}" y2="${y - item.y * height}"
                 stroke="${regimes[item.regime]}" opacity="${.45 * Math.max(0, 1 - age / TRAIL_MONTHS) ** 4}"
+                pathLength="1" style="--reveal-delay: ${offset * 18}ms"
             />`;
         }).join("");
         this.container.querySelector<HTMLElement>(".macro-widget")!.style.setProperty("--macro-color", regimes[point.regime]);
@@ -220,11 +233,11 @@ class MacroRadarWidget {
         const end = future.at(-1)!;
         const [endX, endY] = positions.at(-1)!;
         drawing.innerHTML = `
-            <path class="macro-projection" d="M${positions[0].join(" ")} ${path}"/>
-            <circle class="macro-forecast-dot" cx="${positions[0][0]}" cy="${positions[0][1]}" r="2"/>
-            <circle class="macro-forecast-dot" cx="${endX}" cy="${endY}" r="2"
+            <path class="macro-projection macro-reveal-fade" d="M${positions[0].join(" ")} ${path}" style="--reveal-delay: 400ms"/>
+            <circle class="macro-forecast-dot macro-reveal-fade" cx="${positions[0][0]}" cy="${positions[0][1]}" r="2" style="--reveal-delay: 650ms"/>
+            <circle class="macro-forecast-dot macro-reveal-fade" cx="${endX}" cy="${endY}" r="2" style="--reveal-delay: 700ms"
                 data-tooltip="${end.date}: ${end.regime}, ${Math.round(Math.max(...end.probabilities) * 100)}%"/>
-            <text class="macro-forecast-marker" x="${endX + 5}" y="${endY + 10}">+${this.lookAhead}m</text>`;
+            <text class="macro-forecast-marker macro-reveal-fade" x="${endX + 5}" y="${endY + 10}" style="--reveal-delay: 750ms">+${this.lookAhead}m</text>`;
         const target = future.find(target => target.date.slice(0, 7) === point.date.slice(0, 7));
         const actual = target && forecast.observed.find(observed => observed.date === target.date);
         if (target) {
@@ -237,7 +250,7 @@ class MacroRadarWidget {
             const dy = inflation - target.inflationGap;
             const inside = actual?.inside ?? (c * dx * dx - 2 * b * dx * dy + a * dy * dy) / (a * c - b * b) <= target.radius ** 2;
             this.container.querySelector<HTMLElement>(".macro-widget")!.style.setProperty("--macro-drift-color", inside ? "var(--macro-goldilocks)" : "var(--macro-stagflation)");
-            drawing.insertAdjacentHTML("beforeend", `<line class="macro-drift" x1="${x + target.x * width}" y1="${y - target.y * height}" x2="${x + (actual?.x ?? point.x) * width}" y2="${y - (actual?.y ?? point.y) * height}"/>`);
+            drawing.insertAdjacentHTML("beforeend", `<line class="macro-drift macro-reveal-fade" style="--reveal-delay: 850ms" x1="${x + target.x * width}" y1="${y - target.y * height}" x2="${x + (actual?.x ?? point.x) * width}" y2="${y - (actual?.y ?? point.y) * height}"/>`);
         }
     }
 
