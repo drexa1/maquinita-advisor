@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 
 const output = execFileSync("sqlite3", [
-    "-readonly",
+    "-cmd",
+    "PRAGMA query_only = ON",
     "-header",
     "-column",
     "db/db.sqlite",
