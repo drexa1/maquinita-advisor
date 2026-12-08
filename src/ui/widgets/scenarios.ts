@@ -51,6 +51,13 @@ class ScenariosWidget {
         void this.load();
     }
 
+    // One clause per line; a clause after ";" starts a new sentence.
+    private hint(description: string) {
+        return description
+            .split(/(?<=[,;])\s+/)
+            .map((clause, index, clauses) => clauses[index - 1]?.endsWith(";") ? clause.charAt(0).toUpperCase() + clause.slice(1) : clause).join("\n");
+    }
+
     private async loadAssets() {
         try {
             const list = window.assets ? await window.assets.list()
@@ -119,7 +126,7 @@ class ScenariosWidget {
             const info = row.querySelector<HTMLButtonElement>("[data-scenario-info]")!;
             if (hypothesis.description) {
                 info.hidden = false;
-                info.dataset.tooltip = hypothesis.description;
+                info.dataset.tooltip = this.hint(hypothesis.description);
                 info.setAttribute("aria-label", `About ${name}`);
                 renderIcons(info);
             }
