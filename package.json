@@ -19,6 +19,8 @@
     "web:dev:run": "tsc && vite --port 3000"
   },
   "dependencies": {
+    "@huggingface/transformers": "latest",
+    "fast-xml-parser": "latest",
     "koffi": "latest",
     "lucide": "latest",
     "smol-toml": "latest"
@@ -50,7 +52,10 @@
     },
     "mac": {
       "target": "dmg",
-      "files": ["!node_modules/koffi/**", "!node_modules/@koromix/koffi-*/**"],
+      "files": [
+        "!node_modules/koffi/**",
+        "!node_modules/@koromix/koffi-*/**"
+      ],
       "category": "public.app-category.finance"
     },
     "linux": {
