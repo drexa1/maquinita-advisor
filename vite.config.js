@@ -13,7 +13,7 @@ module.exports = {
     plugins: [{
         name: "assets-config",
         configureServer(server) {
-            const backend = new IngestionService(resolve("db/db.sqlite"));
+            const backend = new IngestionService(resolve("db/db.sqlite"), true, resolve("logs"));
             server.middlewares.use("/api/metrics", backend.serve.bind(backend));
             server.httpServer.once("close", () => void backend.close());
             server.middlewares.use("/api/assets", serveAssets.bind(null, resolve("public/config/assets.toml")));

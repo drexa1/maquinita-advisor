@@ -1,6 +1,6 @@
 import { Sql } from "../repository/sql";
 import path from "node:path";
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
@@ -42,7 +42,7 @@ export class IngestionService {
     outlook: Map<Region, MacroOutlook>;
     progress?: (message: string) => void;
 
-    constructor(file: string, automatic = true) {
+    constructor(file: string, automatic = true, private readonly logs?: string) {
         this.database = new Sql(file);
         this.outlook = new Map([
             ["us", new MacroOutlook(this.database)],
@@ -123,7 +123,7 @@ export class IngestionService {
 
     sync(options: { series?: string; from?: string; to?: string; force?: boolean } = {}) {
         const job = this.queue.then(() => this.run(options));
-        this.queue = job.catch(() => undefined);
+        this.queue = job.catch(error => this.write(`Error: ${error instanceof Error ? error.stack ?? error.message : error}`));
         return job;
     }
 
@@ -224,19 +224,19 @@ export class IngestionService {
                         from = String(state.history_start);
                 }
                 if (from > to) continue;
-                this.progress?.(`[${step}/${total}] ${source.id}: fetching observations ${from} to ${to}`);
+                this.log(`[${step}/${total}] ${source.id}: fetching observations ${from} to ${to}`);
                 try {
                     const series = await this.fetchSeries(source, from, to);
                     this.replace(source.id, series, from, to);
-                    this.progress?.(`  Saved ${series.length} observations`);
+                    this.log(`  Saved ${series.length} observations`);
                     updated.push(source.id);
                     if (source.vintage_url)
                         await this.fetchVintages(source);
-                    this.progress?.(`  Done: ${source.id}`);
+                    this.log(`  Done: ${source.id}`);
                 } catch (error) {
                     if (this.abort.signal.aborted) break;
                     failed[source.id] = String(error);
-                    this.progress?.(`  Failed: ${error}`);
+                    this.log(`  Failed: ${error}${error instanceof Error && error.cause ? ` (${error.cause})` : ""}`);
                     this.database.update("sources", {
                         last_error: String(error),
                         next_check: new Date(Date.now() + config.schedule.retry_minutes * 60000).toISOString()
@@ -249,7 +249,7 @@ export class IngestionService {
                 const state = this.database.get("sources", { id: series.id })!;
                 if (!options.force && !options.from && state.last_success && !series.inputs.some(id => updated.includes(id)))
                     continue;
-                this.progress?.(`[${step}/${total}] ${series.id}: calculating`);
+                this.log(`[${step}/${total}] ${series.id}: calculating`);
                 const waiting = series.inputs.some(id => {
                     const input = this.database.get("sources", { id })!;
                     const availableFrom = catalogue.find(series => series.id === id)!.available_from;
@@ -258,26 +258,44 @@ export class IngestionService {
                 });
                 if (waiting) {
                     failed[series.id] = "Waiting for source data";
-                    this.progress?.(`  Waiting for source data: ${series.inputs.join(", ")}`);
+                    this.log(`  Waiting for source data: ${series.inputs.join(", ")}`);
                     this.database.update("sources", { last_error: failed[series.id] }, { id: series.id });
                     continue;
                 }
                 const from = options.from ?? String(state.history_start);
                 const points = this.calculate(series).filter(point => point.date >= from && point.date <= to);
                 this.replace(series.id, points, from, to);
-                this.progress?.(`  Saved ${points.length} observations`);
+                this.log(`  Saved ${points.length} observations`);
                 updated.push(series.id);
             }
             if (updated.length) {
                 if (updated.some(id => catalogue.find(series => series.id === id)!.category !== "asset-price")) {
-                    this.progress?.("Updating regime forecasts");
+                    this.log("Updating regime forecasts");
                     await this.outlook.get("us")!.read();
                 }
                 for (const listener of this.listeners) listener(updated);
             }
+            if (updated.length || Object.keys(failed).length)
+                this.write(`Run finished: ${updated.length} updated, ${Object.keys(failed).length} failed${Object.keys(failed).length ? ` (${Object.keys(failed).join(", ")})` : ""}`);
             return { busy: false, updated, failed, unavailable };
         } finally {
             this.busy = false;
+        }
+    }
+
+    private log(message: string) {
+        this.progress?.(message);
+        this.write(message);
+    }
+
+    private write(message: string) {
+        if (!this.logs) return;
+        const now = new Date().toISOString();
+        try {
+            mkdirSync(this.logs, { recursive: true });
+            appendFileSync(path.join(this.logs, `ingestion-${now.slice(0, 10)}.log`), `${now} ${message}\n`);
+        } catch (error) {
+            console.warn("Could not write ingestion log:", error);
         }
     }
 
@@ -406,7 +424,7 @@ export class IngestionService {
                 .map(point => String(point.date)));
             for (let page = 1, pages = 1; page <= pages; page++) {
                 url.searchParams.set("page", String(page));
-                this.progress?.(`  ${source.id}: release calendar ${page}/${pages}`);
+                this.log(`  ${source.id}: release calendar ${page}/${pages}`);
                 const html = await (await this.archiveRequest(url)).text();
                 pages = Math.max(pages, ...[...html.matchAll(/page=(\d+)/g)].map(match => Number(match[1])));
                 const rows = [["TIME_PERIOD", "OBS_VALUE", "VALID_FROM", "OBS_STATUS"]];
@@ -427,7 +445,7 @@ export class IngestionService {
         const origin = url.hostname === "alfred.stlouisfed.org" ? "alfred" : "ecb";
         const versions = this.database.getAll("vintages", { source_id: source.id, origin });
         if (origin === "alfred") {
-            this.progress?.(`  ${source.id}: reading ALFRED release dates`);
+            this.log(`  ${source.id}: reading ALFRED release dates`);
             const form = await (await this.archiveRequest(url)).text();
             const selection = form.match(/<select id="form_selected_vintage_dates"[\s\S]*?<\/select>/)![0];
             const previous = versions.map(point => String(point.vintage_date)).sort().at(-1);
@@ -448,7 +466,7 @@ export class IngestionService {
                 throw new Error(`${source.id}: no archived release dates`);
             rows = [];
             for (let offset = 0; offset < dates.length; offset += ALFRED_BATCH_SIZE) {
-                this.progress?.(`  ${source.id}: archive batch ${Math.floor(offset / ALFRED_BATCH_SIZE) + 1}/${Math.ceil(dates.length / ALFRED_BATCH_SIZE)}`);
+                this.log(`  ${source.id}: archive batch ${Math.floor(offset / ALFRED_BATCH_SIZE) + 1}/${Math.ceil(dates.length / ALFRED_BATCH_SIZE)}`);
                 body.delete("form[selected_vintage_dates][]");
                 for (const date of dates.slice(offset, offset + ALFRED_BATCH_SIZE))
                     body.append("form[selected_vintage_dates][]", date);
@@ -485,7 +503,7 @@ export class IngestionService {
             }
             for (const [from, to, updatedAfter] of periods) {
                 const phase = updatedAfter ? `archive updates since ${updatedAfter}` : `archive ${from} to ${to}`;
-                this.progress?.(`  ${source.id}: ${phase}`);
+                this.log(`  ${source.id}: ${phase}`);
                 if (updatedAfter) url.searchParams.set("updatedAfter", updatedAfter);
                 else url.searchParams.delete("updatedAfter");
                 const range = [from, to].map(date => this.period(date, source.frequency));
@@ -551,7 +569,7 @@ export class IngestionService {
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
-            this.progress?.(`  Archive HTTP 503: retry ${retry + 1}/2`);
+            this.log(`  Archive HTTP 503: retry ${retry + 1}/2`);
             await response.arrayBuffer();
             if (retry === 1 && url.hostname === "data-api.ecb.europa.eu")
                 url.searchParams.delete("format");
@@ -598,7 +616,7 @@ export class IngestionService {
         };
         let response = await fetch(url, request);
         for (let retry = 0; response.status === 503 && retry < 2; retry++) {
-            this.progress?.(`  ${source.id} HTTP 503: retry ${retry + 1}/2`);
+            this.log(`  ${source.id} HTTP 503: retry ${retry + 1}/2`);
             await response.arrayBuffer();
             if (source.format === "csv") {
                 for (const parameter of source.range.slice(0, 2)) url.searchParams.delete(parameter);

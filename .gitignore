@@ -3,6 +3,7 @@ db/*.sqlite-wal
 db/*.sqlite-shm
 node_modules/
 dist/
+logs/
 release/
 public/config/assets.toml
 AGENTS.md

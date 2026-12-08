@@ -45,7 +45,10 @@ if (!app.requestSingleInstanceLock()) {
         const database = app.isPackaged
             ? path.join(app.getPath("userData"), "db", "db.sqlite")
             : path.join(app.getAppPath(), "db", "db.sqlite");
-        const backend = new IngestionService(database);
+        const logs = app.isPackaged
+            ? path.join(app.getPath("userData"), "logs")
+            : path.join(app.getAppPath(), "logs");
+        const backend = new IngestionService(database, true, logs);
         backend.onChange(series => win?.webContents.send("metrics:changed", series));
         ipcMain.handle("metrics:list", () => backend.list());
         ipcMain.handle("metrics:status", () => backend.status());
