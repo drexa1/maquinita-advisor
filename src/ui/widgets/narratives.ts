@@ -97,10 +97,9 @@ class NarrativesWidget {
             group.setAttribute("class", "narrative");
             group.style.setProperty("--narrative-color", `var(${COLORS[index % COLORS.length]})`);
             group.dataset.tooltip = [
-                `${cluster.label}`,
-                `${percent.format(cluster.share)} of articles \u00b7 ${cluster.events} events \u00b7 novelty ${cluster.novelty.toFixed(2)}`,
-                ...cluster.headlines.map(headline => `\u2022 ${headline.title} (${headline.channel})`)
-            ].join("\n");
+                `${cluster.label}\n${percent.format(cluster.share)} of articles \u00b7 ${cluster.events} events \u00b7 novelty ${cluster.novelty.toFixed(2)}`,
+                cluster.headlines.map(headline => `\u2022 ${headline.title} (${headline.channel})`).join("\n")
+            ].filter(Boolean).join("\n\n");
             const circle = document.createElementNS(SVG, "circle");
             circle.setAttribute("class", "narrative-bubble");
             circle.setAttribute("cx", String(x));
