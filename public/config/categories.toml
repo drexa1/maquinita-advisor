@@ -5,8 +5,8 @@ categories = [
     "credit-stress",
     "volatility",
     "trend-price",
-    "breadth",
-    "sentiment"
+    "sentiment",
+    "breadth"
 ]
 
 [[metric]]
