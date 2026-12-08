@@ -209,6 +209,7 @@
 :is(.asset-symbol, .projection-color)[data-type="STOCK"] { color: light-dark(#3b73ba, #7fb0f0); background: #7fb0f012; border-color: #7fb0f026; }
 :is(.asset-symbol, .projection-color)[data-type="COMM"] { color: light-dark(#927b13, #dccb6e); background: #dccb6e12; border-color: #dccb6e26; }
 :is(.asset-symbol, .projection-color)[data-type="PENS"] { color: light-dark(#288691, #6fcfd8); background: #6fcfd812; border-color: #6fcfd826; }
+:is(.asset-symbol, .projection-color)[data-type="RS"] { color: light-dark(#a1498a, #e59bd0); background: #e59bd012; border-color: #e59bd026; }
 :is(.asset-symbol, .projection-color)[data-type="OTHER"] { color: light-dark(#677181, #a4a9b5); background: #a4a9b512; border-color: #a4a9b526; }
 .asset-name, .asset-account {
     display: block;
@@ -240,6 +241,7 @@
 .asset-type[data-type="STOCK"] { background: #7fb0f026; color: light-dark(#356aa5, #b3d0f6); }
 .asset-type[data-type="COMM"] { background: #dccb6e26; color: light-dark(#7d6917, #e8dca0); }
 .asset-type[data-type="PENS"] { background: #6fcfd826; color: light-dark(#267780, #a6e3e8); }
+.asset-type[data-type="RS"] { background: #e59bd026; color: light-dark(#8d3c74, #efbfe0); }
 .asset-type[data-type="OTHER"] { background: #a4a9b526; color: light-dark(#606978, #c6c9d1); }
 .assets-reorder {
     width: 20px;

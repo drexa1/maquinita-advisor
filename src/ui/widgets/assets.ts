@@ -24,6 +24,7 @@ const assetIcons: Record<string, string> = {
     "STOCK": "stock",
     "COMM": "commodity",
     "PENS": "pension",
+    "RS": "property",
     "OTHER": "other",
     "CRYPTO:BTC": "bitcoin",
     "CRYPTO:ETH": "ethereum",

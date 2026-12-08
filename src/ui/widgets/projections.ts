@@ -1,5 +1,6 @@
 import { assetTypes, type Asset, type AssetsConfig } from "../../types/assets.js";
 
+import type { Window } from "../../types/global.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
 
 const returns: Record<Asset["type"], number> = {
@@ -11,6 +12,7 @@ const returns: Record<Asset["type"], number> = {
     STOCK: 0.06,
     COMM: 0.02,
     PENS: 0.04,
+    RS: 0.03,
     OTHER: 0
 };
 const number = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
@@ -238,7 +240,7 @@ class ProjectionsWidget {
                     `≈ ${this.money(item.value, item.currency)}`));
             this.chart.append(group);
         });
-        this.container.querySelector<HTMLElement>("h2")!.dataset.tooltip = "Each branch shows current total wealth plus that asset's projected change. The axis and totals use the selected currency; asset badges use their original currencies. Forecast amounts show today's purchasing power.\nAssumed annual yields: cash 0%, funds/stocks 6%, crypto 3%, bonds/pensions 4%, commodities 2%. Monthly contributions are added at month end. Shading varies these yields by ±1 percentage point; it is an illustrative range.\nInflation follows the latest selected-region Outlook, then eases to a 2% long-run assumption over two years. Without Outlook data, 2% is assumed.";
+        this.container.querySelector<HTMLElement>("h2")!.dataset.tooltip = "Each branch shows current total wealth plus that asset's projected change. The axis and totals use the selected currency; asset badges use their original currencies. Forecast amounts show today's purchasing power.\nAssumed annual yields: cash 0%, funds/stocks 6%, crypto/real estate 3%, bonds/pensions 4%, commodities 2%. Monthly contributions are added at month end. Shading varies these yields by ±1 percentage point; it is an illustrative range.\nInflation follows the latest selected-region Outlook, then eases to a 2% long-run assumption over two years. Without Outlook data, 2% is assumed.";
         const legend = this.container.querySelector("[data-projections-legend]")!;
         legend.replaceChildren();
         for (const type of [...assetTypes].sort((a, b) => returns[b] - returns[a])) {

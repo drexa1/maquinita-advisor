@@ -18,7 +18,8 @@ The backend downloads macro history and refreshes it daily while the app runs, u
 Sources and scheduling are configured in `public/config/sources.toml`.
 
 `npm run ingestion:run` to refresh data and backfill available historical releases without starting the app.  
-`npm run db:dev:status` to check coverage.
+
+`npm run ingestion:results` to check coverage.
 
 > **Git LFS:** `db/db.sqlite` is stored with Git LFS. Run `git lfs install` before pulling.
 
@@ -32,36 +33,39 @@ Define your assets in `public/config/assets.toml` using the fields and values sh
 | `id`                   | Required | String                                                                                                       | Unique identifier for the holding, such as `"example-1"`                                                                                                     |
 | `name`                 | Required | String                                                                                                       | Display name for the asset                                                                                                                                   |
 | `account`              | Required | String                                                                                                       | Bank, broker, exchange, or account label                                                                                                                     |
-| `type`                 | Required | `"CASH"`<br>`"ACC"`<br>`"DIST"`<br>`"CRYPTO"`<br>`"BONDS"`<br>`"STOCK"`<br>`"COMM"`<br>`"PENS"`<br>`"OTHER"` | Cash<br>Accumulating fund<br>Distributing fund<br>Cryptocurrency<br>Bonds<br>Individual stock<br>Commodity<br>Pension or retirement account<br>Anything else |
-| `currency`             | Required | Currency code, such as `"EUR"` or `"PLN"`                                                                    | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations                                                                    |
+| `type`                 | Required | `"CASH"`<br>`"ACC"`<br>`"DIST"`<br>`"CRYPTO"`<br>`"BONDS"`<br>`"STOCK"`<br>`"COMM"`<br>`"PENS"`<br>`"RS"`<br>`"OTHER"` | Cash<br>Accumulating fund<br>Distributing fund<br>Cryptocurrency<br>Bonds<br>Individual stock<br>Commodity<br>Pension or retirement account<br>Real estate<br>Anything else |
+| `currency`             | Required | Currency code, such as `"EUR"` or `"USD"`                                                                    | Currency of `value`, `monthly_contribution`, and `profit`. Uses EUR for crypto valuations                                                                    |
 | `value`                | Required | Number                                                                                                       | Total current value of the holding in `currency`                                                                                                             |
 | `symbol`               | Optional | String                                                                                                       | Ticker or asset symbol                                                                                                                                       |
 | `monthly_contribution` | Optional | Number                                                                                                       | Monthly contribution in `currency` such as `100.0`                                                                                                           |
 | `units`                | Optional | Number                                                                                                       | Quantity held, fractional units supported                                                                                                                    |
 | `price`                | Optional | Number                                                                                                       | Recorded current price per unit in `price_currency`                                                                                                          |
-| `price_currency`       | Optional | Currency code, such as `"EUR"` or `"PLN"`                                                                    | Currency of the per-unit prices, it can differ from the holding's `currency`                                                                                 |
+| `price_currency`       | Optional | Currency code, such as `"EUR"`, `"USD", etc`                                                                    | Currency of the per-unit prices, it can differ from the holding's `currency`                                                                                 |
 | `entry_price`          | Optional | Number                                                                                                       | Recorded purchase price per unit in `price_currency`                                                                                                         |
 | `profit`               | Optional | Number                                                                                                       | Recorded gain or loss in `currency`                                                                                                                          |
 | `return_percent`       | Optional | Number                                                                                                       | Recorded percentage return                                                                                                                                   |
+| `price_source`         | Optional | String                                                                                                       | Source id from `sources.toml` (such as `"price.btc"`) whose price history draws the asset's past balance in Projections                                    |
 
-Example:
+Examples, one per type:
 ```toml
-currencies = ["EUR", "PLN"]
+currencies = ["EUR", "USD"]
 
+# CASH
 [[asset]]
 id = "example-savings"
 name = "Savings"
 account = "Example Bank"
 type = "CASH"
-currency = "PLN"
+currency = "USD"
 value = 5000.0
 
+# ACC (accumulating fund)
 [[asset]]
 id = "example-fund"
 name = "Example Equity Fund"
 account = "Example Broker"
 type = "ACC"
-currency = "PLN"
+currency = "USD"
 value = 2200.0
 units = 10.0
 entry_price = 45.0
@@ -69,12 +73,95 @@ price = 50.0
 price_currency = "EUR"
 profit = 220.0
 return_percent = 11.11
+
+# DIST (distributing fund)
+[[asset]]
+id = "example-dividend-fund"
+name = "Example Dividend Fund"
+account = "Example Broker"
+type = "DIST"
+currency = "EUR"
+value = 1800.0
+monthly_contribution = 100.0
+price_source = "price.vgwd"
+
+# CRYPTO
+[[asset]]
+id = "example-bitcoin"
+name = "Bitcoin"
+account = "Example Exchange"
+type = "CRYPTO"
+symbol = "BTC"
+currency = "EUR"
+value = 1500.0
+units = 0.02
+price_source = "price.btc"
+
+# BONDS
+[[asset]]
+id = "example-bonds"
+name = "Example Government Bonds"
+account = "Example Broker"
+type = "BONDS"
+currency = "EUR"
+value = 3000.0
+
+# STOCK (individual stock)
+[[asset]]
+id = "example-stock"
+name = "Example Corp"
+account = "Example Broker"
+type = "STOCK"
+symbol = "EXMP"
+currency = "EUR"
+value = 900.0
+units = 12.0
+entry_price = 60.0
+price = 75.0
+price_currency = "EUR"
+
+# COMM (commodity)
+[[asset]]
+id = "example-gold"
+name = "Gold"
+account = "Example Broker"
+type = "COMM"
+currency = "EUR"
+value = 1200.0
+
+# PENS (pension or retirement account)
+[[asset]]
+id = "example-pension"
+name = "Retirement Plan"
+account = "Example Pension Provider"
+type = "PENS"
+currency = "USD"
+value = 15000.0
+monthly_contribution = 400.0
+
+# RS (real estate)
+[[asset]]
+id = "example-apartment"
+name = "Apartment"
+account = "Own"
+type = "RS"
+currency = "EUR"
+value = 250000.0
+
+# OTHER
+[[asset]]
+id = "example-collectibles"
+name = "Collectibles"
+account = "Own"
+type = "OTHER"
+currency = "EUR"
+value = 600.0
 ```
 
 Exchange rates are fetched automatically, and portfolio weights derived from the holding values.  
 Blocks appear in file order unless a column sort is selected.  
 
-Set supported display currencies with a top-level list: `currencies = ["EUR", "PLN"]`.
+Set supported display currencies with a top-level list: `currencies = ["EUR", "USD"]`.
 
 ### Projections
 
