@@ -1,0 +1,76 @@
+.metrics-widget {
+    --metric-line: light-dark(#356d98, #a1c8f2);
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+.metrics-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 4px;
+}
+.metrics-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+}
+.metric {
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 5px;
+    border-bottom: 1px solid light-dark(#24374710, #ffffff0c);
+    font-size: 11px;
+}
+.metric-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.metric-name {
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.metric-value {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.metric-chart {
+    flex: 0 0 52%;
+    height: 70%;
+    min-width: 0;
+    overflow: visible;
+}
+.metric-chart polyline {
+    fill: none;
+    stroke: var(--metric-line);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+.metric-chart line {
+    stroke: light-dark(#24374725, #b6d6e025);
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+}
+.metric[data-empty="true"] {
+    opacity: .5;
+}
+.metric[data-empty="true"] .metric-chart {
+    border-bottom: 1px dashed light-dark(#24374740, #b6d6e040);
+    height: 1px;
+    align-self: center;
+}
