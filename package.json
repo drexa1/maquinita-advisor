@@ -10,7 +10,8 @@
     "db:dev:create": "sqlite3 db/db.sqlite \".read db/schema.sql\"",
 
     "ingestion:run": "tsc && node --disable-warning=ExperimentalWarning dist/ingestion/main.js",
-    "ingestion:results": "tsc && node dist/ingestion/status.js",
+    "ingestion:series": "tsc && node dist/ingestion/status.js",
+    "ingestion:feeds": "tsc && node dist/ingestion/feeds.js",
 
     "client:build": "tsc && tsc -p tsconfig.renderer.json --noEmit && vite build",
     "client:dev:run": "npm run client:build && electron .",
