@@ -466,3 +466,168 @@ provider = "yahoo"
 format = "yahoo"
 url = "https://query1.finance.yahoo.com/v8/finance/chart/ETH-EUR?interval=1d"
 from = "2021-12-01"
+
+[[signal]]
+id = "us.vix"
+region = "US"
+category = "volatility"
+name = "CBOE VIX"
+frequency = "daily"
+provider = "fred"
+range = ["cosd", "coed", "daily"]
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS"
+
+[[signal]]
+id = "eu.eurostoxx50"
+region = "EU"
+category = "trend-price"
+name = "Euro Stoxx 50"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/%5ESTOXX50E?interval=1d"
+
+[[signal]]
+id = "eu.realized_vol"
+region = "EU"
+category = "volatility"
+name = "Euro Stoxx 50 realized volatility (21-day, annualised)"
+frequency = "daily"
+inputs = [ "eu.eurostoxx50" ]
+calculation = "realized_vol"
+
+[[signal]]
+id = "eu.eurostoxx50_trend"
+region = "EU"
+category = "trend-price"
+name = "Euro Stoxx 50 vs 200-day average"
+frequency = "daily"
+inputs = [ "eu.eurostoxx50" ]
+calculation = "average_gap"
+
+[[signal]]
+id = "us.sp500"
+region = "US"
+category = "trend-price"
+name = "S&P 500"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d"
+
+[[signal]]
+id = "us.sp500_trend"
+region = "US"
+category = "trend-price"
+name = "S&P 500 vs 200-day average"
+frequency = "daily"
+inputs = [ "us.sp500" ]
+calculation = "average_gap"
+
+[[signal]]
+id = "us.baa_spread"
+region = "US"
+category = "credit-stress"
+name = "Moody's Baa corporate yield minus 10-year Treasury"
+frequency = "daily"
+provider = "fred"
+range = ["cosd", "coed", "daily"]
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAA10Y"
+
+[[signal]]
+id = "us.financial_stress"
+region = "US"
+category = "credit-stress"
+name = "St. Louis Fed Financial Stress Index"
+frequency = "weekly"
+provider = "fred"
+range = ["cosd", "coed", "daily"]
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=STLFSI4"
+
+[[signal]]
+id = "eu.it_yield_10y"
+region = "EU"
+category = "credit-stress"
+name = "Italy 10-year government yield"
+frequency = "monthly"
+provider = "fred"
+range = ["cosd", "coed", "daily"]
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRLTLT01ITM156N"
+
+[[signal]]
+id = "eu.de_yield_10y"
+region = "EU"
+category = "credit-stress"
+name = "Germany 10-year government yield"
+frequency = "monthly"
+provider = "fred"
+range = ["cosd", "coed", "daily"]
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRLTLT01DEM156N"
+
+[[signal]]
+id = "eu.btp_bund"
+region = "EU"
+category = "credit-stress"
+name = "Italy minus Germany 10-year yield (BTP–Bund spread)"
+frequency = "monthly"
+inputs = [ "eu.it_yield_10y", "eu.de_yield_10y" ]
+calculation = "difference"
+
+[[signal]]
+id = "us.consumer_sentiment"
+region = "US"
+category = "sentiment"
+name = "University of Michigan consumer sentiment"
+frequency = "monthly"
+provider = "fred"
+range = ["cosd", "coed", "daily"]
+url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=UMCSENT"
+
+[[signal]]
+id = "eu.consumer_confidence"
+region = "EU"
+category = "sentiment"
+name = "Consumer confidence indicator"
+frequency = "monthly"
+provider = "eurostat"
+format = "json-stat"
+range = ["sinceTimePeriod", "untilTimePeriod"]
+url = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2?geo=EA21&indic=BS-CSMCI-BAL&s_adj=SA&freq=M"
+
+[[signal]]
+id = "us.rsp"
+region = "US"
+category = "breadth"
+name = "Invesco S&P 500 Equal Weight ETF"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/RSP?interval=1d"
+
+[[signal]]
+id = "us.spy"
+region = "US"
+category = "breadth"
+name = "SPDR S&P 500 ETF"
+frequency = "daily"
+provider = "yahoo"
+format = "yahoo"
+url = "https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1d"
+
+[[signal]]
+id = "us.equal_weight_ratio"
+region = "US"
+category = "breadth"
+name = "Equal-weight / cap-weight S&P 500 ratio"
+frequency = "daily"
+inputs = [ "us.rsp", "us.spy" ]
+calculation = "ratio"
+
+[[signal]]
+id = "us.equal_weight_trend"
+region = "US"
+category = "breadth"
+name = "Equal-weight vs cap-weight S&P 500, vs 200-day average"
+frequency = "daily"
+inputs = [ "us.equal_weight_ratio" ]
+calculation = "average_gap"

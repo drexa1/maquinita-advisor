@@ -13,6 +13,9 @@ import type { SourcesConfig } from "../types/sources";
 import type { Region } from "../types/macro-regime";
 
 const ALFRED_BATCH_SIZE = 450;
+const AVERAGE_DAYS = 200;
+const VOLATILITY_DAYS = 21;
+const TRADING_DAYS = 252;
 
 const { signal, ...settings } = parse(readFileSync(path.resolve(__dirname, "../../public/config/sources.toml"), "utf8"));
 const config: SourcesConfig = { ...settings, signals: signal } as unknown as SourcesConfig;
@@ -204,6 +207,7 @@ export class IngestionService {
                     const growth = calculations.filter(series => selected.has(series.id) && series.inputs.includes(source.id));
                     let months = 0;
                     if (growth.some(series => series.calculation === "yoy")) months = 12;
+                    else if (growth.some(series => series.calculation === "average_gap" || series.calculation === "realized_vol")) months = 12;
                     else if (growth.some(series => series.calculation === "qoq")) months = 3;
                     const start = new Date(from);
                     start.setUTCMonth(start.getUTCMonth() - months);
@@ -302,6 +306,39 @@ export class IngestionService {
                 if (rate !== undefined)
                     points.push({ date: String(inflation.date), value: rate - Number(inflation.value), status: "derived" });
             }
+            return points;
+        }
+        if (series.calculation === "ratio") {
+            const divisors = new Map(inputs[1].map(point => [String(point.date), Number(point.value)]));
+            for (const point of inputs[0]) {
+                const divisor = divisors.get(String(point.date));
+                points.push({
+                    date: String(point.date),
+                    value: divisor ? Number(point.value) / divisor : null,
+                    status: divisor ? "derived" : "missing input"
+                });
+            }
+            return points;
+        }
+        if (series.calculation === "average_gap" || series.calculation === "realized_vol") {
+            const volatility = series.calculation === "realized_vol";
+            const window = volatility ? VOLATILITY_DAYS : AVERAGE_DAYS;
+            const values = inputs[0].map(point => Number(point.value));
+            const moves = values.map((value, index) => index ? Math.log(value / values[index - 1]) : NaN);
+            inputs[0].forEach((point, index) => {
+                const start = index - window + 1;
+                let value: number | null = null;
+                if (start >= (volatility ? 1 : 0)) {
+                    const sample = (volatility ? moves : values).slice(start, index + 1);
+                    const mean = sample.reduce((sum, item) => sum + item, 0) / sample.length;
+                    if (volatility) {
+                        const variance = sample.reduce((sum, item) => sum + (item - mean) ** 2, 0) / (sample.length - 1);
+                        value = Math.sqrt(variance * TRADING_DAYS) * 100;
+                    } else
+                        value = (values[index] / mean - 1) * 100;
+                }
+                points.push({ date: String(point.date), value, status: value === null ? "missing input" : "derived" });
+            });
             return points;
         }
         const comparison = new Map(inputs[series.calculation === "difference" ? 1 : 0].map(point => [String(point.date), Number(point.value)]));

@@ -61,3 +61,57 @@ region = "EU"
 category = "rates-policy"
 unit = "%"
 series = [{ id = "eu.policy_rate" }]
+
+[[metric]]
+region = "US"
+category = "credit-stress"
+fuse = "zscore"
+series = [
+    { id = "us.baa_spread" },
+    { id = "us.financial_stress" }
+]
+
+[[metric]]
+region = "US"
+category = "volatility"
+series = [{ id = "us.vix" }]
+
+[[metric]]
+region = "US"
+category = "trend-price"
+unit = "%"
+series = [{ id = "us.sp500_trend" }]
+
+[[metric]]
+region = "US"
+category = "breadth"
+unit = "%"
+series = [{ id = "us.equal_weight_trend" }]
+
+[[metric]]
+region = "US"
+category = "sentiment"
+series = [{ id = "us.consumer_sentiment" }]
+
+[[metric]]
+region = "EU"
+category = "credit-stress"
+unit = "pp"
+series = [{ id = "eu.btp_bund" }]
+
+[[metric]]
+region = "EU"
+category = "volatility"
+unit = "%"
+series = [{ id = "eu.realized_vol" }]
+
+[[metric]]
+region = "EU"
+category = "trend-price"
+unit = "%"
+series = [{ id = "eu.eurostoxx50_trend" }]
+
+[[metric]]
+region = "EU"
+category = "sentiment"
+series = [{ id = "eu.consumer_confidence" }]
