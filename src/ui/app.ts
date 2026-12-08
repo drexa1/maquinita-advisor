@@ -50,6 +50,7 @@ if (!app.requestSingleInstanceLock()) {
         ipcMain.handle("metrics:list", () => backend.list());
         ipcMain.handle("metrics:status", () => backend.status());
         ipcMain.handle("metrics:series", (_event, series: string, from?: string, to?: string, asOf?: string) => backend.series(series, from, to, asOf));
+        ipcMain.handle("metrics:categories", (_event, region?: Region) => backend.categories(region));
         ipcMain.handle("metrics:macro-radar", (_event, region?: Region) => backend.macroRadar(region));
         ipcMain.handle("metrics:macro-outlook", (_event, model?: string, lookAhead?: number, region?: Region) => backend.macroOutlook(model, lookAhead, region));
         powerMonitor.on("resume", () => void backend.sync().catch(error => console.error("Ingestion:", error)));

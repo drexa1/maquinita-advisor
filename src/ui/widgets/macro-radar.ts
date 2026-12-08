@@ -63,23 +63,16 @@ class MacroRadarWidget {
     readonly play: HTMLButtonElement;
 
     constructor(private readonly container: HTMLElement) {
-        for (const button of container.querySelectorAll<HTMLButtonElement>("[data-macro-region]")) {
-            button.setAttribute("aria-pressed", String(button.dataset.macroRegion === this.region));
-            button.addEventListener("click", () => {
-                this.region = button.dataset.macroRegion as Region;
-                window.localStorage.setItem("macro.region", this.region);
-                for (const item of container.querySelectorAll<HTMLButtonElement>("[data-macro-region]"))
-                    item.setAttribute("aria-pressed", String(item === button));
-                this.forecastId = this.model = undefined;
-                this.cursor = this.points.length - 1;
-                this.pause();
-                this.play.disabled = this.slider.disabled = true;
-                this.container.querySelector("[data-macro-regime]")!.textContent = "Loading history";
-                this.container.querySelector("[data-macro-drawing]")!.setAttribute("visibility", "hidden");
-                window.dispatchEvent(new CustomEvent("macro-region-selected", { detail: this.region }));
-                void this.load();
-            });
-        }
+        window.addEventListener("macro-region-selected", event => {
+            this.region = (event as CustomEvent<Region>).detail;
+            this.forecastId = this.model = undefined;
+            this.cursor = this.points.length - 1;
+            this.pause();
+            this.play.disabled = this.slider.disabled = true;
+            this.container.querySelector("[data-macro-regime]")!.textContent = "Loading history";
+            this.container.querySelector("[data-macro-drawing]")!.setAttribute("visibility", "hidden");
+            void this.load();
+        });
         this.slider = container.querySelector("[data-macro-time]")!;
         this.play = container.querySelector("[data-macro-play]")!;
         this.slider.addEventListener("input", () => this.seek());

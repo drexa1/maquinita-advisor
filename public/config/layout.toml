@@ -6,7 +6,7 @@ widgets = [{ id = "assets", weight = 30 }, { id = "projections", weight = 40 }, 
 weight = 40
 visible = 3
 widgets = [
-    { id = "explainer", title = "Explainer1", weight = 40 },
+    { id = "metrics", weight = 40 },
     { id = "macro-radar", title = "Macro regime", weight = 30 },
     { id = "macro-outlook", title = "Outlook", weight = 30 },
     { id = "explainer", title = "Explainer4", weight = 50 },

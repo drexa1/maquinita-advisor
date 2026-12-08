@@ -17,9 +17,6 @@
     gap: 8px;
     padding-bottom: 4px;
 }
-.macro-heading .assets-currency-selector {
-    margin-right: auto;
-}
 .macro-current {
     flex-shrink: 0;
 }

@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
 import { MacroRadar } from "../ui/data/macro-radar";
 import { MacroOutlook } from "../ui/data/macro-outlook";
+import { Categories } from "../ui/data/categories";
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { SourcesConfig } from "../types/sources";
@@ -109,6 +110,10 @@ export class IngestionService {
         return new MacroRadar(this.database).history(region);
     }
 
+    categories(region: Region = "us") {
+        return new Categories(this.database).read(region);
+    }
+
     macroOutlook(model?: string, lookAhead = 3, region: Region = "us") {
         return this.outlook.get(region)!.read(model, lookAhead);
     }
@@ -148,6 +153,8 @@ export class IngestionService {
                 result = this.status();
             else if (url.pathname === "/macro-radar")
                 result = this.macroRadar((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
+            else if (url.pathname === "/categories")
+                result = this.categories((url.searchParams.get("region")?.toLowerCase() as Region | null) ?? "us");
             else if (url.pathname === "/macro-outlook")
                 result = await this.macroOutlook(
                     url.searchParams.get("model") ?? undefined,

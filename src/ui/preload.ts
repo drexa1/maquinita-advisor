@@ -50,6 +50,7 @@ contextBridge.exposeInMainWorld("metrics", {
         ipcRenderer.on("metrics:changed", handler);
         return () => ipcRenderer.removeListener("metrics:changed", handler);
     },
+    categories: (region?: Region) => ipcRenderer.invoke("metrics:categories", region),
     macroRadar: (region?: Region) => ipcRenderer.invoke("metrics:macro-radar", region),
     macroOutlook: (model?: string, lookAhead?: number, region?: Region) => ipcRenderer.invoke("metrics:macro-outlook", model, lookAhead, region)
 });

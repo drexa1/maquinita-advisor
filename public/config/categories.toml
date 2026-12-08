@@ -8,3 +8,56 @@ categories = [
     "breadth",
     "sentiment"
 ]
+
+[[metric]]
+region = "US"
+category = "growth"
+fuse = "zscore"
+series = [
+    { id = "us.gdp_growth_monthly" },
+    { id = "us.industrial_production", transform = "yoy" },
+    { id = "us.unemployment", invert = true }
+]
+
+[[metric]]
+region = "US"
+category = "inflation"
+fuse = "mean"
+unit = "%"
+series = [
+    { id = "us.headline_cpi" },
+    { id = "us.core_cpi" }
+]
+
+[[metric]]
+region = "US"
+category = "rates-policy"
+unit = "%"
+series = [{ id = "us.policy_rate" }]
+
+[[metric]]
+region = "EU"
+category = "growth"
+fuse = "zscore"
+series = [
+    { id = "eu.gdp_growth_monthly" },
+    { id = "eu.industrial_production", transform = "yoy" },
+    { id = "eu.esi" },
+    { id = "eu.unemployment", invert = true }
+]
+
+[[metric]]
+region = "EU"
+category = "inflation"
+fuse = "mean"
+unit = "%"
+series = [
+    { id = "eu.headline_cpi" },
+    { id = "eu.core_cpi" }
+]
+
+[[metric]]
+region = "EU"
+category = "rates-policy"
+unit = "%"
+series = [{ id = "eu.policy_rate" }]
