@@ -165,7 +165,16 @@ Blocks appear in file order unless a column sort is selected.
 Set supported display currencies with a top-level list: `currencies = ["EUR", "USD"]`.
 
 ### Projections
+Five years of total wealth history, then fifteen years of forecast branching from today's total.  
+Each branch adds one asset's projected change to current wealth, so you can see which holdings drive the outcome.  
+The past balance of an asset is drawn from its `price_source` price history when it has one.  
+Totals and the axis use the selected display currency, and forecast amounts are shown in today's purchasing power.
 
+Assumed annual yields: cash 0%, funds and stocks 6%, crypto and real estate 3%, bonds and pensions 4%, commodities 2%.  
+Monthly contributions are added at month end.  
+The shaded band varies the yields by ±1 percentage point, as an illustrative range rather than a confidence interval.  
+Inflation follows the latest Outlook of the selected region, then eases to a 2% long-run assumption over two years.  
+Enabled scenarios reshape the branches live.
 
 ### Scenarios
 `public/config/scenarios.toml` defines monthly contribution hypotheses by asset ID:
@@ -199,3 +208,41 @@ The model selector automatically picks the most accurate model across shared com
 - **Random forest:** nonlinear forecasting from growth, inflation and their recent changes. Bootstrap trees and historical leaf outcomes provide paths.
 - **Markov chain:** smoothed 4 phase transition probabilities with historical observations sampled within each phase. The transition matrix is available under the explanation.
 - **Reinforcement learning:** contextual-bandit policy trained with sampled phase predictions, correct/incorrect rewards and entropy bonus.
+
+### Signals
+Eight readings of the macro backdrop, each with its latest value and a sparkline of recent history: growth, inflation, rates and policy, credit and stress, volatility, trend and price, sentiment, and breadth.  
+Switch between **US** and **EU**. The choice is shared with the Macro radar, the Outlook and the Evidence tape.  
+Each category fuses one or more series, with optional transforms such as year-over-year or inversion.  
+Growth is shown as a z-score (`+0.4σ`), the rest in their own units.  
+Categories and series are defined in `public/config/categories.toml`.
+
+### Narrative topology
+Maps what the news and policy feeds are talking about.  
+Titles and summaries are embedded locally with a multilingual sentence model, so nothing leaves the machine.  
+Close duplicates merge into one event, and events are grouped into narratives. 
+Bubble size is the share of articles, and a dashed line joins each narrative to its most similar neighbour.  
+These are derived text features, not verified news.  
+
+Feeds are listed in `public/config/feeds.toml` (any RSS or Atom URL, with channel, language and region).  
+Clustering, duplicate and novelty thresholds, and the topic descriptions that label the clusters live in `public/config/narratives.toml`.
+
+### Evidence tape
+A live table of the latest events behind the topology, filtered to the selected region: time (UTC), channel, headline, novelty and feature channel.  
+**Novelty** goes from 0 (a repeat of something seen in the last days) to 1 (nothing similar), and high values are highlighted. The **feature channel** shows which macro theme the item was matched to, such as oil and inflation. Hover a headline for its summary, click it to open the source.
+
+## Layout
+`public/config/layout.toml` arranges the widgets in rows. Each row has a `weight`, and each widget a `weight` within its row. Add `visible = N` to a row to make it a horizontally scrollable carousel showing N widgets at a time.
+
+A slot can also hold a **deck**: several widgets stacked in the same space, with a small switcher at the bottom to flip between them.
+
+```toml
+[[rows]]
+weight = 60
+widgets = [
+    { id = "assets", weight = 30 },
+    { id = "projections", weight = 40 },
+    { weight = 30, stack = [{ id = "scenarios" }, { id = "narratives", title = "Narrative topology" }] }
+]
+```
+
+Hidden widgets keep running, and each deck remembers the widget it was last showing. With the switcher focused, the arrow keys cycle through the deck.
