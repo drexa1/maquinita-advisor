@@ -1,6 +1,6 @@
 [[rows]]
 weight = 60
-widgets = [{ id = "assets", weight = 30 }, { id = "projections", weight = 40 }, { id = "scenarios", weight = 30 }]
+widgets = [{ id = "assets", weight = 30 }, { id = "projections", weight = 40 }, { weight = 30, stack = [{ id = "scenarios" }, { id = "narratives" }] }]
 
 [[rows]]
 weight = 40
@@ -9,7 +9,6 @@ widgets = [
     { id = "metrics", weight = 40 },
     { id = "macro-radar", title = "Macro regime", weight = 30 },
     { id = "macro-outlook", title = "Outlook", weight = 30 },
-    { id = "narratives", weight = 40 },
     { id = "evidence-tape", weight = 40 },
     { id = "explainer", title = "Explainer #", weight = 40 }
 ]

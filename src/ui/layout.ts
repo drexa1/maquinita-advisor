@@ -10,9 +10,13 @@ export async function renderLayout(container: HTMLElement) {
             weight?: number;
             visible?: number;
             widgets: {
-                id: string;
+                id?: string;
                 weight?: number;
                 title?: string;
+                stack?: {
+                    id: string;
+                    title?: string;
+                }[];
             }[]
         }[]
     };
@@ -21,7 +25,7 @@ export async function renderLayout(container: HTMLElement) {
         row.className = "widget-row";
         row.style.flexGrow = String(weight ?? 1);
         const groups = visible ? pageSizes(widgets.map(widget => widget.weight ?? 100 / visible)) : [];
-        const panels = await Promise.all(widgets.map(async ({ id, weight, title }, index) => {
+        const panels = await Promise.all(widgets.map(async ({ id, weight, title, stack }, index) => {
             const panel = document.createElement("section");
             panel.className = "widget-panel";
             if (visible) {
@@ -30,16 +34,22 @@ export async function renderLayout(container: HTMLElement) {
             } else {
                 panel.style.flex = `${weight ?? 1} 1 0`;
             }
-            panel.dataset.widget = id;
-            panel.setAttribute("aria-label", title ?? id);
-            const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));
-            if (!response.ok) throw new Error(`Cannot load ${id} widget: ${response.status}`);
-            panel.innerHTML = await response.text();
-            renderIcons(panel);
-            const { default: render } = await import(`./widgets/${id}.ts`);
-            render(panel);
-            if (title)
-                panel.querySelector("h2")!.textContent = title;
+            if (stack?.length) {
+                const cards = await Promise.all(stack.map(async item => {
+                    const card = document.createElement("div");
+                    card.className = "deck-card";
+                    card.dataset.widget = item.id;
+                    await mountWidget(card, item.id, item.title);
+                    return { card, label: item.title ?? card.querySelector("h2")?.textContent ?? item.id };
+                }));
+                new WidgetDeck(panel, cards, title ?? stack.map(item => item.id).join("+"));
+            } else {
+                if (!id)
+                    throw new Error("Layout widget needs an id or a stack");
+                panel.dataset.widget = id;
+                panel.setAttribute("aria-label", title ?? id);
+                await mountWidget(panel, id, title);
+            }
             return panel;
         }));
         row.append(...panels);
@@ -47,6 +57,17 @@ export async function renderLayout(container: HTMLElement) {
         return row;
     }));
     container.replaceChildren(...rows);
+}
+
+async function mountWidget(host: HTMLElement, id: string, title?: string) {
+    const response = await fetch(new URL(`./views/${id}.html`, document.baseURI));
+    if (!response.ok)
+        throw new Error(`Cannot load ${id} widget: ${response.status}`);
+    host.innerHTML = await response.text();
+    renderIcons(host);
+    const { default: render } = await import(`./widgets/${id}.ts`);
+    render(host);
+    if (title) host.querySelector("h2")!.textContent = title;
 }
 
 export function renderIcons(root: HTMLElement) {
@@ -115,5 +136,66 @@ class WidgetCarousel {
             left,
             behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
         });
+    }
+}
+
+class WidgetDeck {
+    private readonly tabs: HTMLButtonElement[] = [];
+    private readonly storageKey: string;
+    private current = 0;
+
+    constructor(
+        panel: HTMLElement,
+        private readonly cards: { card: HTMLElement; label: string }[],
+        name: string
+    ) {
+        this.storageKey = `deck:${cards.map(({ card }) => card.dataset.widget).join("+")}`;
+        panel.classList.add("widget-deck");
+        panel.setAttribute("aria-label", name);
+        const switcher = document.createElement("div");
+        switcher.className = "deck-switcher";
+        switcher.setAttribute("role", "tablist");
+        switcher.setAttribute("aria-label", `${name} views`);
+        this.cards.forEach(({ label }, index) => {
+            const tab = document.createElement("button");
+            tab.type = "button";
+            tab.className = "deck-tab";
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-label", label);
+            const text = document.createElement("span");
+            text.textContent = label;
+            tab.append(text);
+            tab.addEventListener("click", () => this.show(index));
+            this.tabs.push(tab);
+            switcher.append(tab);
+        });
+        switcher.addEventListener("keydown", event => this.keyDown(event));
+        panel.append(...this.cards.map(({ card }) => card), switcher);
+        const saved = Number(localStorage.getItem(this.storageKey));
+        this.show(Number.isInteger(saved) && saved >= 0 && saved < cards.length ? saved : 0, false);
+    }
+
+    private show(index: number, persist = true) {
+        this.current = index;
+        this.cards.forEach(({ card }, position) => {
+            const active = position === index;
+            card.classList.toggle("active", active);
+            card.toggleAttribute("inert", !active);
+            card.setAttribute("aria-hidden", String(!active));
+        });
+        this.tabs.forEach((tab, position) => {
+            tab.setAttribute("aria-selected", String(position === index));
+            tab.tabIndex = position === index ? 0 : -1;
+        });
+        if (persist) localStorage.setItem(this.storageKey, String(index));
+    }
+
+    private keyDown(event: KeyboardEvent) {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = (this.current + step + this.cards.length) % this.cards.length;
+        this.show(next);
+        this.tabs[next].focus();
     }
 }
