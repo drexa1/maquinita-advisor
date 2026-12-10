@@ -1,3 +1,5 @@
+import { onMetricsChange } from "../layout.js";
+
 import type { Window } from "../../types/global.js";
 import type { Region } from "../../types/macro-regime.js";
 
@@ -33,11 +35,7 @@ class EvidenceTapeWidget {
         };
         scroll.addEventListener("scroll", showScrollbar);
         scroll.addEventListener("wheel", showScrollbar, { passive: true });
-        if (window.metrics) window.metrics.onChange(() => { void this.load(); });
-        else {
-            const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
-            events.onmessage = () => { void this.load(); };
-        }
+        onMetricsChange(() => { void this.load(); });
         void this.load();
     }
 

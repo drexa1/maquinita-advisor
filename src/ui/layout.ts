@@ -2,6 +2,17 @@ import { parse } from "smol-toml";
 import type { WidgetAPI } from "../types/global";
 import { createIcons, Info } from "lucide";
 
+let metricsEvents: EventSource | undefined;
+
+export function onMetricsChange(listener: () => void) {
+    if (window.metrics)
+        window.metrics.onChange(listener);
+    else {
+        metricsEvents ??= new EventSource(new URL("./api/metrics/events", document.baseURI));
+        metricsEvents.addEventListener("message", listener);
+    }
+}
+
 export async function renderLayout(container: HTMLElement) {
     const widget: WidgetAPI | undefined = window.widget;
     const text = widget ? await widget.layout() : await (await fetch(new URL("./api/layout/", document.baseURI))).text();

@@ -181,6 +181,7 @@ name = "European Commission real potential GDP"
 frequency = "annual"
 provider = "sdmx"
 url = "https://webgate.ec.europa.eu/ecfin/redisstat/api/dissemination/sdmx/2.1/data/AMECO_CHAPTER06-05/A.EA21.1.0.0.0.OVGDP?format=SDMX-CSV"
+vintage_url = "https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database/ameco-archive_en"
 from = "1999-01-01"
 
 [[signal]]
@@ -241,7 +242,6 @@ provider = "ecb"
 headers = { Accept = "text/csv" }
 range = ["startPeriod", "endPeriod"]
 url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.XEF000.4D0.ANR?format=csvdata"
-vintage_url = "https://data-api.ecb.europa.eu/service/data/HICP/M.U2.N.XEF000.4D0.ANR"
 
 [[signal]]
 id = "eu.policy_rate"
@@ -264,7 +264,6 @@ provider = "ecb"
 headers = { Accept = "text/csv" }
 range = ["startPeriod", "endPeriod"]
 url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?format=csvdata"
-vintage_url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y"
 available_from = "2004-09-06"
 
 [[signal]]
@@ -277,7 +276,6 @@ provider = "ecb"
 headers = { Accept = "text/csv" }
 range = ["startPeriod", "endPeriod"]
 url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3M?format=csvdata"
-vintage_url = "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_3M"
 available_from = "2004-09-06"
 
 [[signal]]

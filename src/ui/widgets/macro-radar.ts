@@ -1,3 +1,5 @@
+import { onMetricsChange } from "../layout.js";
+
 import type { Window } from "../../types/global.js";
 import type { Region } from "../../types/macro-regime.js";
 
@@ -104,11 +106,7 @@ class MacroRadarWidget {
         mask.id = `macro-mask-${crypto.randomUUID()}`;
         container.querySelector("[data-macro-drawing]")!.setAttribute("mask", `url(#${mask.id})`);
         new ResizeObserver(() => this.resize()).observe(container.querySelector(".macro-chart")!);
-        if (window.metrics) window.metrics.onChange(() => { void this.load(); });
-        else {
-            const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
-            events.onmessage = () => { void this.load(); };
-        }
+        onMetricsChange(() => { void this.load(); });
         void this.load();
     }
 

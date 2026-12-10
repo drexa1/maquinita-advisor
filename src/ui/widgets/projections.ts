@@ -1,4 +1,5 @@
 import { assetTypes, type Asset, type AssetsConfig } from "../../types/assets.js";
+import { onMetricsChange } from "../layout.js";
 
 import type { Window } from "../../types/global.js";
 import type { ScenarioHypothesis } from "../../types/scenarios.js";
@@ -56,12 +57,7 @@ class ProjectionsWidget {
             this.inflation = [];
             this.resize();
         });
-        if (window.metrics)
-            window.metrics.onChange(this.loadHistory.bind(this));
-        else {
-            const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
-            events.onmessage = this.loadHistory.bind(this);
-        }
+        onMetricsChange(this.loadHistory.bind(this));
         new ResizeObserver(this.resize.bind(this)).observe(this.chart);
         window.dispatchEvent(new Event("assets-requested"));
         window.dispatchEvent(new Event("macro-outlook-requested"));

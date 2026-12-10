@@ -1,4 +1,5 @@
 import { MacroRegime } from "../../types/macro-regime.js";
+import { onMetricsChange } from "../layout.js";
 
 import type { Window } from "../../types/global.js";
 import type { Region } from "../../types/macro-regime.js";
@@ -70,11 +71,7 @@ class MacroOutlookWidget {
         window.addEventListener("macro-outlook-requested", () => {
             if (this.data) this.draw();
         });
-        if (window.metrics) window.metrics.onChange(() => { void this.load(); });
-        else {
-            const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
-            events.onmessage = () => { void this.load(); };
-        }
+        onMetricsChange(() => { void this.load(); });
         void this.load();
     }
 

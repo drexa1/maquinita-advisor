@@ -1,3 +1,5 @@
+import { onMetricsChange } from "../layout.js";
+
 import type { Window } from "../../types/global.js";
 
 type Narrative = Awaited<ReturnType<Window["metrics"]["narratives"]>>;
@@ -20,11 +22,7 @@ class NarrativesWidget {
     constructor(private readonly container: HTMLElement) {
         this.chart = container.querySelector("[data-narratives-chart]")!;
         new ResizeObserver(() => this.draw()).observe(this.chart);
-        if (window.metrics) window.metrics.onChange(() => { void this.load(); });
-        else {
-            const events = new EventSource(new URL("./api/metrics/events", document.baseURI));
-            events.onmessage = () => { void this.load(); };
-        }
+        onMetricsChange(() => { void this.load(); });
         void this.load();
     }
 

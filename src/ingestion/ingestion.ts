@@ -503,6 +503,8 @@ export class IngestionService {
 
     private async fetchVintages(source: typeof catalogue[number]) {
         const url = new URL(source.vintage_url!);
+        if (url.hostname === "economy-finance.ec.europa.eu")
+            return this.fetchAmecoVintages(source, url);
         if (source.vintage_pattern) {
             const points = new Map(this.observations(source.id).map(point => [String(point.date), point]));
             const saved = new Set(this.database.getAll("vintages", { source_id: source.id, origin: source.provider })
@@ -607,6 +609,34 @@ export class IngestionService {
         this.saveVintages(source.id, rows, origin);
     }
 
+    private async fetchAmecoVintages(source: typeof catalogue[number], url: URL) {
+        const origin = "ameco";
+        const html = await (await this.archiveRequest(url)).text();
+        const releases = [...html.matchAll(/ecl-file__primary-meta-item">(\d{1,2} [A-Za-z]+ \d{4})<\/div>(?:(?!<\/article>)[\s\S])*?<a href="([^"]+?\.zip)"/gi)]
+            .map(([, date, href]) => ({ date: new Date(`${date} UTC`).toISOString().slice(0, 10), href }));
+        if (!releases.length)
+            throw new Error(`${source.id}: archive contains no dated releases`);
+        const saved = new Set(this.database.getAll("vintages", { source_id: source.id, origin }).map(point => point.vintage_date));
+        for (const { date, href } of releases.reverse()) {
+            if (saved.has(date)) continue;
+            this.log(`  ${source.id}: archive release ${date}`);
+            const response = await this.archiveRequest(new URL(href, url));
+            const [header, ...lines] = this.unzipFile(Buffer.from(await response.arrayBuffer()), "AMECO6.TXT", "ameco6.zip").toString("utf8").split(/\r?\n/);
+            const series = lines.filter(line => /^EA\d{2}\.1\.0\.0\.0\.OVGDP;/.test(line)).sort().at(-1)?.split(";");
+            if (!series)
+                throw new Error(`${source.id}: no euro-area potential GDP in release ${date}`);
+            const rows = [["TIME_PERIOD", "OBS_VALUE", "VALID_FROM"]];
+            for (const [index, year] of header.split(";").entries()) {
+                const value = series[index]?.trim();
+                if (/^\d{4}$/.test(year) && year >= source.vintage_from.slice(0, 4) && value && value !== "NA")
+                    rows.push([year, value, date]);
+            }
+            if (rows.length === 1)
+                throw new Error(`${source.id}: no potential GDP observations in release ${date}`);
+            this.saveVintages(source.id, rows, origin);
+        }
+    }
+
     private saveVintages(id: string, rows: string[][], origin: string) {
         const header = rows.shift() ?? [];
         const dateColumn = header.indexOf(origin === "alfred" ? "period_start_date" : "TIME_PERIOD");
@@ -680,18 +710,20 @@ export class IngestionService {
         return response;
     }
 
-    private unzipFile(buffer: Buffer, suffix: string): Buffer {
+    private unzipFile(buffer: Buffer, suffix: string, nested?: string): Buffer {
         const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
         for (let offset = buffer.readUInt32LE(end + 16); offset <= buffer.length - 46; offset++) {
             if (buffer.readUInt32LE(offset) !== 0x02014b50) continue;
             const nameLength = buffer.readUInt16LE(offset + 28);
-            const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength);
-            if (!name.toLowerCase().endsWith(suffix.toLowerCase())) continue;
+            const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength).toLowerCase();
+            const packed = nested && name.endsWith(nested);
+            if (!packed && !name.endsWith(suffix.toLowerCase())) continue;
             const size = buffer.readUInt32LE(offset + 20);
             const local = buffer.readUInt32LE(offset + 42);
             const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28);
             const data = buffer.subarray(start, start + size);
-            return buffer.readUInt16LE(offset + 10) === 0 ? data : inflateRawSync(data);
+            const file = buffer.readUInt16LE(offset + 10) === 0 ? data : inflateRawSync(data);
+            return packed ? this.unzipFile(file, suffix) : file;
         }
         throw new Error(`Archive contains no ${suffix} file`);
     }
